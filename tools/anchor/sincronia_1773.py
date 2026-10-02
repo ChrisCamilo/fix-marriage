@@ -16,6 +16,8 @@
 # corta a amostra no byte `corte` (relativo, com o prefixo de 4 bytes), roda o
 # JM com JM_MBINFO e devolve o primeiro MB >= 6840 anomalo: QP != 20, I_PCM, ou
 # o MB que nao foi lido, ou o que comeca alem do corte. Saida: "alcance byte_do_mb  off bit ...".
+# O "byte_do_mb" e a posicao do JM: no RBSP (sem os escapes), ~2 bytes adiantada --
+# para o byte do arquivo, passar pelo indice do RBSP (armadilha 64).
 import sys, os, subprocess, tempfile, shutil, re
 from concurrent.futures import ThreadPoolExecutor
 R = r'C:\Users\chris\Documents\Workspace\fix-marriage'

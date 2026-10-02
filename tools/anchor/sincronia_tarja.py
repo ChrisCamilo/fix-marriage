@@ -3,7 +3,10 @@
 # `recuo` bytes antes do fim e exige, ao mesmo tempo:
 #   1. sincronia nas fileiras 57-59: o QP do quadro em todo MB, nenhum I_PCM;
 #   2. a fileira 60 comecando entre 77 e 95 bytes antes do fim do NAL -- a faixa
-#      dos 6 IDRs integros medidos (2333, 3319, 3348, 3368, 3397, 3426);
+#      dos 6 IDRs integros medidos (2333, 3319, 3348, 3368, 3397, 3426). A posicao
+#      e a do JM, que e no RBSP (sem os escapes) e ~2 bytes adiantada, contra o
+#      tamanho do NAL (armadilha 64): calibrado assim nos integros, vale como
+#      regua, mas nao sao bytes do arquivo;
 #   3. todo MB da fileira 60 lido antes do corte em I16x16 (tipo 10): nos
 #      integros a fileira 60 e so tarja.
 # O recuo padrao (64) e o do 1773, que tem de ser cortado antes da 1a violacao

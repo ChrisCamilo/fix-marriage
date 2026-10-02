@@ -92,6 +92,8 @@ raiz/                   o que todo comando cita, e o que nunca se move
     ocultacao.py        quantos macroblocos o ffmpeg oculta em cada quadro
     proibidas.py        as sequencias 00 00 0x que cortam o NAL (guarda de
                         todo lote: nenhuma criada por patch)
+    reconstroi_faixa.py completa um IDR quebrado ate a tarja pela direcao da
+                        estrutura (reconstrucao para assistir, nao reparo)
     varre_irmaos.py     o que os irmaos de GOP provam no filme inteiro:
                         cabecalho remontado, bytes gemeos da tarja, cruzado
                         com o patches.txt e as retiradas (proposta, nao patch)
