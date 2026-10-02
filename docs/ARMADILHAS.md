@@ -1258,3 +1258,18 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     (a maioria passa a ter imagem); as 25 linhas saíram, marcadas RETIRADA no
     `deterministicos.txt`. Mais 1 (436) ficou: sozinho, o conserto não muda o
     quadro.
+
+64. **A posição que o JM grava é no RBSP, e adiantada.** O `JM_MBINFO` grava,
+    no início de cada MB, o `Dcodestrm_len` do decodificador aritmético: bytes
+    já lidos **do RBSP** (sem os `03` de escape) e ~2 bytes à frente do MB (o
+    MB 0 do 1773 aparece no byte 10; o cabeçalho tem 8). Eu somava só os 4 do
+    prefixo para chegar ao byte do arquivo — no 1773, antes da fileira 57,
+    havia 57 escapes, e as posições de MB que mostrei em 2026-10-02 (a imagem
+    numerada, a página de bits, a tabela de custos) estavam 57 bytes
+    adiantadas. O sintoma: trocar um bit "no MB 6.940" mexia no MB 6.938.
+    Regra: posição do JM → byte do NAL pelo índice do RBSP (`idx[pos]`), menos
+    a leitura adiantada; confirmar com uma troca (o primeiro byte que deixa o
+    MB anterior intacto). O juiz `sincronia_tarja.py` mede a fileira 60 em
+    posição do JM contra o tamanho do NAL — calibrado nos íntegros assim
+    mesmo, então vale como régua, mas os "77–95 bytes antes do fim" não são
+    bytes do arquivo.

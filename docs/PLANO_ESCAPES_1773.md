@@ -308,3 +308,34 @@ sintaxe de uma coluna explica a cauda: ~11% dos bits das fileiras 63–67
 seguem fora, o que pesa para dano denso (coerente com as 3 violações de
 escape no fim). A varredura das colunas 4–119 (~15 h) fica como opção; pelo
 custo e porque não muda imagem, não foi rodada.
+
+**A frente, pelo olho (2026-10-02).** Em modo limpo, a fileira 57 está certa
+até a coluna 99; o usuário apontou na coluna 100 (MB 6.940) um artefato quase
+imperceptível no cinza de baixo à direita — o primeiro MB errado, antes da
+barra horizontal da 101 e do I_PCM da 110. **Correção de posições:** o JM grava
+a posição do decodificador **no RBSP** (sem os `03` de escape) e ~2 bytes
+adiantada (o MB 0 aparece no byte 10; o cabeçalho tem 8) — armadilha 64. Com
+o mapa RBSP → NAL (57 escapes antes da fileira 57), o MB 6.940 começa no byte
+**~32.721 da amostra** (o primeiro byte cuja troca não mexe na coluna 99 é o
+32.720), não no 32.666 que eu vinha dizendo; o 6.939 em ~32.697, o 6.941 em
+~32.759.
+
+**Buscas locais na frente** (juiz: a imagem em modo limpo das colunas 99–106
+contra a fileira de cima, onde a moldura desce uma coluna por fileira):
+- 1 bit em 32.630–32.730 e em todo o MB 6.940: o melhor é o byte **32.723**
+  (o 1º do MB), bit 1 ou bit 2 (`78` → `7a`/`7c`, 26 pixels de diferença
+  entre os dois) — coluna 100 sem a mancha e 101–103 lisas como a moldura;
+  mas a metade de baixo do reflexo da coluna 100 fica acinzentada (máximo por
+  linha 197–202 contra 219–226 nos MBs saudáveis do mesmo reflexo), e o
+  quadro volta a quebrar perto da coluna 104;
+- 2 bits (o 32.723 fixo + 1 no MB 6.940): pares que devolvem o brilho, todos
+  com outro defeito visível (bloco chapado, coluna 101 cinza inteira, artefato
+  na 100) — o usuário reprovou os três melhores;
+- 3 bits em 32.720–32.726 (27.720 trios, 6 min): centenas de trios com nota
+  quase igual (do 1º ao 400º, 51 a 60; base 119), coluna 100 plausível em
+  vários, e nenhum continua a imagem (fileira 58 verde ou lixo).
+
+Um MB sozinho não prova bits: com 3 bits livres o decodificador pinta uma
+coluna 100 convincente de muitas formas, e o dano segue logo depois.
+Conclusão: dano denso desde o byte ~32.721; os bits do 1773 param no `21` → `01`
+do fim. A imagem vai pela reconstrução visual (plano 3, amostra feita).

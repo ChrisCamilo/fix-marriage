@@ -2314,3 +2314,13 @@ dá 0) nas colunas 0–3, desde a fileira 63: o melhor deixa 21 diferenças em
 191 bits (a pura, 26). Pesa para dano denso nos últimos ~21 bytes, não para
 sintaxe variante. Colunas 4–119 (~15 h) não rodadas. Ver
 `docs/PLANO_ESCAPES_1773.md`.
+
+### IDR 1773 — a frente no MB 6.940, e a amostra reconstruída (2026-10-02)
+
+O usuário achou o primeiro MB errado pelo olho: coluna 100 da fileira 57, byte
+~32.721 (as posições do JM são do RBSP — armadilha 64). Buscas locais de 1, 2
+e 3 bits ali: o byte 32.723 limpa a coluna 100 em parte, mas sempre sobra
+defeito e o dano segue; com 3 bits, centenas de variantes plausíveis — nada
+provado. A imagem: amostra do quadro completo até a tarja pela direção local
+da estrutura (`tools/reconstroi_faixa.py`, plano 3); não estendida ao filme.
+Detalhes em `docs/PLANO_ESCAPES_1773.md` e `docs/PLANO_SUBSTITUICAO_REFERENCIA.md`.

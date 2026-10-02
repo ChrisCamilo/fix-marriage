@@ -1,6 +1,6 @@
 # Plano 3 — Substituir a referência para assistir
 
-**Estado: não iniciado** (proposto em 2026-09-23). Um dos três planos para o
+**Estado: uma amostra feita (IDR 1773, 2026-10-02); não aplicado ao filme, por decisão do usuário** (proposto em 2026-09-23). Um dos três planos para o
 dano denso dos IDRs quebrados; os outros são
 [`PLANO_JUIZ_ENCODER.md`](PLANO_JUIZ_ENCODER.md) e
 [`PLANO_ANCORA_CAUDA.md`](PLANO_ANCORA_CAUDA.md).
@@ -71,3 +71,33 @@ coisa que a libavcodec não permite.
 Ferramenta e decisões no README.md (seção de arquivos); quadros produzidos no
 `data/remontados.txt`; segundos assistíveis no RESULTADOS.md, em linha
 própria de reconstrução.
+
+## Amostra: o IDR 1773 completo até a tarja (2026-10-02)
+
+Feita à mão e depois virada ferramenta (`tools/reconstroi_faixa.py`, que a
+reproduz byte a byte). **Não entrou no vídeo nem no `data/remontados.txt`** —
+o usuário pediu a amostra e decidiu não estender ao filme por ora.
+
+- **Real:** o IDR decodificado em modo limpo (`-ec 0 -skip_loop_filter all`)
+  até o primeiro MB quebrado — fileiras 0–56 e a 57 até a coluna 99 (~85% do
+  quadro). O primeiro MB quebrado (coluna 100, MB 6.940) foi apontado pelo
+  usuário: um artefato quase imperceptível no cinza que o `mapa` e o QP não
+  acusam (eles só pegam o MB 6.950).
+- **Tarja de baixo** (da linha 962): Y 16, croma 128 — conhecida.
+- **A faixa estimada** (linhas 912–961 a partir da coluna 100, ~50 linhas, <5%
+  do quadro): cada bloco de 16 colunas continua a imagem de cima na direção
+  local da estrutura — o deslocamento que melhor leva as 16 linhas de cima nas
+  16 seguintes; bloco liso herda a mediana dos vizinhos, e a direção passa por
+  uma mediana de 5 blocos. A direção única (45° no quadro todo) entortava o
+  poste branco vertical; sem a mediana, a moldura ficava com emendas
+  verticais entre blocos.
+- **Resultado:** a moldura e os reflexos descem contínuos até a tarja, o fundo
+  segue liso, o poste fica vertical; o player hoje estica a última linha boa
+  (listras) e enche a tarja de listras. Imagens no scratch, fora do git.
+
+Limites: a faixa é estimada — objeto que entrasse por baixo não apareceria.
+Para o filme, falta achar sozinho a fronteira real/lixo de cada IDR quebrado
+(aqui foi o olho do usuário) e, nos GOPs, usar o quadro reconstruído como
+referência dos P/B (os passos 1 e 3 acima).
+
+    python tools/reconstroi_faixa.py 1773 57 100 <saida.yuv>
