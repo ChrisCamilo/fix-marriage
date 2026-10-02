@@ -297,3 +297,14 @@ modelo puro tem incógnitas, e as hipóteses de entradas diferentes discordam:
 não dá para separar dano de sintaxe variante (armadilha 61) com a tarja pura.
 Ir além pede a busca com variantes por coluna (`cabac_enc2.py`) em C — prova
 bits em ~40 bytes de tarja, sem imagem.
+
+**Uma coluna variante, colunas 0–3 (2026-10-01).** `ancora4.c` desde a
+fileira 63, 62 padrões + a pura (36 min): o melhor é a coluna 2 em croma
+modo 2, com 21 diferenças em 191 bits; a coluna 1 em croma 2 (o padrão do
+3348) dá 22; a pura, 26. No controle 3348 o padrão certo ia de 23 a **0** —
+aqui a melhora é de 4 a 5, ruído. Nas colunas onde a variante seria mais
+provável (a do 3348 e a coluna 0, onde as diferenças se concentram), nenhuma
+sintaxe de uma coluna explica a cauda: ~11% dos bits das fileiras 63–67
+seguem fora, o que pesa para dano denso (coerente com as 3 violações de
+escape no fim). A varredura das colunas 4–119 (~15 h) fica como opção; pelo
+custo e porque não muda imagem, não foi rodada.
