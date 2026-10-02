@@ -2306,3 +2306,11 @@ com o `21` → `01` do byte 34.315, o único das 23 consertos de 1 bit da
 violação final que faz isso; aplicado com aprovação do usuário. Acima da 67 o
 modelo puro não encaixa (3, 9, 22, 26 diferenças nas entradas 66–63, na coluna
 0) e não separa dano de variante. Detalhes em `docs/PLANO_ESCAPES_1773.md`.
+
+### IDR 1773 — a tarja com uma coluna variante (colunas 0–3): nenhuma explica (2026-10-01)
+
+`ancora4.c` (todas as variantes de uma coluna, validado no 3348: o padrão real
+dá 0) nas colunas 0–3, desde a fileira 63: o melhor deixa 21 diferenças em
+191 bits (a pura, 26). Pesa para dano denso nos últimos ~21 bytes, não para
+sintaxe variante. Colunas 4–119 (~15 h) não rodadas. Ver
+`docs/PLANO_ESCAPES_1773.md`.
