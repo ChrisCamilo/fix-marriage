@@ -3,7 +3,35 @@
 Cada item aqui custou horas e produziu ao menos uma conclusão falsa neste
 projeto. Ler antes de inventar métrica nova.
 
-Cada uma delas me custou horas e produziu uma conclusão errada:
+## Índice por família
+
+Várias são a mesma lição em outra roupa; quem cai numa deve ler a família
+(uma armadilha pode estar em duas).
+
+| família | armadilhas |
+|---|---|
+| contar quadros emitidos | 1, 3, 48 |
+| "sem erro" não é quadro inteiro | 6, 7, 55, 59, 62 |
+| atribuir pelo log | 5, 37 |
+| quadro bom sobre referência ruim | 12, 21, 56 |
+| cópia passa por quadro bom | 11, 26 |
+| detectar listra e borrão | 16, 18, 21, 38, 40 |
+| a métrica otimizada deixa de medir | 2, 8, 17, 19, 39, 46, 53 |
+| nota máxima para quadro que não existe ou é lixo | 32, 33, 41, 52 |
+| critério insatisfazível, e o zero falso | 13, 22, 23, 30, 35 |
+| calibrar no lugar certo, contra o quadro bom | 4, 15, 25, 27, 36, 42, 43, 45 |
+| onde está o bit | 9, 14, 20, 44, 60, 64 |
+| medir a coisa errada | 10, 34, 47, 49 |
+| invariante e o campo errado | 24, 28, 57, 61, 63 |
+| progresso e dois juízes | 29, 31 |
+| o próprio processo: documentos, regressão, renomeação | 50, 51, 54, 58 |
+
+**Superadas em parte** — o item continua, com a nota no fim: a 7 pela 59 (o
+ffmpeg avisa a ocultação, em INFO), a 14 pela 18, a 20 (os reparos da tabela),
+a 23 pela 24, a 36 pela correção depois da 37 e pela 62, a 39 pelo
+`CRITERIOS.md` (o `PISO_CROMA` foi consertado).
+
+## As armadilhas
 
 1. **Contar frames emitidos pelo ffmpeg não mede nada.** Ele emite quadros de
    ocultação cinza. Cheguei a 1043/3445 e comemorei; eram todos cinza.
@@ -36,6 +64,9 @@ Cada uma delas me custou horas e produziu uma conclusão errada:
      e é vídeo real e bom. Sem um exemplo bom conhecido, o limiar sai errado.
    - Na dúvida, **olhe a imagem**. Despejar o frame com o modo `dump` e abrir
      custa segundos e responde o que métrica nenhuma respondeu aqui.
+   - *Refinada pela 59:* o ffmpeg avisa, sim — `concealing N DC`, em nível
+     INFO, que o reparador descartava. Hoje o critério exige zero MBs
+     ocultados.
 8. **A busca aprende a burlar qualquer métrica que você inventar.** Cinco
    tentativas foram exploradas em sequência no IDR 3191, cada uma "melhorando"
    o frame enquanto a imagem piorava:
@@ -127,6 +158,9 @@ Cada uma delas me custou horas e produziu uma conclusão errada:
     **Antes de usar o corte, conferir que o frame produz imagem com blocagem
     acima de ~0,05.** Os 84 IDRs que passam nesse teste têm corte de 792 a
     60.787, mediana 17.698 — nada parecido com os 5 a 12 do grupo colapsado.
+
+    *Superada em parte pela 18:* a blocagem não separa listra de conteúdo, e
+    os "84 com corte confiável" não são confiáveis.
 
 15. **Limiar calibrado numa região, aplicado em outra, condena quadro genuíno.**
     A tarja tem duas regiões com tolerâncias muito diferentes, porque a fronteira
@@ -292,6 +326,12 @@ Cada uma delas me custou horas e produziu uma conclusão errada:
     projeto: estar na borda da rajada é o que produz vizinho íntegro **e** poucos
     bits errados. Não são duas condições, são a mesma.
 
+    *Revisto depois:* a tabela não vale como está. O reparo do 3442 era o
+    próprio defeito e saiu (armadilha 59); o 2360 não tem o resto íntegro —
+    com o NAL lido inteiro (o escape do byte 10 restaurado, armadilha 27
+    revista) ele para no MB 959 e é um dos "insuficientes" do `verify`. A
+    conclusão de rajada fica de pé pelas medidas diretas (README §6).
+
 21. **Linhas idênticas não detecta borrão de compensação de movimento.** A
     armadilha 16 estabeleceu que linha idêntica separa listra de cena, e isso
     vale para propagação **intra**, que copia a linha exata. Frame P ou B que
@@ -378,6 +418,9 @@ Cada uma delas me custou horas e produziu uma conclusão errada:
     para investigar o resto do GOP, dá para usar qualquer um deles **sem
     escrever no `patches.txt`**: a imagem é idêntica, então o decode a jusante é
     idêntico, mas afirmar qual bit estava corrompido seria invenção.
+
+    *Errado na premissa — ver a 24:* imagem idêntica não quer dizer decode a
+    jusante idêntico; o bit "inofensivo" do IDR 0 derrubava o frame 2.
 
 24. **Imagem idêntica não quer dizer bitstream equivalente.** Achei 15.537
     inversões de 1 bit no IDR 0 que produzem quadro **byte a byte idêntico** ao
@@ -674,7 +717,8 @@ Cada uma delas me custou horas e produziu uma conclusão errada:
     refutação estava generalizada demais.** *(corrigida no fim do item; e
     **revista em 2026-09-29**: o "reparo verificado" do frame 12 usado como
     controle era o NAL cortado da armadilha 62 — a refutação não vale, ver a 62.
-    E o `184311 bit 6` do 13 era mesmo destravador, RASTREIO.)* O frame
+    E o `184311 bit 6` do 13 era mesmo destravador, RASTREIO. A correção para
+    quadro de conteúdo real está logo depois da 37.)* O frame
     13 com o candidato `184311 bit 6` fecha o quadro no byte **31.900** de
     **36.528**, e o payload dele não tem `cabac_zero_word` nenhum. Parecia prova
     de que o candidato atravessava a cauda como skip em vez de decodificá-la, e
@@ -777,6 +821,10 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     filtrando.** Encadeando com ele ligado, o estado resultante mede U 23,83 —
     fora da faixa que o próprio piso exige. A calibração acima é confiável; o
     código que a aplica ainda não. Não usar até depurar.
+
+    > **REVISTO:** o defeito era a chamada que faltava na cadeia de pontuação;
+    > consertado e validado em seis casos (`CRITERIOS.md`, "Estado da
+    > implementação do juiz de croma"). O `PISO_CROMA=1` vale.
 
 40. **Igualdade exata não mede o borrão — mede uma coincidência frágil.** O
     `fronteira_borrao` procurava 8 linhas seguidas **byte a byte iguais** à de
@@ -908,7 +956,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     (1,6 bits por quadro, mediana 1). Numa região que o `avanco` nunca toca,
     porque tem `ini_k >= 5` cravado.
 
-    Tudo verdade, e tudo já sabido. O `README.md` diz na linha 85 que os **1.338
+    Tudo verdade, e tudo já sabido. O `README.md` diz (hoje na tabela da seção 2) que os **1.338
     primeiros patches são determinísticos, "prefixos de NAL e cabeçalhos"**. Com
     o `patches.txt` aplicado, **os 3.445 prefixos estão corretos, zero divergem.**
 
@@ -1172,6 +1220,10 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     1 bit dos IDRs 0 e 29 somem: eram o mesmo atalho, e a do IDR 0 o RASTREIO já
     dava como reprovada pela tarja. A regressão com `ACEITA_OCULTO=1` bate com a
     referência antiga em todos os casos que não usam a contagem nova.
+
+    *Depois:* o 3442 voltou no mesmo dia, quando saiu o patch antigo
+    `114260576 3`, que era o que encerrava o slice cedo (163); com o 11 e o 12,
+    em 2026-09-28, 165.
 
 60. **Imagem com a ocultação do ffmpeg ligada mente sobre ONDE o dano
     começa.** No IDR 1773 eu comparei o quadro com e sem o bit `59363305 b7`
