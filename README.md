@@ -271,7 +271,7 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | [`MELHORIAS.md`](docs/MELHORIAS.md) | o que foi feito, o que falta e o que foi descartado no `reparador.c` |
 | [`PARALELIZACAO.md`](docs/PARALELIZACAO.md) | por que `thread_count` fica em 1 e como a varredura paralela preserva determinismo |
 | [`MODOS.md`](docs/MODOS.md) | **os 25 modos do `reparador.c`** e as variáveis de ambiente: o que cada um responde, quem grava |
-| [`BIBLIOTECAS.md`](docs/BIBLIOTECAS.md) | **o que vem de fora** — FFmpeg, JM, gcc/OpenMP, Python — com versão e o comportamento que engana; o JM está perdido |
+| [`BIBLIOTECAS.md`](docs/BIBLIOTECAS.md) | **o que vem de fora** — FFmpeg, JM, gcc/OpenMP, Python — com versão e o comportamento que engana; como remontar o JM |
 | [`REFATORACAO.md`](docs/REFATORACAO.md) | **plano de refatoração do `reparador.c`** — o que separar, o que unificar e por que quicksort não se aplica |
 | [`CENSO_CABECA.md`](docs/CENSO_CABECA.md) | a tarja de cima recodificada com CABAC: o censo e os lotes que entraram |
 | [`PLANO_JUIZ_ENCODER.md`](docs/PLANO_JUIZ_ENCODER.md) | plano 1 — juiz de escolha ótima do encoder (refutado) |
