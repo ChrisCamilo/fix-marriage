@@ -990,7 +990,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     | `README.md` | "os seguintes são reparos reais — hoje são apenas 5" | 15 |
     | `README.md` | "os nove documentos" em `docs/` | 11 |
     | `docs/IDRS.md` | `patches.txt` 1467 linhas, `deterministicos.txt` 118 | 1.832 e 479 |
-    | `docs/RESULTADOS.md` | medida com o modo `report` | o modo não existe mais |
+    | `docs/RESULTADOS.md` | medida com o modo `report` | o modo não existe mais *(errado: o `report` existe — era o `else` do `main`, virou linha da tabela de modos no mesmo dia; o que não vale é o critério antigo dele)* |
 
     O risco concreto não é o número errado: é **refazer reparo já feito**.
     "Hoje são apenas 5 reparos reais" convida a procurar o sexto, quando já são
