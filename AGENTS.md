@@ -3,7 +3,7 @@
 Recuperação de um vídeo de casamento de 2017 danificado por bit-rot. Leia o
 `README.md` antes de qualquer coisa: ele tem os parâmetros já resolvidos, os
 comandos e o mapa dos outros documentos. E leia o `docs/ARMADILHAS.md` antes de medir
-qualquer coisa — são **64** maneiras de medir errado que já custaram horas aqui.
+qualquer coisa — são **66** maneiras de medir errado que já custaram horas aqui.
 
 ## 1. Privacidade — inegociável
 
@@ -80,7 +80,7 @@ com uma delas antes do fim dos dados é o NAL cortado, não conserto (armadilha
 62). E **um B perfeito num trecho liso é suspeito**: conferir no JM que ele lê
 os próprios dados.
 
-A `docs/ARMADILHAS.md` lista **64** maneiras de medir errado que já produziram
+A `docs/ARMADILHAS.md` lista **66** maneiras de medir errado que já produziram
 conclusões falsas neste projeto. As três que mais enganam:
 
 - **Contagem de frames do ffmpeg não mede nada** — ele emite quadros de

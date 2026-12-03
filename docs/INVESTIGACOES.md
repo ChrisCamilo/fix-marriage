@@ -301,6 +301,25 @@ existe exceção. A previsão ali é hipótese forte, não prova — mas é
 auto-conferível: se um GOP desviar, vários quadros discordam de forma
 correlacionada, e isso aparece assim que um ou dois forem reparados.
 
+### DESCARTADO em 2026-12-03: julgar os MBs novos pela contagem de tipos
+
+Para o juiz da região que o candidato destrava, testei a grade de tipos de MB
+(`ffmpeg -debug mb_type`: skip, intra 4x4, intra 16x16, inter) fileira a
+fileira, num banco de bits plantados (2342: 879 candidatos que avançam).
+
+- **Contra as fileiras de cima:** a variação genuína nos P das ilhas tem p99
+  de 23 MBs e p999 de 66. Esse limite derrubou só 123 de 783 falsos, e os
+  outros 660 ficaram dentro da faixa.
+- **Contra a mesma fileira no P anterior:** entre P bons vizinhos, a
+  distância por fileira tem p90 de 224 em 240. Não discrimina nada.
+- **O motivo:** 259 dos falsos tinham a grade **idêntica** à verdadeira, e só
+  os pixels diferiam (armadilha 65).
+
+Quem separa é a emenda da imagem com os vizinhos (`CRITERIOS.md`, §"Juiz de
+borda"). Também descartado no caminho: o limiar absoluto do juiz de borda. Nem
+o pior bloco genuíno do próprio quadro, nem 1,5× o p99 dele, valeram fora da
+amostra. O que vale é a ordem entre os candidatos.
+
 ### Ainda em aberto
 
 - **Anomalia do início do NAL:** 20% dos prefixos e 17% dos slice headers
