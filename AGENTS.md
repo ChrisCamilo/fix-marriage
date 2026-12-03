@@ -140,6 +140,26 @@ Quando um parâmetro for resolvido, escrever no `README.md` que está resolvido,
 para ninguém reinvestigar. Quando uma hipótese for descartada, registrar que foi
 testada e o resultado — o `docs/INVESTIGACOES.md` existe para isso.
 
+### O painel acompanha toda correção
+
+O `output/painel.html` (`tools/medidas/painel.py`) é o retrato do filme quadro
+a quadro e GOP a GOP: o que é bom e não se mexe, o que cada lote consertou, o
+que bloqueia cada GOP. É dele que sai o plano de ação, então **ele é refeito
+sempre que o `patches.txt` muda** — lote aplicado, linha retirada, par
+anulado — e sempre que mudam as listas de `data/lotes/` ou `data/propostas/`.
+Refeito com as três medidas do dia (`mapa`, `mapa` sem patch, `serie` com
+`TARJA=1`), nunca com saída guardada de outra corrida; os comandos estão na
+skill `fm-relatorio`.
+
+```bash
+python tools/medidas/painel.py --confere     # 0: em dia; 1: velho ou ausente
+```
+
+O painel guarda a impressão (SHA-256) do `patches.txt` e das listas com que
+foi medido. **Commit `patch:` só entra com o `--confere` dando 0**, e o
+relatório do lote ao usuário diz que o painel foi refeito. O HTML fica fora do
+git (só números, mas derivado): quem precisa dele numa máquina nova o refaz.
+
 ### A documentação da função muda junto com a função
 
 **Toda mudança numa função atualiza, no mesmo commit, o bloco de documentação
