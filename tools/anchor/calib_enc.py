@@ -4,14 +4,17 @@
 # JM instrumentado (JM_MBINFO) para ter o modo escolhido em cada bloco.
 #
 # uso: python calib_enc.py <scratch> <casos por IDR>   (roda da raiz do projeto)
+#
+# A calibracao (o __main__) precisa do juiz_encoder.py no <scratch>, que se
+# perdeu com o plano 1 refutado: nao roda mais. Como modulo, o calib_enc da o
+# buffer remendado (d), o indice (IX), stream_de e o JM (LDEC, CFG, de jm.py)
+# ao cauda_lote.py, ao cauda_pb.py, ao ancora_py.py e ao cabac_p.py -- por
+# isso o argv e o juiz_encoder so sao lidos no __main__.
 import sys, os, subprocess, random, tempfile, shutil, pickle, numpy as np
 from concurrent.futures import ThreadPoolExecutor
-S, N = sys.argv[1], int(sys.argv[2])
-sys.path.insert(0, S)
-import juiz_encoder as J
-OLD = S.replace('2ec6e4cb-6bc6-49f4-8284-db763c3af8cb', '7b294410-6095-41a4-88a5-a6b03a96b3ba')
-LDEC = OLD + '/JM/bin/ninja/gcc-mingw-16.1/x86_64/relwithdebinfo/ldecod.exe'
-CFG = OLD + '/JM/cfg/decoder.cfg'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import jm
+LDEC, CFG = jm.LDEC, jm.CFG
 SPS = bytes.fromhex("674d4029965200f0044fcb29010101400000fa40003a9821"); PPS = bytes.fromhex("68eb7352")
 IX = [tuple(map(int, l.split()[:4])) for l in open('index.txt') if l.strip()]
 d = bytearray(open('Caio & Lizandra - Making- Caio-Balu.mp4', 'rb').read())
@@ -61,6 +64,9 @@ def caso(args):
     return dict(t=t, pos=pos + 4, bit=b, Y=img[0], U=img[1], V=img[2], n=arrays(n), jm_mbs=max(info) + 1)
 
 if __name__ == '__main__':
+    S, N = sys.argv[1], int(sys.argv[2])
+    sys.path.insert(0, S)
+    import juiz_encoder as J
     orig = {}
     for t in BONS:
         o, s = IX[t][1], IX[t][2]; st = stream_de(bytes(d[o+4:o+s]))

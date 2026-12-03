@@ -24,9 +24,8 @@ R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, R + r'\tools'); sys.path.insert(0, R + r'\tools\anchor')
 os.chdir(R)
 import f11
-OLD = r'C:\Users\chris\AppData\Local\Temp\claude\C--Users-chris-Documents-Workspace-fix-marriage\7b294410-6095-41a4-88a5-a6b03a96b3ba\scratchpad'
-LDEC = OLD + r'\JM\bin\ninja\gcc-mingw-16.1\x86_64\relwithdebinfo\ldecod.exe'
-CFG = OLD + r'\JM\cfg\decoder.cfg'
+import jm
+LDEC, CFG = jm.LDEC, jm.CFG                 # o JM reconstruido (tools/anchor/jm.py)
 SPS = bytes.fromhex("674d4029965200f0044fcb29010101400000fa40003a9821"); PPS = bytes.fromhex("68eb7352")
 d, ix = f11.buffer()
 

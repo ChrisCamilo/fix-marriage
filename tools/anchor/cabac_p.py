@@ -528,7 +528,7 @@ if __name__ == '__main__':
     # (buffer ja remendado pelo patches.txt); depois decodifica o arquivo e
     # compara a sintaxe lida com a do trace. QP, modelo e byte de inicio vem do
     # cabecalho de slice que o proprio trace registra.
-    # uso (da raiz): SCRATCH=<dir com juiz_encoder.py> python tools/anchor/cabac_p.py <trace_dec.txt> <quadro:poc> ...
+    # uso (da raiz): python tools/anchor/cabac_p.py <trace_dec.txt> <quadro:poc> ...
     import jm_trace
     tr = sys.argv[1]; pares = [tuple(map(int, x.split(':'))) for x in sys.argv[2:]]
     q = jm_trace.le(tr); cab = jm_trace.cabecalhos(tr)

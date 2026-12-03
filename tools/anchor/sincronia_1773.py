@@ -9,8 +9,7 @@
 # fileira 60 e tarja pura e comeca 77-95 bytes antes do fim nos IDRs integros).
 # Use junto com a ancora (CORTE_ALVO no avanco).
 #
-# O JM instrumentado (tools/jm_mbinfo.patch) esta compilado no scratchpad da
-# sessao 7b294410; LDEC e CFG apontam para la.
+# O JM instrumentado (tools/jm_mbinfo.patch) vem do tools/anchor/jm.py (JM_DIR).
 #   lista: linhas "off bit [off bit ...] [mb N]" (offsets absolutos); "-" = so a base
 # Para cada candidato: aplica as trocas no NAL (buffer ja com o patches.txt),
 # corta a amostra no byte `corte` (relativo, com o prefixo de 4 bytes), roda o
@@ -24,9 +23,8 @@ R = r'C:\Users\chris\Documents\Workspace\fix-marriage'
 os.chdir(R)
 sys.path.insert(0, R + r'\tools'); sys.path.insert(0, R + r'\tools\anchor')
 import f11
-OLD = r'C:\Users\chris\AppData\Local\Temp\claude\C--Users-chris-Documents-Workspace-fix-marriage\7b294410-6095-41a4-88a5-a6b03a96b3ba\scratchpad'
-LDEC = OLD + r'\JM\bin\ninja\gcc-mingw-16.1\x86_64\relwithdebinfo\ldecod.exe'
-CFG = OLD + r'\JM\cfg\decoder.cfg'
+import jm
+LDEC, CFG = jm.LDEC, jm.CFG                 # o JM reconstruido (tools/anchor/jm.py)
 SPS = bytes.fromhex("674d4029965200f0044fcb29010101400000fa40003a9821"); PPS = bytes.fromhex("68eb7352")
 T, INICIO, QP = 1773, 6840, 20      # fileira 57: 0-56 exatas
 d, ix = f11.buffer()
