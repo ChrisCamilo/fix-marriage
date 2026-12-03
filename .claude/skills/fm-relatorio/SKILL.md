@@ -23,12 +23,14 @@ python tools/escapes/proibidas.py
 TARJA=1 ./reparador.exe "$MP4" index.txt patches.txt serie 0 3444 NUL $SB/serie.txt  # sem gravar ~10 GB
 : > $SB/vazio.txt; ./reparador.exe "$MP4" index.txt $SB/vazio.txt mapa > $SB/mapa_orig.txt
 python tools/medidas/painel.py $SB/mapa_depois.txt $SB/serie.txt $SB/mapa_orig.txt
+python tools/medidas/painel.py --confere     # 0: em dia com o patches.txt e as listas
 ```
 
 O `painel.py` junta tudo por quadro e por GOP em `output/painel.html` (fora do
 git, só números): bom / dados completos / para no meio / sem imagem, o
 cabeçalho, os bits líquidos de cada lote (os pares repetidos se anulam), as
-propostas pendentes e o que bloqueia cada GOP. Refazer depois de todo lote.
+propostas pendentes e o que bloqueia cada GOP. Refazer depois de todo lote:
+o commit `patch:` não entra com o painel velho (`AGENTS.md` §4).
 
 Para dizer o que um lote mudou, o `mapa` **antes** (sem o lote, numa cópia do
 `patches.txt`) contra o **depois**: quantos quadros andam, quantos recuam,

@@ -33,7 +33,9 @@ wc -l patches.txt            # mudou? só com aprovação do usuário (fm-lote)
   `.claude/settings.local.json`. Adicionar arquivo por arquivo, nunca `git add -A`.
 - **Mexeu no `patches.txt`:** `python tools/escapes/proibidas.py` e
   `BASE_N=1338 ./reparador.exe "$MP4" index.txt patches.txt verify`
-  (o esperado está no `AGENTS.md` §3 — qualquer falso além dos 11 é problema).
+  (o esperado está no `AGENTS.md` §3 — qualquer falso além dos 11 é problema);
+  e `python tools/medidas/painel.py --confere` dando 0 — painel velho se refaz
+  antes do commit (`fm-relatorio`, `AGENTS.md` §4).
 - **Mexeu no `src/`:** compilar e rodar a skill `fm-build` (regressão, testes
   dos juízes, `confere_doc.py`). Função mudada leva o bloco de documentação
   atualizado no mesmo commit.
