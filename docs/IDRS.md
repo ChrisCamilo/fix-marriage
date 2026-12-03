@@ -42,6 +42,40 @@ redor), cadência de exatos 29 frames, e o `idr_pic_id` previsto pela sequência
 O 1452 falha pelos mesmos quatro: 14.766 B entre IDRs de 67–190 KB, fora da
 cadência, distância **9**.
 
+### Por que nem todo GOP tem 29 quadros (2026-12-03)
+
+**Medido**, nos 131 GOPs verdadeiros (do IDR até o quadro antes do próximo; o
+1595 não abre GOP):
+
+- **104 têm 29 quadros.** Os outros 27 têm de 2 a 27: 87 (12), 215 (4),
+  306 (17), 439 (17), 543 (21), 622 (25), 763 (22), 930 (23), 1069 (8),
+  1135 (8), 1230 (9), 1297 (24), 1611 (14), 1770 (3), 1831 (2), 2065 (7),
+  2420 (21), 2499 (26), 2786 (15), 2859 (25), 2971 (27), 3027 (20),
+  3076 (21), 3184 (7), 3278 (12), 3348 (20) e 3426 (19).
+- **Nenhum passa de 29, e todo GOP curto é seguido de um GOP de 29**: o IDR
+  seguinte vem antes do prazo, e a contagem recomeça dele. É a cadência do §1
+  com um teto: o codificador põe IDR a cada 29 quadros (~1 s a 29,97 fps), a
+  não ser que antecipe um.
+- **No único trecho em que se vê a imagem dos dois lados de cada IDR**
+  (3319–3444), o único IDR antecipado é o 3368 (o GOP do 3348 tem 20), e é o
+  único com corte de cena. A diferença média por MB contra o quadro exibido
+  logo antes (busca de ±12 px, `MELHORIAS.md`, 2026-09-23) dá p50 **36** no
+  3368 ← 3365, contra 1,0 no 3397, 2,2 no 3426 e 5,1 no 3348 (movimento), os
+  três que vieram no prazo.
+
+**Inferido, não medido:** os outros 26 GOPs curtos também acabam num corte de
+cena. É o comportamento comum dos codificadores H.264 (IDR forçado quando a
+imagem muda de repente), e é o que o 3368 mostra, mas nos outros IDRs
+antecipados a imagem de um dos lados está quebrada e não dá para conferir.
+
+**Os dois que não são corte:** o 3426 tem 19 quadros porque o filme acaba no
+3444; e o 1595, que o índice marca como IDR (§3), partiria o GOP do 1582 em
+13 + 16 — contado certo, o 1582 tem os 29 normais.
+
+**Consequência para o plano:** consertar um IDR não rende 29 quadros nos GOPs
+curtos — o do 215 tem 4, o do 1831 tem 2. O painel (`tools/medidas/painel.py`)
+conta pelo tamanho real de cada GOP.
+
 ## 2. A causa: um desempate por ordem de lista
 
 O `ferramentas.py base` encaixa o byte de cabeçalho do NAL no valor mais
