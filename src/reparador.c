@@ -286,7 +286,7 @@ static void difere(const uint8_t *A, const uint8_t *B, int w, int h,
 }
 
 /* Quadros sinteticos no lugar dos anteriores ao alvo (PREFIXO=arquivo, gerado
- * por tools/anchor/prefixo.py): mesmo cabecalho do arquivo remendado, corpo
+ * por tools/buscas/prefixo.py): mesmo cabecalho do arquivo remendado, corpo
  * todo pulado. A leitura CABAC do alvo so depende da ESTRUTURA do DPB (quadros,
  * frame_num, POC, marcacao), que vem dos cabecalhos -- nao dos pixels. Entao o
  * MB onde o alvo para e o mesmo, e cada combinacao custa o alvo e ~1 ms por
@@ -1191,7 +1191,7 @@ static int croma_mb_na_faixa(int y0, int y1) {
  *   k      quantas trocas
  *
  * Proibida: 00 00 0x com x < 3 dentro do NAL. So conta a que nao existia em
- * `orig`: os 11 quadros com sequencia no arquivo cru (tools/proibidas.py) nao
+ * `orig`: os 11 quadros com sequencia no arquivo cru (tools/escapes/proibidas.py) nao
  * podem reprovar toda troca feita neles.
  *
  * Devolve: 1 se alguma troca criou sequencia proibida; 0 se nao.
@@ -2108,7 +2108,7 @@ static int modo_verify(int argc, char **argv) {
         int base_n = getenv("BASE_N") ? atoi(getenv("BASE_N")) : 0;
         static long det_off[16384]; static int det_bit[16384]; int n_det = 0;
         /* Os cabecalhos de slice consertados por coerencia (patches_cabecalho,
-         * tools/cabecalho_slice.py) sao do mesmo tipo: provam o
+         * tools/cabecalho/cabecalho_slice.py) sao do mesmo tipo: provam o
          * cabecalho, nao fazem o quadro fechar -- o dano segue no corpo. Sem
          * pula-los, 791 linhas viram "falsos" e afogam o sinal. O arquivo tem
          * comentarios e texto depois do bit, entao a leitura e por linha.
@@ -2143,16 +2143,16 @@ static int modo_verify(int argc, char **argv) {
          * IDR quebrado: o QP do 30, os irmaos do 54, o nivel C dos B que paravam
          * dentro da tarja), e a do GOP 58 (patches_cabeca_gop58, idem, com os
          * escapes antes da cena), e o que os irmaos de GOP provam no filme
-         * inteiro (patches_irmaos, tools/varre_irmaos.py). Das treze listas
+         * inteiro (patches_irmaos, tools/cabecalho/varre_irmaos.py). Das treze listas
          * juntas saem 5.259 pulados. */
         const char *listas[13] = {
-            getenv("DET") ? getenv("DET") : "data/deterministicos.txt",
-            "data/patches_cabecalho.txt", "data/patches_cauda.txt",
-            "data/patches_cauda_pb.txt", "data/patches_f11.txt",
-            "data/patches_cabeca.txt", "data/patches_gemeos.txt",
-            "data/patches_cabeca_b.txt", "data/patches_cabeca_f15.txt",
-            "data/patches_cabeca_fis.txt", "data/patches_cabeca_gop29.txt",
-            "data/patches_cabeca_gop58.txt", "data/patches_irmaos.txt" };
+            getenv("DET") ? getenv("DET") : "data/lotes/deterministicos.txt",
+            "data/lotes/patches_cabecalho.txt", "data/lotes/patches_cauda.txt",
+            "data/lotes/patches_cauda_pb.txt", "data/lotes/patches_f11.txt",
+            "data/lotes/patches_cabeca.txt", "data/lotes/patches_gemeos.txt",
+            "data/lotes/patches_cabeca_b.txt", "data/lotes/patches_cabeca_f15.txt",
+            "data/lotes/patches_cabeca_fis.txt", "data/lotes/patches_cabeca_gop29.txt",
+            "data/lotes/patches_cabeca_gop58.txt", "data/lotes/patches_irmaos.txt" };
         for (int f = 0; f < 13; f++) {
             FILE *fd = fopen(listas[f], "r");
             if (!fd) continue;
@@ -2591,7 +2591,7 @@ static int modo_corta(int argc, char **argv) {
  *                    decodificar, base e candidatos: a nota vira o MB onde o
  *                    dado acaba -- ancora de posicao (corta_amostra)
  *   PREFIXO=arquivo  quadros anteriores ao alvo trocados pelos sinteticos do
- *                    tools/anchor/prefixo.py (mesmo cabecalho, corpo pulado;
+ *                    tools/buscas/prefixo.py (mesmo cabecalho, corpo pulado;
  *                    os de nal_ref_idc 0 tirados): mesma nota, ~5x mais rapido
  *                    no fim do GOP 0; nao combina com os pisos de imagem, e a
  *                    faixa comeca nos dados do slice (troca no cabecalho mexe

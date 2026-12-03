@@ -88,7 +88,7 @@ Por isso o plano **mede antes de buscar**.
 (README.md, seção 6). Medir o comprimento e a nitidez das bordas dos blocos
 onde há conteúdo conhecido:
 - frame 11: tarja periódica, 66 bits trocados em 240 bytes (~3%) —
-  `data/janela_f11.txt`;
+  `data/f11/janela_f11.txt`;
 - enchimento `00 00 03` do 1802 e do 1831 (zona de 59,8–60,4 MB);
 - os 5 primeiros bytes de quadros consecutivos (a distribuição por quadro não é
   binomial: blocos);
@@ -110,7 +110,7 @@ escape ~1.700 bytes adiante, e medir:
 
 **Sincronia** = do MB da frente até o byte de corte, nenhum MB com:
 QP ≠ 20; `mb_qp_delta` ≠ 0; I_PCM; modo intra que usa vizinho indisponível;
-`end_of_slice` antes da hora. O JM instrumentado (`tools/jm_mbinfo.patch`,
+`end_of_slice` antes da hora. O JM instrumentado (`tools/jm/jm_mbinfo.patch`,
 `JM_MBINFO`) grava QP, tipo, modos e a posição CABAC de cada MB; 0,14 s por
 decodificação do 1773 cortado.
 
@@ -202,19 +202,19 @@ fileira) pode servir de fonte visual para o substituto — **nunca** para o
 
 Resultados de cada etapa no RASTREIO.md (seção do 1773) e neste arquivo;
 números medidos no README.md; a geometria dos blocos de dano no README.md,
-seção 6, e em `data/mapa_dano.txt`. Ferramentas novas em `tools/anchor/`
+seção 6, e em `data/medidas/mapa_dano.txt`. Ferramentas novas em `tools/anchor/`
 com bloco de documentação (AGENTS.md).
 
 ## Andamento (2026-09-30)
 
-**Juiz de sincronia** (`tools/anchor/sincronia_1773.py`): JM com `JM_MBINFO`,
+**Juiz de sincronia** (`tools/jm/sincronia_1773.py`): JM com `JM_MBINFO`,
 NAL cortado em 34.250; alcance = primeiro MB desde a fileira 57 com QP ≠ 20,
 I_PCM, não lido, ou que começa além do corte (o JM lê zeros depois do fim do
 dado, e zeros parecem tarja — sem esse limite três candidatos de 1 bit
 "sincronizavam" até o MB 8.160 lendo até o byte 61.204). Base de hoje: MB
 6.950, byte 32.922.
 
-**Etapa 0b — o QP sozinho não basta** (`tools/anchor/sincronia_valida.py`).
+**Etapa 0b — o QP sozinho não basta** (`tools/jm/sincronia_valida.py`).
 Em IDRs íntegros, 1 bit plantado a ~1.700 bytes do fim e toda troca de 1 bit
 em ±40 bytes (640): a troca certa chega ao corte em sincronia nas 8 corridas;
 as erradas que também chegam: 3368 0 e 0, 3397 7 e 17, 3426 5 e 71, 2333 86 e
@@ -256,7 +256,7 @@ combinação, não as melhores — o par certo pode ter ficado de fora.
 | juiz | sobram | o par plantado |
 |---|---|---|
 | 1º: `CORTE_ALVO` em fim − 100, MB em [7.180, 7.205] (ffmpeg) | 26.950 (1,5%) | MB 7.188, o mesmo do 3368 íntegro |
-| 2º: `tools/anchor/sincronia_tarja.py` (JM, corte em fim − 64): QP do quadro nas fileiras 57–59, fileira 60 entre 77 e 95 bytes do fim, e tarja pura | **2** (11 min) | passa |
+| 2º: `tools/jm/sincronia_tarja.py` (JM, corte em fim − 64): QP do quadro nas fileiras 57–59, fileira 60 entre 77 e 95 bytes do fim, e tarja pura | **2** (11 min) | passa |
 
 O outro que passa (`29.470 b1` + `29.751 b2`) põe a fileira 60 seis bytes
 adiante (31.052 contra 31.046) — sobra para olhar a imagem. Calibração do 2º
@@ -292,7 +292,7 @@ entradas). No 1773, com o `21` → `01`: fileira 67, **0** em 42 bits; 66, 3 em
 82; 65, 9 em 118; 64, 22 em 156; 63, 26 em 166. Das 23 trocas de 1 bit que
 desfazem a violação final (`00 00 03 21`), **só o `21` → `01`** fecha a 67 em 0
 (as outras 3–4) e é a melhor desde a 66 (3 contra 9–11): aplicado com
-aprovação do usuário (`59364903 5`, em `data/deterministicos.txt`). Da 66
+aprovação do usuário (`59364903 5`, em `data/lotes/deterministicos.txt`). Da 66
 para cima as diferenças se concentram na coluna 0 de cada fileira, onde o
 modelo puro tem incógnitas, e as hipóteses de entradas diferentes discordam:
 não dá para separar dano de sintaxe variante (armadilha 61) com a tarja pura.

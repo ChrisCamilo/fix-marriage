@@ -8,7 +8,7 @@ dano denso dos IDRs quebrados; os outros são
 **Isto não é reparo de bits.** É reconstrução visual, do lado do
 `remontar.py`: não afirma nada sobre bits, não toca no MP4 e não escreve no
 `patches.txt`. Todo quadro produzido assim fica registrado no
-`data/remontados.txt` como reconstrução.
+`data/reconstrucao/remontados.txt` como reconstrução.
 
 ## Por que este plano existe
 
@@ -69,13 +69,13 @@ coisa que a libavcodec não permite.
 ## Onde registrar
 
 Ferramenta e decisões no README.md (seção de arquivos); quadros produzidos no
-`data/remontados.txt`; segundos assistíveis no RESULTADOS.md, em linha
+`data/reconstrucao/remontados.txt`; segundos assistíveis no RESULTADOS.md, em linha
 própria de reconstrução.
 
 ## Amostra: o IDR 1773 completo até a tarja (2026-10-02)
 
-Feita à mão e depois virada ferramenta (`tools/reconstroi_faixa.py`, que a
-reproduz byte a byte). **Não entrou no vídeo nem no `data/remontados.txt`** —
+Feita à mão e depois virada ferramenta (`tools/reconstrucao/reconstroi_faixa.py`, que a
+reproduz byte a byte). **Não entrou no vídeo nem no `data/reconstrucao/remontados.txt`** —
 o usuário pediu a amostra e decidiu não estender ao filme por ora.
 
 - **Real:** o IDR decodificado em modo limpo (`-ec 0 -skip_loop_filter all`)
@@ -100,7 +100,7 @@ Para o filme, falta achar sozinho a fronteira real/lixo de cada IDR quebrado
 (aqui foi o olho do usuário) e, nos GOPs, usar o quadro reconstruído como
 referência dos P/B (os passos 1 e 3 acima).
 
-    python tools/reconstroi_faixa.py 1773 57 100 <saida.yuv>
+    python tools/reconstrucao/reconstroi_faixa.py 1773 57 100 <saida.yuv>
 
 ## O passo 3 na amostra: o IDR em I_PCM sob o GOP (2026-10-02)
 
@@ -108,7 +108,7 @@ Para os P/B usarem o quadro completo como referência, ele vira um IDR novo:
 a imagem decodificada **com** o filtro de blocos e completada, recodificada
 com os 8.160 MBs em I_PCM, num PPS 1 igual ao do filme mas em CAVLC (em CABAC
 o I_PCM reinicia o motor a cada MB), e o GOP original decodificado sobre ele.
-Ferramenta: `tools/idr_pcm.py` (a amostra ficou só no scratchpad e se perdeu;
+Ferramenta: `tools/reconstrucao/idr_pcm.py` (a amostra ficou só no scratchpad e se perdeu;
 refeita em 2026-12-03 com o mesmo resultado).
 
 - o IDR novo tem 3.126.727 bytes (o original, 34.313) e decodifica
@@ -123,4 +123,4 @@ refeita em 2026-12-03 com o mesmo resultado).
 
 **Não aplicado ao filme**, como a faixa. É fluxo derivado, não reparo.
 
-    python tools/idr_pcm.py 1773 57 100 1802 <dir_saida>
+    python tools/reconstrucao/idr_pcm.py 1773 57 100 1802 <dir_saida>

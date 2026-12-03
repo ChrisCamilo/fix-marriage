@@ -11,7 +11,7 @@ skill é o procedimento.
 ## 1. Onde mora
 
 Fora do repositório e do `%TEMP%`: na pasta de `JM_DIR`, ou em `~\tools\jm`.
-O caminho mora só no `tools/anchor/jm.py` (`LDEC`, `LDEC_TRACO`, `CFG`); script
+O caminho mora só no `tools/jm/jm.py` (`LDEC`, `LDEC_TRACO`, `CFG`); script
 novo importa dele e nunca fixa caminho. Na pasta, só `ldecod.exe` (o
 `JM_MBINFO`), `ldecod_traco.exe` (o `trace_dec.txt`), `decoder.cfg` e
 `PROCEDENCIA.txt`.
@@ -20,7 +20,7 @@ Antes de confiar num resultado do JM numa máquina ou sessão nova:
 
 ```bash
 export PATH=/c/msys64/ucrt64/bin:$PATH
-python tools/anchor/confere_jm.py $SB/ctl_jm [$SB/anc]   # $SB/anc com o ancora2.exe
+python tools/jm/confere_jm.py $SB/ctl_jm [$SB/anc]   # $SB/anc com o ancora2.exe
 ```
 
 Tudo `ok` (o GOP 0 sem erro, o traço de `data/f11` idêntico, o `JM_MBINFO`
@@ -33,12 +33,12 @@ pelo usuário** — pedir antes, dizendo de onde (o repositório oficial,
 `vcgit.hhi.fraunhofer.de/jvet/JM`) e para onde.
 
 ```bash
-bash tools/monta_jm.sh [destino]       # ~30 s; a pasta de trabalho some no fim
-python tools/anchor/confere_jm.py $SB/ctl_jm $SB/anc
+bash tools/jm/monta_jm.sh [destino]       # ~30 s; a pasta de trabalho some no fim
+python tools/jm/confere_jm.py $SB/ctl_jm $SB/anc
 ```
 
 O script fixa o commit `8b34eee` (o mais novo, e o que gravou os traços),
-confere o hash do `image.c`, aplica o `tools/jm_mbinfo.patch` e os três ajustes
+confere o hash do `image.c`, aplica o `tools/jm/jm_mbinfo.patch` e os três ajustes
 só de compilação, e guarda só os quatro arquivos. **Não trocar o commit** sem
 rodar o `confere_jm.py` e registrar no `docs/BIBLIOTECAS.md`: os traços de
 `data/f11` são a referência. Mudança no patch também vai junto com o controle.
@@ -48,7 +48,7 @@ Commits: `fix:`/`feat:` para script, `docs:` para o `BIBLIOTECAS.md`.
 ## 3. Usar
 
 ```bash
-python tools/anchor/jm_trace.py <trace_dec.txt> [saida.pkl]   # sintaxe de cada MB, por POC
+python tools/jm/jm_trace.py <trace_dec.txt> [saida.pkl]   # sintaxe de cada MB, por POC
 ```
 
 - No traço, `mb_skip_flag` (1) é MB **não** pulado; o `mb_type` de P conta os

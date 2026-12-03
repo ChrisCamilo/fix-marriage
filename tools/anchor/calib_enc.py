@@ -12,7 +12,7 @@
 # isso o argv e o juiz_encoder so sao lidos no __main__.
 import sys, os, subprocess, random, tempfile, shutil, pickle, numpy as np
 from concurrent.futures import ThreadPoolExecutor
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
 import jm
 LDEC, CFG = jm.LDEC, jm.CFG
 SPS = bytes.fromhex("674d4029965200f0044fcb29010101400000fa40003a9821"); PPS = bytes.fromhex("68eb7352")

@@ -20,7 +20,7 @@ croma modo 2).
 
 | trecho | estado de entrada | ferramenta | lote |
 |---|---|---|---|
-| tarja de cima (MBs 0–959) | exato, do cabeçalho (QP, `cabac_init_idc`, range 510, low 0) | `tools/anchor/cabeca.py` | `patches_cabeca*.txt` |
+| tarja de cima (MBs 0–959) | exato, do cabeçalho (QP, `cabac_init_idc`, range 510, low 0) | `tools/anchor/cabeca.py` | `lotes/patches_cabeca*.txt` |
 | tarja de baixo de IDR | incógnito: range, contextos da coluna 0 | `ancora.c`/`ancora2.c` via `cauda_lote.py` | `patches_cauda.txt` |
 | tarja de baixo com coluna variante | idem, mais o padrão | `ancora3.c`/`ancora4.c` via `tarja_variante.py` | — |
 | tarja de skips de P/B | range e estado do contexto do skip | `ancora_pb.c` via `cauda_pb.py` | `patches_cauda_pb.txt` |
@@ -62,6 +62,6 @@ script que o chama. `tarja_variante.py`: ~4,6 s por padrão sem croma variante,
   0 sem violação de escape; cabeça nível A 16+ bits iguais depois da última
   troca, nível B folga ≥ 10, nível I dano uniforme).
 - Caudas aleatórias chegam a 6–18 de distância: só distância pequena é dano.
-- `python tools/proibidas.py` com a proposta aplicada numa cópia.
+- `python tools/escapes/proibidas.py` com a proposta aplicada numa cópia.
 
 Daí, proposta para o usuário: `fm-lote`.

@@ -314,7 +314,7 @@ double tarja_baixo_desvio(const uint8_t *Y, int w, int h) {
  * Devolve: 1 se todas as amostras das linhas 962 a 1079 sao iguais entre si.
  *
  * Amostra `x += 8`: SETE DE CADA OITO COLUNAS NAO SAO OLHADAS. Um pixel errado
- * em x=7 passa; o mesmo em x=8 e pego. Esta em src/testes_juizes.c.
+ * em x=7 passa; o mesmo em x=8 e pego. Esta em src/testes/testes_juizes.c.
  *
  * A irma `tarja_baixo_e_16` e esta mesma funcao exigindo o valor 16. */
 int tarja_baixo_uniforme(const uint8_t *Y, int w, int h) {

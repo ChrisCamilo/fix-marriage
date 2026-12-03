@@ -53,7 +53,7 @@ depois de medido.
    esperado, calculado à parte a partir da varredura completa. Muda o stdout
    dos três casos `avanco_*` da regressão (as 5 melhores), e só deles.
 5. **Prefixo sintético no `avanco` e no `corta`** (2026-09-30) —
-   `PREFIXO=arquivo`, gerado por `tools/anchor/prefixo.py <alvo> <arquivo>`.
+   `PREFIXO=arquivo`, gerado por `tools/buscas/prefixo.py <alvo> <arquivo>`.
    É a versão possível da melhoria 2 (não redecodificar o prefixo da cadeia),
    sem a contaminação do `WARM` (item 6 das descartadas). O contexto continua
    novo a cada candidato; o que muda é o que se manda antes do alvo. A leitura
@@ -359,7 +359,7 @@ mesma faixa. Falta: rodar as etapas encadeadas e julgar cada patamar pela rampa
 (campo 40) e pelo hash, para não subir num degenerado `all-skip`.
 
 *Depois:* rodado no frame 12, no 13, no 19, nos IDRs 29 e 3047 e nos B 16 e 18
-(`tools/encadeia.py`; RASTREIO), com os pisos das armadilhas 32, 33 e 62.
+(`tools/buscas/encadeia.py`; RASTREIO), com os pisos das armadilhas 32, 33 e 62.
 
 ## 2. A tarja é gabarito de SÍMBOLO, não só de pixel — feito por outro caminho
 

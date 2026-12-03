@@ -31,7 +31,7 @@ wc -l patches.txt            # mudou? só com aprovação do usuário (fm-lote)
 
 - **Nada de imagem ou vídeo** no stage (`*.mp4`, `*.yuv`, `*.pgm`, `*.png`) nem
   `.claude/settings.local.json`. Adicionar arquivo por arquivo, nunca `git add -A`.
-- **Mexeu no `patches.txt`:** `python tools/proibidas.py` e
+- **Mexeu no `patches.txt`:** `python tools/escapes/proibidas.py` e
   `BASE_N=1338 ./reparador.exe "$MP4" index.txt patches.txt verify`
   (o esperado está no `AGENTS.md` §3 — qualquer falso além dos 11 é problema).
 - **Mexeu no `src/`:** compilar e rodar a skill `fm-build` (regressão, testes

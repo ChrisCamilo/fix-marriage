@@ -681,7 +681,7 @@ estava errada: aquele `MB 15 0, bytestream 2778` é do frame **11**
 | ~~3435~~ | 3426 | 963 | NAL inteiro | 7.664 | 28 s | 14 | **DESFEITO** — `114237506 4` estragava a tarja; ver o fim deste arquivo |
 | ~~3439~~ | 3426 | 988 | NAL inteiro | 7.864 | 36 s | 349 | **DESFEITO** — `114244542 6` estragava a tarja; ver o fim deste arquivo |
 | 3441 | 3426 | 940 | NAL inteiro | 7.480 | 38 s | 1 | reprovado — campo 16–19, devia ser 21 |
-| **3442** | 3426 | 2.939 | NAL inteiro | 23.472 | 125 s | 959 | ~~reparado — `114260576 3`, erra 6 linhas na borda~~ **REMOVIDO em 2026-09-18**: com esse bit o slice acabava cedo e 1.037 MBs eram ocultados (as "6 linhas na borda"). Sem ele o quadro decodifica inteiro, zero ocultados, usando todo o dado (`data/alvos_ocultos.txt`) |
+| **3442** | 3426 | 2.939 | NAL inteiro | 23.472 | 125 s | 959 | ~~reparado — `114260576 3`, erra 6 linhas na borda~~ **REMOVIDO em 2026-09-18**: com esse bit o slice acabava cedo e 1.037 MBs eram ocultados (as "6 linhas na borda"). Sem ele o quadro decodifica inteiro, zero ocultados, usando todo o dado (`data/medidas/alvos_ocultos.txt`) |
 | 3443 | 3426 | 261 | NAL inteiro | 2.048 | 12 s | **0** | sem solução |
 | 3444 | 3426 | 266 | NAL inteiro | 2.088 | 12 s | 2 | reprovado — campo 19–21, não uniforme |
 
@@ -777,7 +777,7 @@ armadilha 17.
 > "passa em tudo" é interpolação das referências. Com aprovação do usuário saiu
 > `77528965 2` e entrou `77528966 4` — cabeçalho válido e igual ao esperado; o
 > `77528961 0` é o `frame_num` e ficou. O dado real decodifica até o MB 989; o
-> resto é ocultação. Ver `data/patches_cabecalho.txt`.
+> resto é ocultação. Ver `data/lotes/patches_cabecalho.txt`.
 >
 > **Candidato `77529030 2` (achado pelo `repair`), REJEITADO em 2026-09-18.** Com
 > ele o 2361 "decodifica limpo", mas o ffmpeg oculta 7.108 macroblocos: o bit
@@ -1877,7 +1877,7 @@ slice recodificado difere do arquivo em 873 bits (3,87%, uniforme) e o NAL
 corrigido fecha no tamanho exato; o JM o decodifica sem erro, a imagem sai
 16/43 exata, e pelo critério rigoroso o GOP 0 passa de 11 para 13 quadros bons.
 Aplicado em 2026-09-28, aprovado pelo usuário: 873 linhas no `patches.txt`
-(3.122–3.994; 3.120–3.992 desde 2026-09-29), registradas em `data/patches_f11.txt`.
+(3.122–3.994; 3.120–3.992 desde 2026-09-29), registradas em `data/lotes/patches_f11.txt`.
 ### E a corrida revelou por que o ataque estava mal posto
 
 Os 14 bits de 1 flip que fazem o frame 11 "decodificar inteiro" não consomem o
@@ -1928,7 +1928,7 @@ frame 11 não fazem.
 Todos os 3.445 quadros: os MBs 0–959 recodificados com CABAC a partir do estado
 exato do começo do slice (`tools/anchor/cabeca.py`, `cabac_p.py` estendido para
 slices I e B) e comparados com o arquivo byte a byte no NAL. Resultado em
-`data/censo_cabeca.txt`; distância 0 passa da tarja, distância ≥ 1 para nela,
+`data/censos/censo_cabeca.txt`; distância 0 passa da tarja, distância ≥ 1 para nela,
 quase sem exceção. Aplicados os níveis A (197 P/B) e I (35 IDRs): 943 bits em
 232 quadros; o B (362 P/B, folga curta) ficou de fora. Fora do censo: 184 com
 cabeçalho inválido, 4 IDRs divergentes (901, 1011, 1437, 2130), P/B com
@@ -1958,7 +1958,7 @@ eram o mesmo fluxo, e as 329 diferenças eram dano.**
 Os dois NALs fecham no tamanho exato; o JM decodifica o GOP 0 do 0 ao 12 sem
 erro nem aviso (antes parava no 10); a imagem sai 36 e 41 com tarjas 16 — a
 mesma da interpolação, agora lida dos dados. `mapa`, `panorama` e `serie`
-idênticos. Aplicado com aprovação do usuário: `data/patches_gemeos.txt`.
+idênticos. Aplicado com aprovação do usuário: `data/lotes/patches_gemeos.txt`.
 
 ## Frame 13 — com o 11 consertado, os três candidatos caem (2026-09-29)
 
@@ -2074,7 +2074,7 @@ sem calibrar). Gabarito emprestado não há (nenhuma cópia
   íntegras): sem dano detectável — a zona densa acaba dentro do 15.
 
 Aplicado com aprovação do usuário (linhas 5.725–5.730, também em
-`data/patches_cabecalho.txt`). Aberto: o MB 0 do 15 pela física, como no 11,
+`data/lotes/patches_cabecalho.txt`). Aberto: o MB 0 do 15 pela física, como no 11,
 para a tarja de cima virar gabarito de ~2.500 bits.
 
 ### Frame 15 — o MB 0 pela física destrava a tarja de cima (2026-09-29)
@@ -2091,7 +2091,7 @@ começo ao fim. (A tarja de baixo do 15 não tem dano detectável: a régua dela
 está no fundo — a zona densa acaba dentro do quadro.)
 
 Aplicado com aprovação do usuário (linhas 5.731–5.778,
-`data/patches_cabeca_f15.txt`): o 15 vai do MB 1 ao 965 — passa a tarja e para
+`data/lotes/patches_cabeca_f15.txt`): o 15 vai do MB 1 ao 965 — passa a tarja e para
 na cena, onde a zona densa segue. Depois, o MB 0 pela física entrou no
 `cabeca.py` (validado em 11 P do GOP 0, 0 bits cada); o censo refeito não
 achou candidato novo no filme. (O 17 e o 19 pareciam sem conserto de cabeçalho;
@@ -2136,8 +2136,8 @@ Refeita pela taxa (e estendida a 2 bits, ~14 mil combinações por quadro):
 Com o QP e as trocas da cabeça (60 bits no 17, 69 no 19, sem o bit ambíguo do
 peso, que não muda o parse): `mapa` do 17 de 9 a 1.151 e do 19 de 1 a 1.080;
 `serie` igual; nenhuma sequência proibida. **Aplicado com aprovação do usuário**
-(linhas 5.779–5.907: o QP em `data/patches_cabecalho.txt`, as 127 trocas da
-cabeça em `data/patches_cabeca_fis.txt`). O bit ambíguo do peso do 19 não entrou.
+(linhas 5.779–5.907: o QP em `data/lotes/patches_cabecalho.txt`, as 127 trocas da
+cabeça em `data/lotes/patches_cabeca_fis.txt`). O bit ambíguo do peso do 19 não entrou.
 
 ## B 16 e 18 — nenhum bit sozinho; o `avanco` ganhou a guarda do escape (2026-09-29)
 
@@ -2207,7 +2207,7 @@ Isolado: só o 47 causa isso.
 nos dois, mas com o −6 o quadro para **antes** (1.038 → 982).
 
 Aplicado com aprovação do usuário (linhas 5.908–5.929; o cabeçalho em
-`data/patches_cabecalho.txt`, a tarja em `data/patches_cabeca_gop29.txt`, que
+`data/lotes/patches_cabecalho.txt`, a tarja em `data/lotes/patches_cabeca_gop29.txt`, que
 o `verify` pula). `serie` igual; nenhuma sequência proibida criada; `verify`
 0 / 11 / 4.580.
 
@@ -2264,7 +2264,7 @@ deles), o teste reduzido no 1773 — 1º bit nos 160 bytes da frente, 2º até
 
 ## Os irmãos de GOP no filme inteiro: 675 bits em 305 quadros (2026-10-01)
 
-`tools/varre_irmaos.py` generaliza o que fechou os GOPs 29 e 58:
+`tools/cabecalho/varre_irmaos.py` generaliza o que fechou os GOPs 29 e 58:
 
 - **Cabeçalho:** um montador de cabeçalho de P e B (sem pesos, sem
   modificação de lista) reproduz bit a bit 3.076 dos cabeçalhos do filme; 58
@@ -2323,5 +2323,5 @@ O usuário achou o primeiro MB errado pelo olho: coluna 100 da fileira 57, byte
 e 3 bits ali: o byte 32.723 limpa a coluna 100 em parte, mas sempre sobra
 defeito e o dano segue; com 3 bits, centenas de variantes plausíveis — nada
 provado. A imagem: amostra do quadro completo até a tarja pela direção local
-da estrutura (`tools/reconstroi_faixa.py`, plano 3); não estendida ao filme.
+da estrutura (`tools/reconstrucao/reconstroi_faixa.py`, plano 3); não estendida ao filme.
 Detalhes em `docs/planos/PLANO_ESCAPES_1773.md` e `docs/planos/PLANO_SUBSTITUICAO_REFERENCIA.md`.

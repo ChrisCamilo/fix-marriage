@@ -12,12 +12,13 @@
 #
 # NAO escreve no patches.txt. A saida e a proposta; a versao aprovada e aplicada
 # (2026-09-24, niveis A e B, sem os quadros com enchimento no fim: 10, 11, 560,
-# 970, 1119) esta em data/patches_cauda_pb.txt.
+# 970, 1119) esta em data/lotes/patches_cauda_pb.txt.
 # uso (da raiz): python tools/anchor/cauda_pb.py <scratch> <saida.txt> <censo.txt>
 import sys, os, subprocess
 S = sys.argv[1]; SAIDA = sys.argv[2]; CENSO = sys.argv[3]
 sys.argv = [sys.argv[0], S, 'x']
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, S)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
+sys.path.insert(0, S)
 import cauda_lote as L, cabac_enc as E
 CE = L.CE
 EXE = S + '/ancora_pb.exe'

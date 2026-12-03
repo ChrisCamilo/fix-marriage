@@ -18,7 +18,7 @@
 import sys, os, subprocess, tempfile, shutil, time
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.chdir(R)
-sys.path.insert(0, os.path.join(R, 'tools')); sys.path.insert(0, os.path.join(R, 'tools', 'anchor'))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
 import f11
 import sincronia_tarja as J
 UCRT = r'C:\msys64\ucrt64\bin'

@@ -13,7 +13,7 @@ faz de inesperado** — quase tudo aqui já virou armadilha. Medido em
 | libgomp (OpenMP) | a do gcc | paralelismo dos `ancora*.c` (`-fopenmp`) | MSYS2 |
 | pkg-config | — | flags do libavcodec na compilação | MSYS2 |
 | cmake / ninja | 4.3.3 / 1.13.2 | compilar o JM | MSYS2 |
-| JM (`ldecod`) | 19.1 (commit `8b34eee`), com patch | decodificador de referência da norma: juiz e traço por MB | `~\tools\jm` (ou `JM_DIR`), montado pelo `tools/monta_jm.sh` |
+| JM (`ldecod`) | 19.1 (commit `8b34eee`), com patch | decodificador de referência da norma: juiz e traço por MB | `~\tools\jm` (ou `JM_DIR`), montado pelo `tools/jm/monta_jm.sh` |
 | Python | 3.14.5 | as ferramentas de `tools/` | o do MSYS2 (`C:\msys64\ucrt64\bin\python.exe`): com o PATH exportado, é ele que o `python` acha |
 | numpy | 2.4.6 | imagens e estatística nas ferramentas | pacote do MSYS2, do Python acima |
 
@@ -40,7 +40,7 @@ PNG pelo `ffmpeg`.
   recusa não gera erro de MB: sai `no frame!` e nenhuma imagem.
 - **O leitor de NAL corta em `00 00 0x` (x < 3).** O resto do NAL é
   ignorado e o quadro pode sair "perfeito" lendo 3 bytes (armadilha 62).
-  Guarda: `tools/proibidas.py` depois de todo lote.
+  Guarda: `tools/escapes/proibidas.py` depois de todo lote.
 - **Reordenação sem profundidade declarada:** o SPS não tem
   `bitstream_restriction_flag`, o h264 reaprende o atraso dos B e descarta
   quadros na saída. Quem abre um decodificador por GOP conta o descarte junto;
@@ -51,7 +51,7 @@ PNG pelo `ffmpeg`.
 
 Sempre a partir de Annex B montado à mão: `00 00 00 01` + SPS + `00 00 00 01`
 + PPS + `00 00 00 01` + NAL (os SPS/PPS provados estão no README §1;
-`tools/reconstroi_faixa.py` tem as constantes).
+`tools/reconstrucao/reconstroi_faixa.py` tem as constantes).
 
 | opção | por quê |
 |---|---|
@@ -59,7 +59,7 @@ Sempre a partir de Annex B montado à mão: `00 00 00 01` + SPS + `00 00 00 01`
 | `-ec 0 -skip_loop_filter all` | modo limpo: sem ocultação e sem deblocking, o primeiro MB que muda entre duas versões é onde o bit age (armadilha 60). A ocultação ligada mente sobre onde o dano começa |
 | `-pix_fmt yuv420p -f rawvideo` | ler a luma do yuv420p; a saída `gray` deu diferenças espúrias |
 | `-vsync passthrough` | não duplicar nem descartar quadro na saída de um GOP |
-| `-debug pict` | uma linha por slice com a ocultação logo depois — `tools/ocultacao.py` |
+| `-debug pict` | uma linha por slice com a ocultação logo depois — `tools/medidas/ocultacao.py` |
 | `-bsf:v trace_headers` | cabeçalho válido pela norma (a 3ª parte da régua de "quadro inteiro", armadilha 55) |
 | `ffprobe ... frame=pkt_pos` | quais quadros emitiram imagem |
 
@@ -86,26 +86,26 @@ cego. As tabelas de CABAC dos codificadores do projeto
 
 **Onde mora e como se monta.** Fora do repositório e fora do `%TEMP%`, na
 pasta da variável `JM_DIR` ou, sem ela, em `~\tools\jm`. Os scripts acham a
-pasta pelo `tools/anchor/jm.py`, o único lugar com o caminho. Ficam lá só
+pasta pelo `tools/jm/jm.py`, o único lugar com o caminho. Ficam lá só
 quatro arquivos:
 
 | arquivo | o que é |
 |---|---|
 | `ldecod.exe` | RelWithDebInfo, sem traço: com `JM_MBINFO=<arquivo>` grava uma linha por MB |
-| `ldecod_traco.exe` | Release com `ENABLE_TRACING=ON` (`TRACE=1`): grava o `trace_dec.txt` que o `tools/anchor/jm_trace.py` lê |
+| `ldecod_traco.exe` | Release com `ENABLE_TRACING=ON` (`TRACE=1`): grava o `trace_dec.txt` que o `tools/jm/jm_trace.py` lê |
 | `decoder.cfg` | o `cfg/decoder.cfg` do JM; os scripts o copiam para a pasta de cada decodificação |
 | `PROCEDENCIA.txt` | commit, SHA-256 do patch, ajustes, versão do gcc e SHA-256 de cada arquivo |
 
 ```bash
-bash tools/monta_jm.sh [destino]      # baixa a fonte oficial: passa pelo usuário
+bash tools/jm/monta_jm.sh [destino]      # baixa a fonte oficial: passa pelo usuário
 ```
 
-O `tools/monta_jm.sh` baixa a fonte oficial (`vcgit.hhi.fraunhofer.de/jvet/JM`)
+O `tools/jm/monta_jm.sh` baixa a fonte oficial (`vcgit.hhi.fraunhofer.de/jvet/JM`)
 no commit fixo `8b34eee`, o `master` de 2026-04-13. É o mais novo que existe
 (a última tag é a `JM-19.1`, e o `master` só acrescenta a opção de traço no
 CMake e a leitura de um SEI novo) e é o mesmo de 2026-09, que gravou os traços
 de `data/f11/`. O script confere o hash do `image.c` (`404e268`, o que o patch
-registra), aplica o `tools/jm_mbinfo.patch` (grava, por MB, tipo, modos, CBP,
+registra), aplica o `tools/jm/jm_mbinfo.patch` (grava, por MB, tipo, modos, CBP,
 QP e o estado do decodificador aritmético e dos contextos da tarja no início
 do MB, sem mudar a decodificação) e compila só o `ldecod`, com cmake + ninja e
 o gcc do MSYS2. A pasta de trabalho é apagada no fim.
@@ -117,7 +117,7 @@ porque o JM usa `ntohl`/`ntohs`. Os executáveis dependem só de DLLs do Windows
 (CRT, `KERNEL32` e, da `WS2_32`, só essas duas funções de ordem de bytes —
 nada de rede). O CMake do JM não baixa nada.
 
-**Controle depois de montar** — `python tools/anchor/confere_jm.py
+**Controle depois de montar** — `python tools/jm/confere_jm.py
 <dir_trabalho> [dir_com_o_ancora2.exe]`, 11 s, código 1 se algo falhar
 (2026-12-03, os três passaram):
 
@@ -137,7 +137,7 @@ controle, não o hash.
 sessão, e a limpeza de temporários o apagou. A montagem não estava escrita em
 lugar nenhum. Nesse intervalo pararam os três `sincronia_*.py`, o
 `tarja_variante.py`, o `cauda_lote.py`, o `cauda_pb.py` e o `ancora_py.py`.
-Foi remontado em 2026-12-03 pelo `tools/monta_jm.sh`. Só não volta a calibração
+Foi remontado em 2026-12-03 pelo `tools/jm/monta_jm.sh`. Só não volta a calibração
 do `calib_enc.py` (o `__main__`), que quer o `juiz_encoder.py` do plano 1
 refutado, perdido junto.
 

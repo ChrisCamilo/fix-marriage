@@ -47,7 +47,7 @@ conferências do topo dele; skill `fm-varredura`.
 
 | modo | argumentos | o que faz |
 |---|---|---|
-| `avanco` | `<alvo> <k> [ini] [fim] [saida]` | **a busca principal**: k bits (na prática 1 ou 2) na faixa, nota = MB alcançado (8.160 − ocultados quando o slice acaba cedo); pisos de imagem opcionais; `PREFIXO` e `CORTE_ALVO` aceleram e ancoram. Etapas encadeadas pelo `tools/encadeia.py` |
+| `avanco` | `<alvo> <k> [ini] [fim] [saida]` | **a busca principal**: k bits (na prática 1 ou 2) na faixa, nota = MB alcançado (8.160 − ocultados quando o slice acaba cedo); pisos de imagem opcionais; `PREFIXO` e `CORTE_ALVO` aceleram e ancoram. Etapas encadeadas pelo `tools/buscas/encadeia.py` |
 | `varrek` | `<alvo> <k> [ini] [fim] [saida]` | exaustivo de k bits pontuando por MB, guardando as `TETO` melhores |
 | `corta` | `<alvo> [ini] [fim] [passo]` | a curva de truncamento: quantos MBs cabem em k bytes. Diz onde o decodificador **para**, não onde o bit está (armadilha 44) |
 | `idr` | `[j1] [j2] [max]` | diagnóstico dos IDRs quebrados: 1 bit no corte, 1 bit no início, 2 bits |
@@ -95,7 +95,7 @@ conferências do topo dele; skill `fm-varredura`.
 | `PORTA=n`, `IGUAIS=1`, `TETO=n` | quais combinações entram no arquivo de saída |
 | `JANELA2=ini:fim` | com k = 2, o 2º bit noutra faixa |
 | `SEM_CLAMP=1` | não corta o enchimento final da faixa |
-| `PREFIXO=arquivo` | quadros antes do alvo trocados pelos sintéticos do `tools/anchor/prefixo.py`: mesma nota, ~5× mais rápido no fim do GOP |
+| `PREFIXO=arquivo` | quadros antes do alvo trocados pelos sintéticos do `tools/buscas/prefixo.py`: mesma nota, ~5× mais rápido no fim do GOP |
 | `CORTE_ALVO=n` | o alvo cortado no byte n: a nota vira âncora de posição |
 | `PERMITE_PROIBIDA=1` | deixa passar combinação que cria `00 00 0x` (armadilha 62) — não usar |
 | `PONTUA_CONSUMO=1`, `CONSUMO=n` | consumo como nota / juiz de consumo — **refutados** (armadilhas 36, 53) |
@@ -103,11 +103,11 @@ conferências do topo dele; skill `fm-varredura`.
 
 ## Testar o próprio programa
 
-- `bash tools/regressao.sh confere data/regression` — saída byte a byte de um
+- `bash tools/testes/regressao.sh confere data/regression` — saída byte a byte de um
   caso por modo contra a referência (armadilhas 54 e 58);
-- `gcc -O2 -Isrc -o testes.exe src/testes_juizes.c src/juizes.c -lm && ./testes.exe`
+- `gcc -O2 -Isrc -o testes.exe src/testes/testes_juizes.c src/juizes.c -lm && ./testes.exe`
   — os juízes com quadros sintéticos;
-- `python tools/confere_doc.py` — o padrão dos blocos de documentação;
+- `python tools/testes/confere_doc.py` — o padrão dos blocos de documentação;
 - paralelização: `THREADS=1` contra o padrão, saída igual (`AGENTS.md` §7).
 
 Skill: `fm-build`.
