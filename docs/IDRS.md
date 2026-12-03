@@ -13,8 +13,8 @@ contagens divergem em um único quadro, o 1595, explicado na seção 3.
 **Qual número os documentos usam:** 132 é o que o `index.txt` marca, com o
 1595, que não é IDR (armadilha 57); 131 são os verdadeiros. Os "121 IDRs
 quebrados" de 2026-09-14 vêm do índice antigo, o de 128 do `stss`, menos os 7
-que decodificam; com o índice de hoje são 125 (132 − 7). As medidas antigas
-ficam com o número da época.
+que decodificam; contando os verdadeiros, são **124** (131 − 7, medido em
+2026-12-03, §8). As medidas antigas ficam com o número da época.
 
 Descoberto varrendo os 3445 frames contra o molde do cabeçalho (seção 4). O
 teste separa sem ambiguidade:
@@ -165,7 +165,8 @@ promissores sendo 71% propagação (armadilha 18).
 | **abaixo de 25%** | **1** — o IDR 1773 |
 
 **Um único IDR quebrado tem imagem quase íntegra.** O 1773 decodifica 97,6% do
-slice e tem 11 linhas de listra, concentradas em 933–949; o defeito é que a
+slice — dos bytes; em macroblocos, o `mapa` dá 6.960 de 8.160, com erro de MB
+na fileira 58 (2026-12-03) — e tem 11 linhas de listra, concentradas em 933–949; o defeito é que a
 tarja inferior não existe, porque o conteúdo da última fileira vaza para baixo.
 
 Os 17 sem imagem morrem todos entre o byte **10 e o 12**, ou seja dentro do
@@ -193,25 +194,41 @@ pixels, que se descarta a cada mudança a montante. Toda varredura futura nesses
 quadros parte de cabeçalho correto em vez de procurar bit num NAL que já tem
 bits sabidamente errados.
 
-## 8. Números de hoje — IDRs medidos em 2026-09-17; patches em 2026-10-01
+## 8. Números de hoje — IDRs medidos em 2026-12-03; patches em 2026-10-01
+
+Medido com o `mapa`, o `serie` (`TARJA=1`) e cada IDR sozinho no ffmpeg
+(`-threads 1`, log de erro e de ocultação); o estado de cada um está no painel
+(`tools/medidas/painel.py`).
 
 | | |
 |---|---|
-| IDRs no índice | **132** |
-| que **analisam** os 8.160 macroblocos (`mapa`) | **59** |
-| que não analisam | **73** |
-| que decodificam limpo **e com imagem** (critério rigoroso) | **7** — 1683, 2333, 3319, 3348, 3368, 3397, 3426. **O 1683 é listrado da metade para baixo** (armadilha 56): imagem boa de verdade são 6 |
-| cabeçalhos fechados | **130 de 131** |
+| IDRs no índice | **132** — 131 verdadeiros (o 1595 não é IDR, §3) |
+| bons: chegam aos 8.160 MBs **e** passam no critério rigoroso | **7** — **0**, 2333, 3319, 3348, 3368, 3397, 3426. São os únicos que chegam ao fim no `mapa`, e os mesmos 7 já chegavam sem patch nenhum |
+| quebrados | **124**: |
+| — o slice acaba cedo, **sem erro de MB**, e o resto é ocultação (armadilha 59) | **72** — em todos, o `mapa` dá exatamente 8.160 − ocultados |
+| — erro de MB | **48** |
+| — sem imagem | **4** — 901, 1011, 1437, 2130 |
+| onde os quebrados param (fileira, de 0 a 67) | mínima 7, mediana 12, máxima 58; 41 antes da 10, 57 de 10 a 19, 18 de 20 a 29, 4 a partir da 30 (1143, 1683, 1773 e 1802) |
+| cabeçalhos válidos e no esperado pelo `ctts` | **131 de 131** (no arquivo cru: 96) |
+| IDRs com algum bit do `patches.txt` | 57; 36 andam no `mapa` contra o arquivo sem patch, nenhum passou a bom |
 | `patches.txt` | **6.608** linhas (1.830 + 781 de cabeçalho de slice, 2026-09-18, + 33 de cauda de IDR e 475 de cauda de P/B, 2026-09-24/25, + 873 do frame 11 e 943 da tarja de cima, 2026-09-28, + 406 dos B 10 e 12, 2026-09-29, que tiraram 2 linhas, + 7 escapes, + 325 do nível B da cabeça e 51 escapes, + 6 de cabeçalho do 14 e do 15, + 48 da tarja do 15, + 129 do QP e da tarja do 17 e do 19, + 22 do GOP 29, + 27 do GOP 58 e −1, a determinística do 63, + 675 dos irmãos de GOP e −25 determinísticas da armadilha 63, + 2 da tarja do 137, + 1 do fim do 1773) |
 | `deterministicos.txt` | **512** (a `147444 0` saiu e entraram 7 + 51 escapes em 2026-09-29, armadilha 62; a `2993169 2` saiu em 2026-09-30, o 63; mais 25 do mesmo erro em 2026-10-01; e entrou o `59364903 5`, o fim do 1773) |
 | `verify` com `BASE_N=1338` | **0 válidos, 11 falsos, 5.259 pulados** (512 linhas lidas de determinísticos + 812 de cabeçalho + 33 de cauda de IDR + 475 de cauda de P/B + 873 do frame 11 + 943 da tarja de cima + 406 dos gêmeos + 325 do nível B da cabeça + 48 da tarja do 15 + 127 da tarja do 17 e do 19 + 13 da tarja do GOP 29 + 15 da do GOP 58 + 677 dos irmãos de GOP) — os 11 falsos estão explicados no `AGENTS.md` |
 
-**"Analisa 100%" não é "tem imagem".** Dos 132 IDRs, 59 percorrem os 8.160
-macroblocos sem erro, mas só 7 produzem quadro que passa no critério rigoroso.
-A diferença são 52 IDRs em dessincronização silenciosa — armadilha 38.
+**A tabela de 2026-09-17 dizia outra coisa, e estava errada:** 59 IDRs que
+"analisam" os 8.160 MBs, 7 que decodificam com imagem (1683, 2333, 3319, 3348,
+3368, 3397, 3426) e a diferença, 52, atribuída a dessincronização silenciosa
+(armadilha 38). A medida é de um dia antes da armadilha 59 (2026-09-18): o
+callback de log ainda descartava o `concealing N DC`, e slice que acaba cedo
+sem erro de MB contava como inteiro. Remedido em 2026-12-03, nenhum IDR
+quebrado chega ao fim — os que pareciam chegar terminam o slice cedo, e a
+ocultação preenche o resto. Os números não se casam um a um (vários lotes
+mexeram em IDRs depois), mas a causa da divergência é essa.
 
-O IDR 1683 decodifica mas é **34,3% listra** — conta como quadro, não como
-cena. Os utilizáveis de verdade são **6**.
+**O 1683** é um deles: o slice acaba no MB 4.305 (fileira 35) sem erro, e
+3.855 MBs são ocultação — é a "listra da metade para baixo" (armadilha 56).
+Não é IDR bom e não passa no `serie`. **O 0** faltava na lista antiga, mas é
+bom e intacto: decodifica inteiro sem nenhum bit do `patches.txt`.
 
 > A tabela anterior desta seção dizia `patches.txt` 1467 linhas,
 > `deterministicos.txt` 118 e `verify` 7/4/118. Eram os números de uma medida
