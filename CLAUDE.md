@@ -35,5 +35,5 @@ documento, e a skill se corrige.
 | `fm-cabecalho` | cabeçalho de slice inválido ou incoerente |
 | `fm-reconstrucao` | vídeo assistível, quadros sintetizados, IDR em I_PCM |
 | `fm-ffmpeg` | decodificar por fora, ou mexer no log do libavcodec |
-| `fm-jm` | o decodificador de referência (perdido) e como reconstruí-lo |
+| `fm-jm` | o decodificador de referência: usar, conferir e remontar |
 | `fm-cabac` | recodificar sintaxe conhecida e comparar com o arquivo |

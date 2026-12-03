@@ -13,7 +13,7 @@ faz de inesperado** — quase tudo aqui já virou armadilha. Medido em
 | libgomp (OpenMP) | a do gcc | paralelismo dos `ancora*.c` (`-fopenmp`) | MSYS2 |
 | pkg-config | — | flags do libavcodec na compilação | MSYS2 |
 | cmake / ninja | 4.3.3 / 1.13.2 | compilar o JM | MSYS2 |
-| JM (`ldecod`) | 19.1, com patch | decodificador de referência da norma: juiz e traço por MB | **perdido** — ver abaixo |
+| JM (`ldecod`) | 19.1 (commit `8b34eee`), com patch | decodificador de referência da norma: juiz e traço por MB | `~\tools\jm` (ou `JM_DIR`), montado pelo `tools/monta_jm.sh` |
 | Python | 3.14.5 | as ferramentas de `tools/` | `C:\Python314`, chamado `python` |
 | numpy | 2.4.6 | imagens e estatística nas ferramentas | pip do Python acima |
 
@@ -84,41 +84,60 @@ cego. As tabelas de CABAC dos codificadores do projeto
   bytes adiantada (armadilha 64): converter pelo índice do RBSP antes de
   chamar de byte do arquivo.
 
-**Como era montado.** Fonte do JM 19.1, com o `tools/jm_mbinfo.patch`
-aplicado (grava, por MB, tipo, modos, CBP, QP e o estado do decodificador
-aritmético e dos contextos da tarja no início do MB, sem mudar a
-decodificação), compilado com cmake + ninja e o gcc do MSYS2 em dois builds:
-`relwithdebinfo` (o `ldecod.exe` em
-`bin/ninja/gcc-mingw-16.1/x86_64/relwithdebinfo/`) e um com `ENABLE_TRACING`
-(o `trace_dec.txt` que o `tools/anchor/jm_trace.py` lê). Rodava com o `cfg/decoder.cfg` do próprio JM
-copiado para a pasta de trabalho.
+**Onde mora e como se monta.** Fora do repositório e fora do `%TEMP%`, na
+pasta da variável `JM_DIR` ou, sem ela, em `~\tools\jm`. Os scripts acham a
+pasta pelo `tools/anchor/jm.py`, o único lugar com o caminho. Ficam lá só
+quatro arquivos:
 
-**Estado: perdido (conferido em 2026-12-03).** O JM morava no scratchpad da
-sessão de 2026-09-23 (`%TEMP%\claude\...\7b294410-...\scratchpad\JM`), e a
-limpeza de temporários (provavelmente a do Windows) apagou a árvore —
-sobraram 3 arquivos, sem fonte, sem `ldecod.exe` e sem `decoder.cfg`. Quem depende dele **não roda
-hoje** (conferido importando cada um em 2026-12-03):
+| arquivo | o que é |
+|---|---|
+| `ldecod.exe` | RelWithDebInfo, sem traço: com `JM_MBINFO=<arquivo>` grava uma linha por MB |
+| `ldecod_traco.exe` | Release com `ENABLE_TRACING=ON` (`TRACE=1`): grava o `trace_dec.txt` que o `tools/anchor/jm_trace.py` lê |
+| `decoder.cfg` | o `cfg/decoder.cfg` do JM; os scripts o copiam para a pasta de cada decodificação |
+| `PROCEDENCIA.txt` | commit, SHA-256 do patch, ajustes, versão do gcc e SHA-256 de cada arquivo |
 
-- `tools/anchor/sincronia_1773.py`, `sincronia_valida.py` e
-  `sincronia_tarja.py` — o caminho está fixo na constante `OLD`;
-- `tarja_variante.py` — importa, mas roda o JM pelo `sincronia_tarja.py`;
-- `calib_enc.py`, `cauda_lote.py`, `cauda_pb.py` e `ancora_py.py` — nem
-  importam: o `calib_enc.py` procura o `juiz_encoder.py` (perdido também) já na
-  importação e monta o caminho do JM trocando o id da sessão, e os outros três
-  o importam;
-- o modo de linha de comando do `cabac_p.py` (usa o `calib_enc.py`);
-- qualquer traço novo para o `jm_trace.py`.
+```bash
+bash tools/monta_jm.sh [destino]      # baixa a fonte oficial: passa pelo usuário
+```
 
-Rodam: `cabeca.py`, `gemeos.py`, `f11.py`, `prefixo.py`, `residuo.py`, o
-`cabac_p.py` como biblioteca e os `ancora*.c` direto. Os traços já gravados
-no repositório (`data/f11/`) seguem valendo — é deles que o `f11.py` lê.
+O `tools/monta_jm.sh` baixa a fonte oficial (`vcgit.hhi.fraunhofer.de/jvet/JM`)
+no commit fixo `8b34eee`, o `master` de 2026-04-13. É o mais novo que existe
+(a última tag é a `JM-19.1`, e o `master` só acrescenta a opção de traço no
+CMake e a leitura de um SEI novo) e é o mesmo de 2026-09, que gravou os traços
+de `data/f11/`. O script confere o hash do `image.c` (`404e268`, o que o patch
+registra), aplica o `tools/jm_mbinfo.patch` (grava, por MB, tipo, modos, CBP,
+QP e o estado do decodificador aritmético e dos contextos da tarja no início
+do MB, sem mudar a decodificação) e compila só o `ldecod`, com cmake + ninja e
+o gcc do MSYS2. A pasta de trabalho é apagada no fim.
 
-**Para reconstruir:** obter a fonte do JM 19.x do repositório oficial,
-aplicar o `tools/jm_mbinfo.patch`, compilar num lugar **durável fora do
-`%TEMP%`**, e trocar a constante `OLD` dos `sincronia_*.py` e do `calib_enc.py`
-por uma variável de ambiente (no `calib_enc.py`, separar também o
-`juiz_encoder.py`, que só o plano 1 usava, para o `cauda_lote.py` e o
-`cauda_pb.py` voltarem a importar). Baixar a fonte passa pelo usuário.
+Três ajustes só de compilação, nenhum muda a decodificação: sem
+warnings-as-errors (o gcc 16 acusa avisos no código do JM); o `typedef
+intptr_t` do `win32.h` só para MSVC (no MinGW ele conflita); e `-lws2_32`,
+porque o JM usa `ntohl`/`ntohs`. Os executáveis dependem só de DLLs do Windows
+(CRT, `KERNEL32` e, da `WS2_32`, só essas duas funções de ordem de bytes —
+nada de rede). O CMake do JM não baixa nada.
+
+**Controle depois de montar** (2026-12-03, os três passaram):
+
+- o GOP 0 (amostras 0–12, buffer remendado) decodifica os 13 quadros sem
+  nenhuma linha de erro ou aviso, e os dois builds dão a mesma imagem;
+- o traço das 6 POCs de `data/f11/` (4, 8, 12, 14, 16, 20) bate MB a MB com o
+  do JM antigo — 0 diferenças em 8.160 MBs cada;
+- a tarja pura recodificada com os contextos do `JM_MBINFO` dá distância 0 no
+  3426 e 23 no 3348 (`tools/anchor/tarja_variante.py`, função `pura`), como em
+  2026-10-01.
+
+O `ldecod.exe` não sai com o mesmo SHA-256 a cada montagem: a informação de
+depuração guarda o caminho da pasta de trabalho. Quem prova a montagem é o
+controle, não o hash.
+
+**Histórico.** De 2026-09-23 a 2026-12-03 o JM morou no scratchpad de uma
+sessão, e a limpeza de temporários o apagou. A montagem não estava escrita em
+lugar nenhum. Nesse intervalo pararam os três `sincronia_*.py`, o
+`tarja_variante.py`, o `cauda_lote.py`, o `cauda_pb.py` e o `ancora_py.py`.
+Foi remontado em 2026-12-03 pelo `tools/monta_jm.sh`. Só não volta a calibração
+do `calib_enc.py` (o `__main__`), que quer o `juiz_encoder.py` do plano 1
+refutado, perdido junto.
 
 ## OpenMP nos `ancora*.c`
 
@@ -139,8 +158,9 @@ quando trocar de `ancora`.
 - **Script com `\n` ou aspas não vai em heredoc do bash**: o `\n` vira quebra
   de linha de verdade e o arquivo sai quebrado sem aviso. Escrever o script num
   arquivo (no scratchpad) e rodar (`AGENTS.md` §9).
-- `tools/anchor/calib_enc.py` e o modo `juiz` do `cabac_p.py` importam um
+- A calibração do `tools/anchor/calib_enc.py` (o `__main__`) importa um
   `juiz_encoder.py` que ficou num scratchpad apagado — o plano 1 foi refutado,
-  então não há o que rodar; fica registrado para ninguém procurar.
+  então não há o que rodar; fica registrado para ninguém procurar. Como
+  módulo, o `calib_enc.py` funciona (o buffer, o índice e o JM).
 
 Skills: `fm-ffmpeg`, `fm-jm`, `fm-cabac`, `fm-build`.

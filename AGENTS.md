@@ -319,7 +319,8 @@ antes de cada commit: skill `fm-commit`.
   de uma edição por script, ler as linhas que ele tocou.
 - **Nada de que o projeto precisa mora no scratchpad.** Ele é apagado pela
   limpeza de temporários: o JM, a amostra do IDR em I_PCM e o
-  `juiz_encoder.py` se perderam assim (`docs/BIBLIOTECAS.md`). Ferramenta
+  `juiz_encoder.py` se perderam assim (`docs/BIBLIOTECAS.md`; o JM foi
+  remontado pelo `tools/monta_jm.sh`). Ferramenta
   que vale vai para `tools/`; dependência externa, para uma pasta durável
   registrada no `BIBLIOTECAS.md`. No scratchpad ficam só saídas de corrida e
   imagens.
