@@ -37,10 +37,15 @@ FF = r'C:\msys64\ucrt64\bin\ffmpeg.exe'
 SPS = bytes.fromhex("674d4029965200f0044fcb29010101400000fa40003a9821"); PPS = bytes.fromhex("68eb7352")
 
 
-def limpo(nal):
-    """O quadro decodificado sem ocultacao nem filtro de blocos: (Y, U, V) int32."""
+def limpo(nal, filtro=False):
+    """O quadro decodificado sem ocultacao: (Y, U, V) int32.
+
+    filtro=False (padrao): sem o filtro de blocos, para localizar o dano
+    (armadilha 60). filtro=True: com ele, a imagem que os P/B do GOP usam de
+    referencia -- e a do idr_pcm.py."""
     st = b'\0\0\0\1' + SPS + b'\0\0\0\1' + PPS + b'\0\0\0\1' + bytes(nal)
-    r = subprocess.run([FF, '-hide_banner', '-loglevel', 'error', '-ec', '0', '-skip_loop_filter', 'all', '-threads', '1',
+    sem_filtro = [] if filtro else ['-skip_loop_filter', 'all']
+    r = subprocess.run([FF, '-hide_banner', '-loglevel', 'error', '-ec', '0'] + sem_filtro + ['-threads', '1',
                         '-f', 'h264', '-i', '-', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'],
                        input=st, capture_output=True)
     b = np.frombuffer(r.stdout, np.uint8)
@@ -69,8 +74,10 @@ def direcoes(Y, y0):
     return np.repeat(v, 16)
 
 
-def reconstroi(nal, fileira, coluna, tarja=962):
-    Y, U, V = limpo(nal)
+def completa(Y, U, V, fileira, coluna, tarja=962):
+    """Preenche Y, U e V (int32, no lugar) da coluna `coluna` da fileira
+    `fileira` ate a linha `tarja` pela direcao local, e a tarja (Y 16, croma
+    128) dali para baixo. O que vem antes do MB quebrado nao muda."""
     y_mb, x_mb = fileira * 16, coluna * 16
     def real(y, x): return y < y_mb or (y < y_mb + 16 and x < x_mb)
     incl = direcoes(Y, y_mb)
@@ -86,6 +93,13 @@ def reconstroi(nal, fileira, coluna, tarja=962):
                     t += 1
         P[tarja // esc:, :] = 16 if esc == 1 else 128
     preenche(Y, 1); preenche(U, 2); preenche(V, 2)
+
+
+def reconstroi(nal, fileira, coluna, tarja=962):
+    """O quadro do IDR `nal` completo ate a tarja, em I420 (uint8, plano a plano),
+    a partir da decodificacao limpa sem filtro de blocos."""
+    Y, U, V = limpo(nal)
+    completa(Y, U, V, fileira, coluna, tarja)
     return np.concatenate([Y.ravel(), U.ravel(), V.ravel()]).astype(np.uint8)
 
 
