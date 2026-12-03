@@ -17,8 +17,8 @@
 #
 # uso (da raiz do projeto):
 #   python tools/anchor/cauda_lote.py <scratch> <saida.txt> [IDR ...]
-# <scratch> tem que ter o ancora2.exe compilado e o JM com o patch
-# tools/jm_mbinfo.patch (ver calib_enc.py).
+# <scratch> tem que ter o ancora2.exe compilado; o JM com o patch
+# tools/jm_mbinfo.patch vem do tools/anchor/jm.py (JM_DIR).
 import sys, os, re, subprocess
 S = sys.argv[1]; SAIDA = sys.argv[2]; ALVOS = list(map(int, sys.argv[3:]))
 sys.path.insert(0, S); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
