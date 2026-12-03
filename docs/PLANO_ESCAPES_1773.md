@@ -13,8 +13,9 @@ começa no offset absoluto 59.330.588.
 ## Por que este plano existe
 
 - **O 1773 é o único IDR quebrado com imagem quase íntegra:** fileiras 0–56
-  exatas (QP 20 em todos os MBs, conferido no JM), dano a partir do MB ~6.939,
-  byte ~32.640. Consertado, é 1 quadro garantido; o GOP tem 20 dos 28 P/B com
+  exatas (QP 20 em todos os MBs, conferido no JM), dano a partir do MB 6.940,
+  byte ~32.721 (corrigido em 2026-10-02, ver Andamento; antes eu dizia MB ~6.939,
+  byte ~32.640). Consertado, é 1 quadro garantido; o GOP tem 20 dos 28 P/B com
   cauda intacta, que passariam a ter chance.
 - **A busca de bits se esgotou pelo critério antigo.** As opções a, b e c
   (17,2 M pares, 2 bits) não fecham nenhum par, e agora se sabe por quê: há
@@ -279,7 +280,7 @@ do 3368 (o par plantado passa), isso exclui "2 bits próximos na frente".
 Estimativa antes do teste: 5–10% de o dano da frente ser só 2 bits — o fim do
 1773 tem dano denso (2 em ~42 bits na última fileira; 3 violações de escape
 nas fileiras 60–67), os blocos de dano medidos no arquivo têm 2–4% em 1–3 KB,
-e o trecho quebrado (do byte 32.640 do 1773 ao ~10 do 1774, cujo começo também
+e o trecho quebrado (do byte ~32.721 do 1773 ao ~10 do 1774, cujo começo também
 tem ~4%) tem o tamanho de um bloco. Depois do teste a chance que sobra é a de 2
 bits **distantes** (o 2º entre 32.800 e 34.217), com a busca inteira de ~5,5 h.
 Recomendação: parar os bits no 1773 e ir para o plano 3 (substituir a

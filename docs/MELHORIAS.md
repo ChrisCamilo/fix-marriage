@@ -334,10 +334,11 @@ tempo medida antes de uma correção de cabeçalho está otimista demais.
 # Planos de ação vindos do CABAC.md
 
 Seis lacunas entre o que a norma permite explorar e o que o `reparador.c` faz
-hoje. A 1 já está implementada; as outras estão registradas e **não**
-implementadas.
+hoje. A 1 foi implementada e usada; a 2 e a 3 foram feitas por outro caminho
+(os planos 2 e 5, o censo da cabeça e os gêmeos); a 4 e a 5 seguem não
+implementadas; a 6 é limitação do formato.
 
-## 1. Busca por etapas, pontuando por macrobloco — FEITO, falta rodar
+## 1. Busca por etapas, pontuando por macrobloco — FEITO e usado
 
 Modo `avanco <alvo> <k> [ini] [fim] [saida]`. Pontua cada candidato pelo
 endereço linear do macrobloco onde o alvo parou (`mb_y * 120 + mb_x`, 8160 =
@@ -357,7 +358,14 @@ imagem. Ele não aparecia no critério binário.
 mesma faixa. Falta: rodar as etapas encadeadas e julgar cada patamar pela rampa
 (campo 40) e pelo hash, para não subir num degenerado `all-skip`.
 
-## 2. A tarja é gabarito de SÍMBOLO, não só de pixel — não implementado
+*Depois:* rodado no frame 12, no 13, no 19, nos IDRs 29 e 3047 e nos B 16 e 18
+(`tools/encadeia.py`; RASTREIO), com os pisos das armadilhas 32, 33 e 62.
+
+## 2. A tarja é gabarito de SÍMBOLO, não só de pixel — feito por outro caminho
+
+*Depois:* a tarja recodificada com CABAC, símbolo a símbolo — a de baixo no
+plano 2 (`PLANO_ANCORA_CAUDA.md`), a de cima no censo da cabeça
+(`CENSO_CABECA.md`). O texto abaixo é o da proposta.
 
 A imagem começa na linha 130, então as fileiras de macrobloco **0 a 7 são só
 tarja**, 960 macroblocos cujo conteúdo é conhecido a priori.
@@ -378,7 +386,10 @@ Uso imediato e de graça: **porta dura de `macrobloco >= 960`**. Candidato que
 para antes disso errou dentro da tarja, e a tarja não tem o que errar. Descarta
 sem olhar imagem nenhuma.
 
-## 3. Traço de macrobloco contra o gêmeo — não implementado
+## 3. Traço de macrobloco contra o gêmeo — feito por outro caminho
+
+*Depois:* os B 10 e 12 recodificados pela sintaxe dos gêmeos 6 e 8
+(`tools/anchor/gemeos.py`, 2026-09-29). O texto abaixo é o da proposta.
 
 Os frames 8 e 12 emitem a mesma sequência de símbolos (90% dos bytes iguais,
 nenhum byte discordante com 4+ bits). Decodificar os dois com
@@ -395,7 +406,8 @@ Se não há ressincronização, tudo antes do primeiro erro está certo. Um quad
 que decodifica 7.000 dos 8.160 macroblocos está **86% recuperado**, e o
 `reparador` pontua ele igual a um quadro totalmente perdido.
 
-Para os 168 quadros quebrados do filme isso pode valer mais que qualquer
+Para os quadros quebrados do filme (1.439 não inteiros em 2026-09-18, README
+§6) isso pode valer mais que qualquer
 varredura: em vez de exigir o quadro inteiro, aproveitar o prefixo correto e
 ocultar só a cauda. Entra no `remontar.py` como ocultação parcial, registrada.
 
@@ -418,6 +430,6 @@ de bits — `slice_qp_delta`, `num_ref_idx_override`, entradas da tabela de peso
 está fora de alcance por construção, e as tentativas registradas no `RASTREIO.md`
 falharam por isso, não por o valor estar errado.
 
-Não é para mudar agora: o `patches.txt` é fonte de verdade e append-only. Mas
+Não é para mudar agora: o `patches.txt` é fonte de verdade. Mas
 fica registrado que **a ausência de solução nesses campos é da representação, e
 não do arquivo**.

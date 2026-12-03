@@ -5,9 +5,10 @@ Este arquivo existe porque o diagnóstico dos frames 11 e 12 parou em
 significa mecanicamente. Sem isso não dá para separar ideia de reparo que tem
 base de ideia que só soa bem.
 
-Tudo aqui vale para o perfil deste filme: **High (100), CABAC ligado
+Tudo aqui vale para o perfil deste filme: **Main (77, nível 4.1), CABAC ligado
 (`entropy_coding_mode_flag = 1`), um slice por quadro, sem FMO, sem ASO, sem
-partição de slice** — medido no SPS/PPS, não suposto.
+partição de slice** — medido no SPS/PPS, não suposto. (Este arquivo dizia
+"High (100)"; o SPS diz `profile_idc` 77, `4d` no 2º byte. Nada abaixo muda.)
 
 ## 1. O estado do decodificador
 
@@ -91,7 +92,7 @@ neste arquivo**:
 |---|---|
 | múltiplos slices por quadro | não — `first_mb_in_slice = 0` em todos, um slice por quadro |
 | FMO (`num_slice_groups > 1`) | não — o PPS diz 1 |
-| ASO / slices redundantes | não — perfil High não permite |
+| ASO / slices redundantes | não — o perfil Main não permite (são do Baseline e do Extended) |
 | partição de slice (NAL 2,3,4) | não — só perfil Extended, e não com CABAC |
 
 Então **há exatamente um ponto de ressincronização por quadro: o começo dele.**

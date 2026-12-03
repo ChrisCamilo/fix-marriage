@@ -1,6 +1,9 @@
 # Ideia: paralelizar o reparador sem perder determinismo
 
-Proposta, não implementação. Nada aqui foi executado ainda.
+**Implementado:** o `varre_par` do `reparador.c`, validado byte a byte em 1, 6
+e 10 threads (`AGENTS.md` §7, `MELHORIAS.md` item 2). O texto abaixo é a
+proposta original, mantida pelo desenho e pelas justificativas; a seção 5 é a
+regra vigente das threads.
 
 ## 1. O que **não** fazer
 

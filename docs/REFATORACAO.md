@@ -3,8 +3,9 @@
 Medido em 2026-09-17 sobre 3.004 linhas. Cada item traz o critério de aceitação,
 porque refatoração sem critério é como varredura sem juiz.
 
-**Feito:** o arnês de regressão (`tools/regressao.sh`) e o item 1, a tabela
-de modos. O resto é plano.
+**Feito:** o arnês de regressão (`tools/regressao.sh`) e os itens 1 a 5
+(tabela da seção 5); os itens 6 e 7 não entraram (seção 7). O plano está
+fechado.
 
 ## O retrato
 
