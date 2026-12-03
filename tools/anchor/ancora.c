@@ -1,4 +1,4 @@
-/* ancora.c -- plano 2 (docs/PLANO_ANCORA_CAUDA.md), versao minima.
+/* ancora.c -- plano 2 (docs/planos/PLANO_ANCORA_CAUDA.md), versao minima.
  *
  * Recodifica com CABAC a sintaxe conhecida da tarja (MB I16x16, predicao DC,
  * croma DC, cbp 0, mb_qp_delta 0, DC sem coeficiente) do MB de entrada ate o

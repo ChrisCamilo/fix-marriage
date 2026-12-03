@@ -75,7 +75,7 @@ dá **165** (eram 163): os 168 menos 2359, 2360 e 2361, de slice encerrado cedo.
 **Consertado por reparo: 1 quadro, o 11** — 818 bits trocados no slice e 55 no
 enchimento, 3,87% uniforme (a densidade da zona de dano), achados
 recodificando o quadro inteiro a partir do conteúdo conhecido
-([`PLANO_RECODIFICA_F11.md`](PLANO_RECODIFICA_F11.md)). **Destravado por
+([`PLANO_RECODIFICA_F11.md`](planos/PLANO_RECODIFICA_F11.md)). **Destravado por
 consequência: o 12**, cujos bits não mudaram — ele era bom e só caía pela
 referência quebrada. **Já eram bons antes deste lote:** os outros 166.
 

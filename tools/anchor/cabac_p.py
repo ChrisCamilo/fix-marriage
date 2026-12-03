@@ -1,7 +1,7 @@
 # cabac_p.py -- CABAC de slice P que espelha o decodificador do JM, nos dois
 # sentidos: codifica uma sintaxe dada ou decodifica um fluxo.
 #
-# Plano 5 (docs/PLANO_RECODIFICA_F11.md), passos 2 e 3. A sintaxe de cada MB
+# Plano 5 (docs/planos/PLANO_RECODIFICA_F11.md), passos 2 e 3. A sintaxe de cada MB
 # tem o formato que o jm_trace.py le do trace do JM. Cada elemento usa o
 # contexto que o JM usa ao le-lo (source/app/ldecod/cabac.c do JM 19.1,
 # funcoes read_*): a mesma escolha de contexto pelos vizinhos, os mesmos

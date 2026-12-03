@@ -215,7 +215,7 @@ depois de medido.
    **Juiz de escolha ótima do encoder — refutado (2026-09-24).** O modo que o
    encoder escolheu é o melhor também no lixo (a imagem se ajusta ao modo);
    atraso mediano 52–84 MBs. Detalhes e a lição (juiz só com a saída do
-   decodificador é autoconsistente) em `docs/PLANO_JUIZ_ENCODER.md`.
+   decodificador é autoconsistente) em `docs/planos/PLANO_JUIZ_ENCODER.md`.
 
 ### RETRATADA: "o modelo de cadeia não serve para todo GOP"
 

@@ -1,7 +1,7 @@
 # residuo.py -- transformada, quantizacao e reconstrucao do H.264 para blocos 4x4
 # (luma e croma 4:2:0), com matriz de escala plana (16), como no fluxo do filme.
 #
-# Plano 5 (docs/PLANO_RECODIFICA_F11.md): quando a imagem de um MB e conhecida
+# Plano 5 (docs/planos/PLANO_RECODIFICA_F11.md): quando a imagem de um MB e conhecida
 # (alvo) e a predicao tambem (o quadro de referencia decodificado), os
 # coeficientes que o encoder escreveu deixam de ser livres: sao os que, pela
 # reconstrucao da norma, levam a predicao ao alvo. Este modulo faz os dois

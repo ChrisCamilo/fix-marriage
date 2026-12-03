@@ -6,7 +6,7 @@ description: Recodificar com CABAC um trecho de sintaxe conhecida (tarja de cima
 # Recodificar e comparar
 
 `docs/CABAC.md` (por que não há ressincronização), `docs/CENSO_CABECA.md`,
-`docs/PLANO_ANCORA_CAUDA.md` e `docs/PLANO_RECODIFICA_F11.md` são a fonte da
+`docs/planos/PLANO_ANCORA_CAUDA.md` e `docs/planos/PLANO_RECODIFICA_F11.md` são a fonte da
 verdade. Leia antes; esta skill é o procedimento.
 
 ## 1. A ideia, e quando vale
