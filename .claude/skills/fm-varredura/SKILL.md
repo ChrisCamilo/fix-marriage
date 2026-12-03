@@ -66,5 +66,14 @@ PREFIXO=$SB/prefixo.txt ./reparador.exe "$MP4" index.txt patches.txt \
 - Conferir os melhores candidatos com a hierarquia do `docs/CRITERIOS.md`
   (`fm-medida`): nota alta de MB não é bit certo (armadilha 2); o `mapa` com o
   bit aplicado numa cópia; `tools/escapes/proibidas.py`.
+- **Saída do `avanco` em quadro P passa pelo juiz de borda**:
+  `python tools/medidas/juiz_borda.py <alvo> $SB/av.txt --saida $SB/juiz.txt`.
+  O `trinca_ok` aprova sem julgar as fileiras entre a linha intacta e a tarja,
+  e o juiz de borda é o que pega o falso de defeito quase invisível
+  (`CRITERIOS.md` §"Juiz de borda", armadilha 65). O veredito sai pela ordem:
+  - **MELHOR** sozinho é o candidato;
+  - **EMPATE** ou **DÚVIDA** vão para o olho do usuário;
+  - **CURTO** não é aprovação.
+  Em quadro B ele não escolhe (2348).
 - Registrar no `docs/RASTREIO.md` uma seção datada: alvo, modo, faixa, k,
   variáveis, tempo, candidatos, veredito. Commit `docs:` (`fm-commit`).
