@@ -26,3 +26,7 @@ output/*.png
 output/*.pgm
 output/*.yuv
 __pycache__/
+
+# Configuracao local do Claude Code e worktrees: so as skills entram no git.
+.claude/settings.local.json
+.claude/worktrees/
