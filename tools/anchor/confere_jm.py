@@ -12,7 +12,7 @@
 #
 #   python tools/anchor/confere_jm.py <dir_trabalho> [dir_ancora]
 #
-# <dir_trabalho> recebe o fluxo, as imagens e o traco (~40 MB): e imagem da
+# <dir_trabalho> recebe o fluxo, as imagens e o traco (~140 MB): e imagem da
 # familia, fica fora do git (scratchpad ou output/). Sai com codigo 1 se algum
 # item falhar. Medido em 2026-12-03: tudo passa, em 11 s.
 import sys, os, subprocess, re, shutil
