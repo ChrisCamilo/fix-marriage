@@ -12,6 +12,12 @@ bloqueia: o IDR ou o primeiro quadro quebrado da cadeia.
     ./reparador.exe "$MP4" index.txt patches.txt mapa > mapa.txt
     ./reparador.exe "$MP4" index.txt vazio.txt mapa > mapa_orig.txt   # vazio.txt: arquivo vazio
     python tools/medidas/painel.py mapa.txt serie.txt mapa_orig.txt [output/painel.html]
+    python tools/medidas/painel.py --confere [output/painel.html]
+
+O painel guarda a impressao (SHA-256) do patches.txt e das listas de
+data/lotes/ e data/propostas/ com que foi medido. `--confere` compara com os
+arquivos de agora: codigo 0 se esta em dia, 1 se esta velho ou nao existe.
+Toda mudanca no patches.txt refaz o painel (AGENTS.md, secao 4).
 
 So le: nao escreve no patches.txt. O HTML nao tem imagem do filme, so numeros.
 O "proximo passo" de cada GOP e regra fixa sobre as medidas (ver `veredito`),
@@ -22,9 +28,11 @@ import collections
 import contextlib
 import datetime
 import glob
+import hashlib
 import io
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
@@ -46,6 +54,31 @@ CATEGORIAS = [
     ('determ', 'Determinísticos (escapes, prefixos)', ['deterministicos']),
 ]
 BASE_N = 1338          # linhas 1-1338: a base deterministica (README, tabela do patches.txt)
+
+
+def impressao():
+    """SHA-256 do patches.txt e das listas de data/lotes/ e data/propostas/ (da raiz), em ordem fixa."""
+    h = hashlib.sha256()
+    for f in ['patches.txt'] + sorted(glob.glob('data/lotes/*.txt') + glob.glob('data/propostas/*.txt')):
+        h.update(f.replace(os.sep, '/').encode() + b'\0' + open(f, 'rb').read() + b'\0')
+    return h.hexdigest()
+
+
+def confere(caminho):
+    """Diz se o painel em `caminho` foi medido com o patches.txt e as listas de agora; devolve o codigo de saida."""
+    os.chdir(caminhos.RAIZ)
+    if not os.path.exists(caminho):
+        print('[!] %s nao existe: gerar o painel (skill fm-relatorio)' % caminho)
+        return 1
+    m = re.search(r'"impressao":"([0-9a-f]{64})"', open(caminho, encoding='utf-8').read())
+    d = re.search(r'"data":"([0-9-]+)"', open(caminho, encoding='utf-8').read())
+    agora = impressao()
+    if m and m.group(1) == agora:
+        print('[+] painel em dia (medido em %s)' % d.group(1))
+        return 0
+    print('[!] painel VELHO: medido em %s com outro patches.txt ou outras listas -- refazer (skill fm-relatorio)'
+          % (d.group(1) if d else '?'))
+    return 1
 
 
 def le_pares(caminho):
@@ -198,7 +231,7 @@ def coleta(f_mapa, f_serie, f_orig):
         G.append(gop)
 
     return dict(
-        data=datetime.date.today().isoformat(), linhas=len(linhas), liquidos=len(aplicados), cancelados=cancelados,
+        data=datetime.date.today().isoformat(), impressao=impressao(), linhas=len(linhas), liquidos=len(aplicados), cancelados=cancelados,
         quadros=Q, gops=G,
         categorias=[(c, nome) for c, nome, _ in CATEGORIAS] + [('base', 'Base determinística (linhas 1–1338)'),
                                                             ('outros', 'Outros (reparos do verify)')],
@@ -206,6 +239,9 @@ def coleta(f_mapa, f_serie, f_orig):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--confere':
+        sys.exit(confere(os.path.abspath(sys.argv[2]) if len(sys.argv) > 2
+                         else os.path.join(caminhos.RAIZ, 'output', 'painel.html')))
     if len(sys.argv) < 4:
         sys.exit(__doc__)
     f_mapa, f_serie, f_orig = (os.path.abspath(a) for a in sys.argv[1:4])
