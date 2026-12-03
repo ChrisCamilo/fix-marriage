@@ -1,6 +1,23 @@
 # Resultados medidos
 
-## Estado de hoje — 2026-09-29: os B 10 e 12 pelos gêmeos
+## Estado de hoje — 2026-10-01 (último lote no `patches.txt`)
+
+| | |
+|---|---|
+| `patches.txt` | **6.608** linhas (composição na tabela da seção 2 do `README.md`) |
+| quadros bons de verdade | **168** de 3.445 — as três ilhas 0–12, 2333–2361 e 3319–3444: **5,61 s** de 114,95 s, em 3 trechos |
+| `serie 0 3444` (`TARJA=1`) | **165** — os 168 menos 2359, 2360 e 2361 (slice encerrado cedo, a ocultação copia de vizinhos bons) |
+| IDRs que decodificam | **7** de 132 no índice (1683, 2333, 3319, 3348, 3368, 3397, 3426); o 1683 é listrado: 6 utilizáveis (medido em 2026-09-17, `IDRS.md` §8; nenhum lote depois consertou IDR) |
+| `verify` com `BASE_N=1338` | **0 válidos, 11 falsos** explicados (`AGENTS.md` §3), **5.259** pulados |
+
+**Consertado por reparo, de 2026-09-30 a 2026-10-01** (GOP 29, GOP 58, irmãos
+de GOP, P 137, fim do 1773): **bits, nenhum quadro bom novo.** Os GOPs 29 e 58
+seguem com o IDR quebrado; os irmãos fazem 305 quadros andarem no `mapa` (102
+passam a ter imagem) e o 137 mais um, mas a imagem continua sobre dano; o fim do
+1773 não muda imagem. **Já eram bons antes:** os 168. A amostra reconstruída do
+1773 (2026-10-02, plano 3) não entrou no vídeo.
+
+## 2026-09-29 a 2026-10-01: os B 10 e 12 pelos gêmeos e os lotes seguintes
 
 | | antes | depois |
 |---|---|---|
@@ -98,11 +115,11 @@ Isso inclui **todos** os "trechos de 3 quadros" da tabela de 2026-09-17 abaixo
 
 | | |
 |---|---|
-| `patches.txt` | 5.341 linhas desde 2026-09-29 (−2 do escape, +406 dos B 10 e 12, `data/patches_gemeos.txt`). Antes: 4.937 desde 2026-09-28 (+943 da tarja de cima, `data/patches_cabeca.txt`; antes +873 do frame 11, `data/patches_f11.txt`, `mapa` muda só no 11). Antes: 3.121 linhas desde 2026-09-25 (−32 de cauda de IDR sem prova, `data/cauda_auditoria.txt`, `mapa` idêntico). Antes: 3.153 (+475 de cauda de P/B em 325 quadros, `data/patches_cauda_pb.txt`; `mapa` muda só no 2189, erro 2 MBs adiante; antes disso +65 de cauda de IDR, `data/patches_cauda.txt`, `mapa` idêntico). Antes: 2.613 (+781: cabeçalhos de slice de 569 quadros, `data/patches_cabecalho.txt`). Entraram 791; 12, de 6 quadros, estavam erradas e saíram no mesmo dia (armadilha 57); depois entraram 2 (1597 e 1610), achadas quando o 1595 deixou de contar como IDR |
+| `patches.txt` | Hoje 6.608 (topo). Do mais novo ao mais antigo: 5.341 linhas em 2026-09-29 (−2 do escape, +406 dos B 10 e 12, `data/patches_gemeos.txt`). Antes: 4.937 desde 2026-09-28 (+943 da tarja de cima, `data/patches_cabeca.txt`; antes +873 do frame 11, `data/patches_f11.txt`, `mapa` muda só no 11). Antes: 3.121 linhas desde 2026-09-25 (−32 de cauda de IDR sem prova, `data/cauda_auditoria.txt`, `mapa` idêntico). Antes: 3.153 (+475 de cauda de P/B em 325 quadros, `data/patches_cauda_pb.txt`; `mapa` muda só no 2189, erro 2 MBs adiante; antes disso +65 de cauda de IDR, `data/patches_cauda.txt`, `mapa` idêntico). Antes: 2.613 (+781: cabeçalhos de slice de 569 quadros, `data/patches_cabecalho.txt`). Entraram 791; 12, de 6 quadros, estavam erradas e saíram no mesmo dia (armadilha 57); depois entraram 2 (1597 e 1610), achadas quando o 1595 deixou de contar como IDR |
 | `serie 0 3444` com a cadeia de referência (`TARJA=1`) | **167** — idêntico antes e depois do lote. O conjunto é as três ilhas + o 1683 (listrado, falso positivo); o 12 fica de fora por depender do frame 11 |
 | imagens dos 167 bons | **byte a byte iguais** antes e depois do lote |
 | `mapa`: sem imagem / 8.160 MB / quebrados com imagem | antes **338 / 2.052 / 1.055** → depois **159 / 2.133 / 1.153** (com as 12 linhas erradas eram 165: elas tiravam a imagem de 6 quadros) |
-| `verify` com `BASE_N=1338` | **0 válidos, 11 falsos** explicados, 4.381 pulados (desde 2026-09-29, com os 406 dos gêmeos, os 7 + 51 escapes, os 325 do nível B da cabeça, os 6 de cabeçalho do 14 e do 15, os 48 da tarja do 15, os 129 do 17 e do 19, os 22 do GOP 29, os 27 do GOP 58 e os 675 dos irmãos de GOP, menos 26 determinísticas da armadilha 63, os 2 do 137 e o 1 do fim do 1773; hoje 5.259; antes 12 falsos e 3.587 desde 2026-09-28, com os 33 de cauda de IDR, os 475 de cauda de P/B, os 873 do frame 11 e os 943 da tarja de cima) — com o critério de ocultação nenhum reparo fecha um quadro sozinho (ver `AGENTS.md`) |
+| `verify` com `BASE_N=1338` | hoje **0 válidos, 11 falsos** explicados, **5.259** pulados — a evolução lote a lote está nas tabelas acima. Com o critério de ocultação nenhum reparo fecha um quadro sozinho (ver `AGENTS.md`) |
 
 **Frame 2361 (aprovado pelo usuário):** o reparo antigo (`77528961 0` +
 `77528965 2`) dava cabeçalho inválido e o B decodificava "tudo skip" em 8 bytes —
@@ -431,7 +448,7 @@ O espelho disso é o patch novo do 3435, que aparece como falso sob `VISUAL=0`
 com `com=0 sem=0`: aquele frame sempre passou na sintaxe e só falhava na imagem.
 Os dois critérios medem coisas diferentes; nenhum sozinho decide.
 
-## Classificação por GOP — medida hoje, frame a frame
+## Classificação por GOP — medida em 2026-09-15, frame a frame
 
 Reclassificados os 7 GOPs cujo IDR decodifica, com o índice de 132 IDRs e os
 cabeçalhos corrigidos. `bom` = decodifica limpo pelo critério do `reparador.c`.
@@ -518,7 +535,9 @@ O bloco final passou de 120 para **126 de 126** — o `TARJA=1` recuperou 3428,
 precisou de reparo**: já produziam o valor certo.
 
 Só 2 frames em 168 são sintetizados (os 10 e 11 da abertura), e estão
-registrados no `remontados.txt`.
+registrados no `remontados.txt`. *(Era assim em 2026-09-15. Desde 2026-09-28/29
+o 11 — recodificado inteiro — e o 10 — pelo gêmeo 6 — decodificam dos próprios
+dados: hoje os 168 são decodificados.)*
 
 ## O mapa do dano — três ilhas, não manchas
 
