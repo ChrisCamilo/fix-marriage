@@ -1,0 +1,70 @@
+---
+name: fm-varredura
+description: Planejar, disparar e registrar uma busca de bits com o reparador.c (avanco, varrek, corta, unico, idr) no fix-marriage — as três conferências do RASTREIO, a faixa certa, THREADS, PREFIXO e CORTE_ALVO, corrida em background e o registro do veredito. Use antes de qualquer varredura ou força bruta sobre um quadro, IDR ou GOP.
+---
+
+# Uma varredura de bits
+
+`docs/RASTREIO.md` (o que já foi varrido e as três conferências do topo) e
+`docs/MODOS.md` (os modos e as variáveis) são a fonte da verdade. Leia antes;
+esta skill é o procedimento. Nenhuma busca grava no `patches.txt` — o que ela
+acha vira proposta de lote (`fm-lote`).
+
+## 1. Já foi feita?
+
+Procurar o alvo no `docs/RASTREIO.md` e no `docs/INVESTIGACOES.md`. Corrida
+marcada `INVÁLIDA` foi medida sob condição impossível e não conta; `sem
+solução` com a mesma faixa e o mesmo k não se repete sem motivo novo.
+
+## 2. As três conferências
+
+1. **Cadeia limpa até o alvo** — qualquer quadro quebrado entre a âncora (o IDR
+   do GOP) e o alvo faz nenhum candidato passar (armadilha 13). Ver no `mapa`.
+   GOP de IDR quebrado é bloqueado por dependência: consertar o IDR primeiro
+   (`AGENTS.md` §5).
+2. **O ponto de corte é medida** — só vale com imagem estruturada (armadilhas
+   14 e 18); onde o decodificador para não é onde o bit está (armadilha 44).
+3. **A faixa certa** — `[5, corte+1024]`, não `[corte-1024, corte+1024]`; e os
+   primeiros ~256 bytes do NAL, a janela que mais se esquece.
+
+E o juiz tem que ser satisfazível: rodar os mesmos pisos num quadro bom e ver
+que ele passa, antes de ler um zero (armadilhas 33 e 45).
+
+## 3. Escolher o modo e estimar o tempo
+
+| pergunta | modo |
+|---|---|
+| que bit faz o quadro andar mais (k = 1 ou 2) | `avanco`, em etapas pelo `tools/encadeia.py` |
+| as melhores combinações por MB alcançado | `varrek` |
+| quantos MBs cabem em k bytes | `corta` |
+| IDRs quebrados: 1 bit no corte / no início / 2 bits | `idr`; todas as soluções de 1 bit: `unico` |
+
+Candidatos = 8 × bytes da faixa (k = 1); k = 2 é o quadrado — quase nunca é o
+certo sem `JANELA2`. Velocidade medida: 90–150 combinações/s no fim do GOP 0;
+`PREFIXO` (quadros sintéticos do `tools/anchor/prefixo.py`) dá ~5× com a mesma
+nota. `CORTE_ALVO=n` corta o alvo no byte n e ancora a posição. Estimar antes e
+dizer ao usuário quando passar de ~30 min.
+
+## 4. Disparar
+
+```bash
+export PATH=/c/msys64/ucrt64/bin:$PATH
+MP4="Caio & Lizandra - Making- Caio-Balu.mp4"; SB=<scratchpad>
+python tools/anchor/prefixo.py <alvo> $SB/prefixo.txt       # opcional
+PREFIXO=$SB/prefixo.txt ./reparador.exe "$MP4" index.txt patches.txt \
+    avanco <alvo> 1 <ini> <fim> $SB/av.txt > logs/av_<alvo>.log 2>&1
+```
+
+- `THREADS` fica no padrão (12); não subir (armadilha 51). Código de busca
+  novo se valida com `THREADS=1` contra o padrão (`AGENTS.md` §7).
+- Corrida longa em background (`run_in_background`), saída inteira num arquivo
+  em `logs/` — nunca filtrar com `grep` no redirecionamento.
+- Código novo vai commitado antes de disparar.
+
+## 5. Ler e registrar
+
+- Conferir os melhores candidatos com a hierarquia do `docs/CRITERIOS.md`
+  (`fm-medida`): nota alta de MB não é bit certo (armadilha 2); o `mapa` com o
+  bit aplicado numa cópia; `tools/proibidas.py`.
+- Registrar no `docs/RASTREIO.md` uma seção datada: alvo, modo, faixa, k,
+  variáveis, tempo, candidatos, veredito. Commit `docs:` (`fm-commit`).
