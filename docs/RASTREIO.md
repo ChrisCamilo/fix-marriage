@@ -987,7 +987,7 @@ futura nesses 17 parte de um cabeçalho correto, em vez de procurar bit num NAL
 que já tem bits provadamente errados.
 
 O `verify` pula esses patches, senão eles apareceriam como falsos e afogariam o
-sinal. Saída esperada hoje:
+sinal. Saída esperada na época (a de hoje está no `AGENTS.md` §3):
 
 ```
 [+] patches validos: 5 | falsos: 4 | deterministicos pulados: 31

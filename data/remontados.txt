@@ -1,3 +1,6 @@
+# (nota de 2026-12-03) registro da remontagem de 2026-09-15. Desde 2026-09-28/29 o 11
+# (recodificado inteiro, patches_f11.txt) e o 10 (pelo gemeo 6, patches_gemeos.txt) decodificam
+# dos proprios dados; uma remontagem nova nao os sintetiza mais.
 # frame sintetizado <- media ponderada dos vizinhos de exibicao
 11 <- 12 escurecido em -6.8 (extrapolacao do fade; sem vizinho depois)
 10 <- 12 escurecido em -13.7 (extrapolacao do fade; sem vizinho depois)
