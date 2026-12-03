@@ -23,9 +23,8 @@
 #
 # Baixar a fonte passa pelo usuario (AGENTS.md). Destino fora do %TEMP%: o
 # scratchpad ja apagou um JM. Os scripts acham o destino pelo tools/anchor/jm.py
-# (variavel JM_DIR, padrao ~/tools/jm). Controle depois de montar: o GOP 0
-# (0-12) decodifica sem erro e o traco das POCs de data/f11 bate MB a MB
-# (docs/BIBLIOTECAS.md).
+# (variavel JM_DIR, padrao ~/tools/jm). Controle depois de montar, obrigatorio:
+#   python tools/anchor/confere_jm.py <dir_trabalho> [dir_com_o_ancora2.exe]
 set -euo pipefail
 export PATH=/c/msys64/ucrt64/bin:$PATH
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
