@@ -101,3 +101,26 @@ Para o filme, falta achar sozinho a fronteira real/lixo de cada IDR quebrado
 referência dos P/B (os passos 1 e 3 acima).
 
     python tools/reconstroi_faixa.py 1773 57 100 <saida.yuv>
+
+## O passo 3 na amostra: o IDR em I_PCM sob o GOP (2026-10-02)
+
+Para os P/B usarem o quadro completo como referência, ele vira um IDR novo:
+a imagem decodificada **com** o filtro de blocos e completada, recodificada
+com os 8.160 MBs em I_PCM, num PPS 1 igual ao do filme mas em CAVLC (em CABAC
+o I_PCM reinicia o motor a cada MB), e o GOP original decodificado sobre ele.
+Ferramenta: `tools/idr_pcm.py` (a amostra ficou só no scratchpad e se perdeu;
+refeita em 2026-12-03 com o mesmo resultado).
+
+- o IDR novo tem 3.126.727 bytes (o original, 34.313) e decodifica
+  **exatamente** na imagem alvo (pixel 0 não existe em PCM: piso 1);
+- quadros de exibição 0–10: a tarja de baixo vai de ~190 (listras) a
+  16–17,5 e o fundo fica limpo;
+- do 12 em diante a tarja volta a subir (60, 112, … 165): a cadeia de P do
+  arquivo está quebrada (o 1774 para no MB 1.087, o 1778 no 772), e cada P
+  quebrado oculta copiando blocos com vetores estimados sobre referências já
+  erradas — o "tremido" que se acumula pela cadeia. Faltaria reconstruir cada
+  P em cadeia.
+
+**Não aplicado ao filme**, como a faixa. É fluxo derivado, não reparo.
+
+    python tools/idr_pcm.py 1773 57 100 1802 <dir_saida>
