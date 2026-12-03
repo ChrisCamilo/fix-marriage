@@ -9,6 +9,7 @@
 | `serie 0 3444` (`TARJA=1`) | **165** — os 168 menos 2359, 2360 e 2361 (slice encerrado cedo, a ocultação copia de vizinhos bons) |
 | IDRs que decodificam | **7** de 132 no índice (1683, 2333, 3319, 3348, 3368, 3397, 3426); o 1683 é listrado: 6 utilizáveis (medido em 2026-09-17, `IDRS.md` §8; nenhum lote depois consertou IDR) |
 | `verify` com `BASE_N=1338` | **0 válidos, 11 falsos** explicados (`AGENTS.md` §3), **5.259** pulados |
+| vídeo assistível (`serie` + `remontar.py`, 2026-12-03) | **168** quadros: 165 decodificados + 3 sintetizados (2359–2361, média dos vizinhos; `data/remontados.txt`) |
 
 **Consertado por reparo, de 2026-09-30 a 2026-10-01** (GOP 29, GOP 58, irmãos
 de GOP, P 137, fim do 1773): **bits, nenhum quadro bom novo.** Os GOPs 29 e 58
@@ -537,7 +538,10 @@ precisou de reparo**: já produziam o valor certo.
 Só 2 frames em 168 são sintetizados (os 10 e 11 da abertura), e estão
 registrados no `remontados.txt`. *(Era assim em 2026-09-15. Desde 2026-09-28/29
 o 11 — recodificado inteiro — e o 10 — pelo gêmeo 6 — decodificam dos próprios
-dados: hoje os 168 são decodificados.)*
+dados. Remontado de novo em 2026-12-03: os sintetizados são outros 3, o 2359, o
+2360 e o 2361, que o critério de ocultação recusa; vêm da média do 2354 e do
+2358 e diferem da imagem do decodificador em ~1 nível. 168 = 165 decodificados
++ 3 sintetizados — ver `data/remontados.txt`.)*
 
 ## O mapa do dano — três ilhas, não manchas
 
