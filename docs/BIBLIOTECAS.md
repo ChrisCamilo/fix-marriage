@@ -117,7 +117,9 @@ porque o JM usa `ntohl`/`ntohs`. Os executáveis dependem só de DLLs do Windows
 (CRT, `KERNEL32` e, da `WS2_32`, só essas duas funções de ordem de bytes —
 nada de rede). O CMake do JM não baixa nada.
 
-**Controle depois de montar** (2026-12-03, os três passaram):
+**Controle depois de montar** — `python tools/anchor/confere_jm.py
+<dir_trabalho> [dir_com_o_ancora2.exe]`, 11 s, código 1 se algo falhar
+(2026-12-03, os três passaram):
 
 - o GOP 0 (amostras 0–12, buffer remendado) decodifica os 13 quadros sem
   nenhuma linha de erro ou aviso, e os dois builds dão a mesma imagem;
