@@ -28,10 +28,10 @@ croma modo 2).
 | quadro inteiro (frame 11) | exato; sintaxe pela física do fade | `f11.py` + `cabac_p.py` + `residuo.py` | `patches_f11.txt` |
 
 As tabelas (`tabelas_cabac.h`, `ctx_init.json`) e a seleção de contexto seguem
-o `cabac.c` do JM 19.1 (`fm-jm`). **Com o JM perdido, as caudas não rodam
-hoje**: `cauda_lote.py` e `cauda_pb.py` não importam e o `tarja_variante.py`
-chama o JM (os `ancora*.c` compilam e rodam direto, com a entrada no stdin).
-`cabeca.py`, `gemeos.py` e `f11.py` rodam.
+o `cabac.c` do JM 19.1 (`fm-jm`). Os que leem contextos do JM
+(`cauda_lote.py`, `cauda_pb.py`, `tarja_variante.py`, `ancora_py.py`) precisam
+dele montado e conferido (`fm-jm`). O `tarja_variante.py` importado como
+módulo procura os `ancora*.exe` na pasta corrente: apontar `TV.AQ`.
 
 ## 2. Rodar
 
