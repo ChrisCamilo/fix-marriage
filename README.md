@@ -94,6 +94,8 @@ raiz/                   o que todo comando cita, e o que nunca se move
                         todo lote: nenhuma criada por patch)
     reconstroi_faixa.py completa um IDR quebrado ate a tarja pela direcao da
                         estrutura (reconstrucao para assistir, nao reparo)
+    idr_pcm.py          o IDR reconstruido recodificado em I_PCM, com o GOP
+                        decodificado sobre ele (fluxo derivado, nao reparo)
     varre_irmaos.py     o que os irmaos de GOP provam no filme inteiro:
                         cabecalho remontado, bytes gemeos da tarja, cruzado
                         com o patches.txt e as retiradas (proposta, nao patch)
@@ -222,6 +224,22 @@ python tools/ferramentas.py build "$MP4" patches.txt output/reparado.mp4
 `patches.txt` é carregado inteiro na inicialização: o processo é retomável,
 idempotente (pula frames já bons) e incremental por faixa.
 
+Os 25 modos do reparador e as variáveis de ambiente: [`docs/MODOS.md`](docs/MODOS.md).
+
+**Vídeo assistível** — o `serie` extrai cada trecho com o critério rigoroso e o
+`remontar.py` preenche o que ele recusa pela média dos vizinhos de exibição,
+registrando cada quadro inventado em `data/remontados.txt`. O `remontar.py`
+**anexa** a esse registro: para remontar o filme todo, apagar o arquivo antes.
+Os YUVs são imagens da família — fora do git (`output/` ou o scratchpad).
+
+```bash
+rm -f data/remontados.txt
+for tr in "0 12" "2333 2361" "3319 3444"; do set -- $tr
+  TARJA=1 ./reparador.exe "$MP4" index.txt patches.txt serie $1 $2 $SB/f_$1.yuv $SB/m_$1.txt
+  python tools/remontar.py $SB/f_$1.yuv $SB/m_$1.txt "$MP4" index.txt patches.txt $SB/r_$1.yuv
+done
+```
+
 **O modo `base` recusa sobrescrever um `patches.txt` existente.** Ele abria a
 saída com `"w"` e truncava, então rodar a linha acima apagaria os reparos reais.
 Para regerar do zero, mova o arquivo atual para outro nome antes.
@@ -252,6 +270,8 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | [`PREFIXOS.md`](docs/PREFIXOS.md) | registro de um erro: os 702 prefixos AVCC "corrompidos" já estavam consertados no `patches.txt` |
 | [`MELHORIAS.md`](docs/MELHORIAS.md) | o que foi feito, o que falta e o que foi descartado no `reparador.c` |
 | [`PARALELIZACAO.md`](docs/PARALELIZACAO.md) | por que `thread_count` fica em 1 e como a varredura paralela preserva determinismo |
+| [`MODOS.md`](docs/MODOS.md) | **os 25 modos do `reparador.c`** e as variáveis de ambiente: o que cada um responde, quem grava |
+| [`BIBLIOTECAS.md`](docs/BIBLIOTECAS.md) | **o que vem de fora** — FFmpeg, JM, gcc/OpenMP, Python — com versão e o comportamento que engana; o JM está perdido |
 | [`REFATORACAO.md`](docs/REFATORACAO.md) | **plano de refatoração do `reparador.c`** — o que separar, o que unificar e por que quicksort não se aplica |
 | [`CENSO_CABECA.md`](docs/CENSO_CABECA.md) | a tarja de cima recodificada com CABAC: o censo e os lotes que entraram |
 | [`PLANO_JUIZ_ENCODER.md`](docs/PLANO_JUIZ_ENCODER.md) | plano 1 — juiz de escolha ótima do encoder (refutado) |
