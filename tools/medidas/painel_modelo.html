@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fix-marriage — saúde por GOP</title>
+<!-- Modelo do tools/medidas/painel.py: o script troca o marcador de DADOS pelo JSON medido. -->
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-1: #ffffff; --surface-2: #f6f6f4; --borda: #e2e2de;
+  --text-primary: #191919; --text-secondary: #666666; --text-terciario: #8a8a86;
+  --bom: #0aac23; --inteiro: #257de0; --parcial: #f18a59; --sem: #dc3c3d;
+  --vazio: #ececea; --destaque: #fff4d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1: #191919; --surface-2: #222220; --borda: #3a3a37;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-terciario: #7a7a76;
+    --inteiro: #338ced; --vazio: #2c2c2a; --destaque: #3a3220;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--surface-1); color: var(--text-primary); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 28px 32px 60px; max-width: 1280px; margin: 0 auto; }
+h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+h2 { font-size: 17px; margin: 40px 0 6px; font-weight: 650; }
+h3 { font-size: 14px; margin: 22px 0 6px; font-weight: 650; }
+.sub { color: var(--text-secondary); margin: 0 0 18px; }
+.nota { color: var(--text-secondary); font-size: 13px; max-width: 900px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; margin: 18px 0 8px; }
+.tile { background: var(--surface-2); border: 1px solid var(--borda); border-radius: 8px; padding: 12px 14px; }
+.tile .v { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.tile .v small { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+.tile .r { color: var(--text-secondary); font-size: 12.5px; margin-top: 2px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 10px; font-size: 13px; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+.filtros button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--borda); background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.filtros button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.c { display: inline-block; width: 9px; height: 14px; border-radius: 2px; background: var(--vazio); position: relative; overflow: hidden; vertical-align: middle; flex: none; }
+.c i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 2px; }
+.c.bom i { background: var(--bom); } .c.inteiro i { background: var(--inteiro); } .c.parcial i { background: var(--parcial); }
+.c.sem { background: transparent; box-shadow: inset 0 0 0 1.5px var(--sem); }
+.c.idr { height: 20px; }
+.c.cab::after { content: ""; position: absolute; left: 1px; right: 1px; top: 0; height: 2px; background: var(--text-primary); }
+.grade { border-top: 1px solid var(--borda); }
+.linha { display: grid; grid-template-columns: 150px 1fr 290px; align-items: center; gap: 12px; padding: 3px 4px; border-bottom: 1px solid var(--borda); cursor: pointer; }
+.linha:hover, .linha.ativa { background: var(--destaque); }
+.linha .rot { font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.linha .rot b { font-weight: 600; }
+.linha .rot span { color: var(--text-secondary); }
+.linha .cel { display: flex; align-items: flex-end; gap: 2px; flex-wrap: wrap; min-height: 22px; }
+.linha .passo { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.linha .passo b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.selo { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; margin-right: 6px; border: 1px solid currentColor; }
+.selo.bom { color: var(--bom); } .selo.idr { color: var(--sem); } .selo.cadeia { color: var(--parcial); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; font-size: 12px; position: sticky; top: 0; background: var(--surface-1); }
+td.n, th.n { text-align: right; }
+tr.clic { cursor: pointer; } tr.clic:hover { background: var(--destaque); }
+.rolagem { max-height: 520px; overflow: auto; border: 1px solid var(--borda); border-radius: 8px; }
+.barras { display: grid; grid-template-columns: 260px 1fr 150px; gap: 6px 12px; align-items: center; font-size: 13px; max-width: 980px; }
+.barras .b { height: 14px; background: var(--inteiro); border-radius: 0 4px 4px 0; min-width: 2px; }
+.barras .val { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+#detalhe { margin-top: 14px; }
+#detalhe:empty { display: none; }
+.caixa { background: var(--surface-2); border: 1px solid var(--borda); border-radius: 8px; padding: 14px 16px; }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) { .duas { grid-template-columns: 1fr; } .linha { grid-template-columns: 110px 1fr; } .linha .passo { grid-column: 1 / -1; } }
+#dica { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--borda); border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.5; box-shadow: 0 6px 22px rgba(0,0,0,.18); max-width: 360px; display: none; font-variant-numeric: tabular-nums; }
+#dica b { font-weight: 650; }
+#dica .t2 { color: var(--text-secondary); }
+.alerta { color: var(--sem); font-weight: 600; }
+ul.passos { margin: 6px 0; padding-left: 20px; } ul.passos li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <h1>Saúde do filme, GOP a GOP</h1>
+  <p class="sub" id="sub"></p>
+
+  <div class="tiles" id="tiles"></div>
+  <p class="nota" id="consertado"></p>
+
+  <h2>Mapa dos GOPs</h2>
+  <p class="nota">Uma linha por GOP verdadeiro, os quadros em ordem de decodificação. A célula alta é o IDR.
+    O preenchimento de cada célula é a fração dos 8.160 macroblocos que o <code>mapa</code> decodifica hoje.
+    Passe o mouse num quadro para ver os detalhes; clique numa linha para abrir a tabela do GOP.</p>
+  <div class="legenda" id="legenda"></div>
+  <div class="filtros" id="filtros" role="group" aria-label="Filtrar GOPs"></div>
+  <div class="grade" id="grade"></div>
+  <div id="detalhe"></div>
+
+  <h2>Plano de ação</h2>
+  <p class="nota">Regra fixa sobre as medidas, não julgamento: GOP com IDR quebrado é bloqueado pelo IDR
+    (<code>AGENTS.md</code> §5, consertar o IDR primeiro); com IDR bom, o primeiro quadro quebrado da cadeia.
+    "Dados completos" é teto, não promessa: quantos quadros do GOP já chegam ao fim no <code>mapa</code> e
+    só esperam a cadeia. Chegar ao fim não prova que os bits estão certos (armadilha 2).</p>
+  <div id="plano"></div>
+
+  <h2>O que cada frente já fez</h2>
+  <div class="duas">
+    <div class="caixa"><h3 style="margin-top:0">Bits no <code>patches.txt</code>, por lote</h3><div id="barras"></div></div>
+    <div class="caixa"><h3 style="margin-top:0">Antes de qualquer patch × hoje</h3><div id="antesdepois"></div></div>
+  </div>
+
+  <h2>Como ler</h2>
+  <ul class="nota" id="notas"></ul>
+  <div id="dica" role="tooltip"></div>
+</div>
+
+<script>
+const D = /*DADOS*/null;
+const Q = D.quadros, G = D.gops;
+const NOME_E = {bom: 'bom (serie, TARJA=1)', inteiro: 'dados completos, cadeia quebrada', parcial: 'para no meio', sem: 'sem imagem'};
+const NOME_CAB = {ok: 'coerente', mole: 'válido, campo fora do padrão do filme', duro: 'fora do esperado (tipo, frame_num, POC)', invalido: 'inválido pela norma'};
+const CAT = Object.fromEntries(D.categorias);
+const fmt = n => n.toLocaleString('pt-BR');
+const tempo = t => { const s = t / D.fps; return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+const el = (tag, attrs = {}, html = '') => { const e = document.createElement(tag); Object.assign(e, attrs); if (html) e.innerHTML = html; return e; };
+
+function celula(q) {
+  const c = el('span', {className: 'c ' + q.e + (q.idx_idr || q.tipo === 'I' ? ' idr' : '') + (q.cab === 'invalido' || q.cab === 'duro' ? ' cab' : '')});
+  if (q.e !== 'sem') {
+    const f = q.e === 'parcial' ? Math.max(8, q.pct) : 100;
+    c.appendChild(el('i', {style: 'height:' + f + '%'}));
+  }
+  c.dataset.t = q.t;
+  return c;
+}
+
+/* ---- cabeçalho e números ---- */
+const cont = e => Q.filter(q => q.e === e).length;
+const idrsBons = G.filter(g => Q[g.idr].e === 'bom').length;
+const inteiros0 = Q.filter(q => q.mb0 >= 8160).length, inteirosH = Q.filter(q => q.mb >= 8160).length;
+const cabOk = s => Q.filter(q => q[s] === 'ok' || q[s] === 'mole').length;
+document.getElementById('sub').textContent =
+  `Medido em ${D.data} com o patches.txt de ${fmt(D.linhas)} linhas (${fmt(D.liquidos)} bits trocados de fato; ${D.cancelados} pares repetidos se anulam de propósito) · ${fmt(Q.length)} quadros · ${G.length} GOPs verdadeiros`;
+const tiles = [
+  [cont('bom'), Q.length, 'quadros bons de verdade', `serie com TARJA=1 · ${(cont('bom') / D.fps).toFixed(2).replace('.', ',')} s de filme`],
+  [idrsBons, G.length, 'IDRs bons', 'o IDR passa no serie'],
+  [inteirosH, null, 'chegam ao fim no mapa', `eram ${fmt(inteiros0)} sem patch nenhum`],
+  [cont('inteiro'), null, 'dados completos, cadeia quebrada', 'o quadro chega ao fim; falta a referência'],
+  [cont('parcial'), null, 'param no meio', 'dano no próprio quadro'],
+  [cont('sem'), null, 'sem imagem', 'o pacote não emite quadro'],
+  [cabOk('cab'), Q.length, 'cabeçalhos válidos e no esperado', `eram ${fmt(cabOk('cab0'))} no arquivo cru`],
+];
+document.getElementById('tiles').innerHTML = tiles.map(([v, de, r, s]) =>
+  `<div class="tile"><div class="v">${fmt(v)}${de ? ` <small>de ${fmt(de)}</small>` : ''}</div><div>${r}</div><div class="r">${s}</div></div>`).join('');
+
+const bons = Q.filter(q => q.e === 'bom');
+const intactos = bons.filter(q => !Object.keys(q.bits).length);
+const comBits = bons.filter(q => Object.keys(q.bits).length);
+const andou = Q.filter(q => Math.max(q.mb, 0) > Math.max(q.mb0, 0)).length;
+const recuouQ = Q.filter(q => Math.max(q.mb, 0) < Math.max(q.mb0, 0)), recuou = recuouQ.length;
+document.getElementById('consertado').innerHTML =
+  `<b>Dos ${fmt(bons.length)} quadros bons:</b> ${fmt(intactos.length)} sem nenhum bit do patches.txt (já estavam intactos) e ` +
+  `${fmt(comBits.length)} com bits consertados (${comBits.slice(0, 12).map(q => q.t).join(', ')}${comBits.length > 12 ? '…' : ''}) — ` +
+  `nesses, o reparo pode ter sido no cabeçalho, no prefixo ou na imagem; o painel não separa qual. ` +
+  `<b>No mapa, contra o arquivo sem patch:</b> ${fmt(andou)} quadros andam, ${fmt(recuou)} recuam${recuou ? ` (${recuouQ.map(q => q.t).join(', ')})` : ''}.`;
+
+/* ---- legenda e filtros ---- */
+const leg = [['bom', 'bom — não mexer'], ['inteiro', 'dados completos, cadeia quebrada'], ['parcial', 'para no meio (preenchido até onde decodifica)'], ['sem', 'sem imagem']];
+const L = document.getElementById('legenda');
+leg.forEach(([e, txt]) => { const s = el('span'); s.appendChild(celula({e, pct: 45, bits: {}, t: -1})); s.append(txt); L.appendChild(s); });
+const sI = el('span'); sI.appendChild(celula({e: 'inteiro', tipo: 'I', idx_idr: 1, bits: {}, t: -1})); sI.append('IDR (célula alta)'); L.appendChild(sI);
+const sC = el('span'); sC.appendChild(celula({e: 'parcial', pct: 70, cab: 'invalido', bits: {}, t: -1})); sC.append('traço no topo: cabeçalho inválido ou fora do esperado'); L.appendChild(sC);
+
+const FILTROS = [['todos', 'Todos', g => true], ['bom', 'Não mexer', g => g.classe === 'bom'],
+  ['idr', 'IDR bloqueia', g => g.classe === 'idr'], ['cadeia', 'IDR bom, cadeia quebra', g => g.classe === 'cadeia'],
+  ['algum', 'Com algum quadro bom', g => (g.cont.bom || 0) > 0]];
+let filtro = 'todos';
+const F = document.getElementById('filtros');
+FILTROS.forEach(([k, txt, fn]) => {
+  const b = el('button', {type: 'button'}, `${txt} <span style="opacity:.6">${G.filter(fn).length}</span>`);
+  b.setAttribute('aria-pressed', k === filtro);
+  b.onclick = () => { filtro = k; [...F.children].forEach(x => x.setAttribute('aria-pressed', x === b)); desenha(); };
+  F.appendChild(b);
+});
+
+/* ---- grade ---- */
+const grade = document.getElementById('grade');
+let ativa = null;
+function desenha() {
+  const fn = FILTROS.find(f => f[0] === filtro)[2];
+  grade.innerHTML = '';
+  G.filter(fn).forEach(g => {
+    const n = g.quadros.length, b = g.cont.bom || 0;
+    const ln = el('div', {className: 'linha' + (ativa === g.n ? ' ativa' : '')});
+    ln.appendChild(el('div', {className: 'rot'}, `<b>GOP ${g.n}</b> <span>· IDR ${g.idr} · ${tempo(g.idr)}</span>`));
+    const cel = el('div', {className: 'cel'});
+    g.quadros.forEach(t => cel.appendChild(celula(Q[t])));
+    ln.appendChild(cel);
+    ln.appendChild(el('div', {className: 'passo', title: g.passo},
+      `<span class="selo ${g.classe}">${b}/${n}</span>${g.passo}`));
+    ln.onclick = () => abre(g.n);
+    grade.appendChild(ln);
+  });
+}
+desenha();
+
+/* ---- detalhe de um GOP ---- */
+function bitsTxt(q) {
+  const k = Object.entries(q.bits);
+  return k.length ? k.map(([c, n]) => `${n} ${CAT[c].split(' (')[0].toLowerCase()}`).join(', ') : '—';
+}
+function abre(n) {
+  ativa = n; desenha();
+  const g = G[n];
+  const linhas = g.quadros.map(t => {
+    const q = Q[t];
+    const mapa = q.e === 'sem' ? 'sem imagem' : (q.mb >= 8160 ? 'até o fim' : `MB ${fmt(q.mb)} (fil. ${Math.floor(q.mb / 120)})`);
+    const antes = q.mb0 < 0 ? 'sem imagem' : (q.mb0 >= 8160 ? 'até o fim' : `MB ${fmt(q.mb0)}`);
+    const corte = q.corte.length ? `<span class="alerta">00 00 0x no byte ${q.corte[0][0]}</span>` : '';
+    return `<tr><td>${t}</td><td>${q.tipo}</td><td><span class="c ${q.e}">${q.e !== 'sem' ? `<i style="height:${q.e === 'parcial' ? Math.max(8, q.pct) : 100}%"></i>` : ''}</span> ${NOME_E[q.e]}</td>` +
+      `<td>${mapa}</td><td>${antes}</td><td>${NOME_CAB[q.cab]}</td><td>${bitsTxt(q)}</td><td class="n">${q.pend || ''}</td><td>${corte}</td></tr>`;
+  }).join('');
+  document.getElementById('detalhe').innerHTML =
+    `<div class="caixa"><h3 style="margin-top:0">GOP ${g.n} — quadros ${g.idr} a ${g.quadros[g.quadros.length - 1]} (${tempo(g.idr)})</h3>` +
+    `<p class="nota" style="margin-top:0"><span class="selo ${g.classe}">${g.cont.bom || 0}/${g.quadros.length}</span>${g.passo} · ` +
+    `${fmt(g.bits)} bits aplicados · ${fmt(g.ganho)} MBs a mais que sem patch${g.pend ? ` · ${g.pend} propostas pendentes` : ''}</p>` +
+    `<div class="rolagem"><table><thead><tr><th>quadro</th><th>tipo</th><th>estado</th><th>mapa hoje</th><th>sem patch</th><th>cabeçalho</th><th>bits aplicados</th><th class="n">propostas</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
+  document.getElementById('detalhe').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+
+/* ---- dica ---- */
+const dica = document.getElementById('dica');
+document.addEventListener('mousemove', ev => {
+  const c = ev.target.closest('.c');
+  if (!c || c.dataset.t === undefined || c.dataset.t < 0) { dica.style.display = 'none'; return; }
+  const q = Q[+c.dataset.t];
+  const mapa = q.e === 'sem' ? 'sem imagem' : (q.mb >= 8160 ? 'decodifica os 8.160 MBs' : `para no MB ${fmt(q.mb)} (fileira ${Math.floor(q.mb / 120)}, ${String(q.pct).replace('.', ',')}%)`);
+  const antes = q.mb0 < 0 ? 'sem imagem' : (q.mb0 >= 8160 ? 'até o fim' : `MB ${fmt(q.mb0)}`);
+  dica.innerHTML = `<b>Quadro ${q.t}</b> · ${q.tipo}${q.tipo === 'I' ? ' (IDR)' : ''} · ${fmt(q.bytes)} B · ≈ ${tempo(q.t)}<br>` +
+    `<b>${NOME_E[q.e]}</b><br>mapa hoje: ${mapa}<br><span class="t2">sem patch nenhum: ${antes}</span><br>` +
+    `cabeçalho: ${NOME_CAB[q.cab]}${q.cab !== q.cab0 ? ` <span class="t2">(no cru: ${NOME_CAB[q.cab0]})</span>` : ''}<br>` +
+    `bits aplicados: ${bitsTxt(q)}` + (q.pend ? `<br>propostas pendentes: ${q.pend}` : '') +
+    (q.corte.length ? `<br><span class="alerta">00 00 0x no byte ${q.corte[0][0]}, antes do fim dos dados: o ffmpeg corta o NAL ali</span>` : '') +
+    (q.idx_idr && q.tipo !== 'I' ? `<br><span class="t2">o índice marca IDR, mas não é (armadilha 57)</span>` : '');
+  dica.style.display = 'block';
+  const w = dica.offsetWidth, h = dica.offsetHeight;
+  dica.style.left = Math.min(ev.clientX + 14, innerWidth - w - 8) + 'px';
+  dica.style.top = (ev.clientY + 16 + h > innerHeight ? ev.clientY - h - 12 : ev.clientY + 16) + 'px';
+});
+
+/* ---- plano ---- */
+const P = document.getElementById('plano');
+const naoMexer = G.filter(g => g.classe === 'bom');
+const ilhas = [];
+Q.forEach(q => { if (q.e !== 'bom') return; const u = ilhas[ilhas.length - 1]; if (u && u[1] === q.t - 1) u[1] = q.t; else ilhas.push([q.t, q.t]); });
+const idrG = G.filter(g => g.classe === 'idr').map(g => ({g, q: Q[g.idr], teto: g.cont.inteiro || 0}))
+  .sort((a, b) => b.teto - a.teto || b.q.pct - a.q.pct);
+const cadG = G.filter(g => g.classe === 'cadeia');
+const linhaIdr = ({g, q, teto}) => `<tr class="clic" data-g="${g.n}"><td>GOP ${g.n}</td><td>${g.idr}</td><td>${tempo(g.idr)}</td>` +
+  `<td>${q.e === 'sem' ? 'sem imagem' : (q.mb >= 8160 ? 'até o fim, não passa' : `fileira ${Math.floor(q.mb / 120)} · ${String(q.pct).replace('.', ',')}%`)}</td>` +
+  `<td>${NOME_CAB[q.cab]}</td><td class="n">${g.quadros.length}</td><td class="n"><b>${teto}</b></td><td class="n">${g.cont.parcial || 0}</td><td class="n">${g.cont.sem || 0}</td>` +
+  `<td>${bitsTxt(q)}</td><td class="n">${g.pend || ''}</td></tr>`;
+P.innerHTML =
+  `<h3>1. Não mexer — ${fmt(bons.length)} quadros bons em ${ilhas.length} trecho(s)</h3>` +
+  `<p class="nota" style="margin-top:0">${ilhas.map(([a, b]) => a === b ? `${a}` : `${a}–${b}`).join(', ')}. ` +
+  `GOPs inteiros bons: ${naoMexer.length ? naoMexer.map(g => `${g.n} (IDR ${g.idr})`).join(', ') : 'nenhum'}. ` +
+  `Qualquer lote novo tem que manter estes quadros byte a byte.</p>` +
+  `<h3>2. IDR bloqueia — ${idrG.length} GOPs, ordenados pelo teto de quadros com dados completos</h3>` +
+  `<div class="rolagem"><table><thead><tr><th>GOP</th><th>IDR</th><th>tempo</th><th>onde o IDR para</th><th>cabeçalho do IDR</th>` +
+  `<th class="n">quadros</th><th class="n">dados completos</th><th class="n">param no meio</th><th class="n">sem imagem</th><th>bits no IDR</th><th class="n">propostas</th></tr></thead>` +
+  `<tbody>${idrG.map(linhaIdr).join('')}</tbody></table></div>` +
+  `<h3>3. IDR bom, cadeia quebra — ${cadG.length} GOPs</h3>` +
+  `<ul class="passos nota">${cadG.map(g => `<li><a href="#" data-g="${g.n}">GOP ${g.n}</a> (IDR ${g.idr}, ${g.cont.bom || 0}/${g.quadros.length} bons): ${g.passo}</li>`).join('') || '<li>nenhum</li>'}</ul>`;
+P.addEventListener('click', ev => { const x = ev.target.closest('[data-g]'); if (!x) return; ev.preventDefault(); filtro = 'todos';
+  [...F.children].forEach((b, i) => b.setAttribute('aria-pressed', i === 0)); abre(+x.dataset.g); });
+
+/* ---- frentes ---- */
+const porCat = {}, quadrosCat = {};
+Q.forEach(q => Object.entries(q.bits).forEach(([c, n]) => { porCat[c] = (porCat[c] || 0) + n; (quadrosCat[c] = quadrosCat[c] || new Set()).add(q.t); }));
+const maxB = Math.max(...Object.values(porCat));
+document.getElementById('barras').innerHTML = `<div class="barras">` + D.categorias.filter(([c]) => porCat[c]).map(([c, nome]) =>
+  `<div>${nome}</div><div><div class="b" style="width:${100 * porCat[c] / maxB}%"></div></div><div class="val">${fmt(porCat[c])} bits · ${fmt(quadrosCat[c].size)} quadros</div>`).join('') + `</div>` +
+  `<p class="nota">Bits líquidos: os ${D.cancelados} pares repetidos do patches.txt se anulam no XOR (<code>AGENTS.md</code> §2) e não contam. Um quadro tocado por várias frentes conta em cada uma; bit em mais de um lote conta no primeiro desta lista.</p>`;
+
+const estMapa = mb => mb >= 8160 ? 'chega ao fim' : (mb <= 0 ? 'sem imagem / MB 0' : 'para no meio');
+const tab = (titulo, chaves, f0, f1) => {
+  const c0 = {}, c1 = {}; Q.forEach(q => { c0[f0(q)] = (c0[f0(q)] || 0) + 1; c1[f1(q)] = (c1[f1(q)] || 0) + 1; });
+  return `<table><thead><tr><th>${titulo}</th><th class="n">sem patch</th><th class="n">hoje</th></tr></thead><tbody>` +
+    chaves.map(([k, nome]) => `<tr><td>${nome}</td><td class="n">${fmt(c0[k] || 0)}</td><td class="n"><b>${fmt(c1[k] || 0)}</b></td></tr>`).join('') + `</tbody></table>`;
+};
+document.getElementById('antesdepois').innerHTML =
+  tab('mapa', [['chega ao fim', 'chega ao fim (8.160 MBs)'], ['para no meio', 'para no meio'], ['sem imagem / MB 0', 'sem imagem ou MB 0']], q => estMapa(q.mb0), q => estMapa(q.mb)) +
+  `<div style="height:12px"></div>` +
+  tab('cabeçalho do slice', Object.entries(NOME_CAB), q => q.cab0, q => q.cab);
+
+/* ---- notas ---- */
+document.getElementById('notas').innerHTML = [
+  '<b>Bom</b> é o critério rigoroso: o <code>serie</code> com <code>TARJA=1</code> (cadeia de referência boa e zero ocultados). É o único estado que diz "não mexer".',
+  '<b>Dados completos</b> quer dizer que o <code>mapa</code> chega aos 8.160 MBs, mas o quadro não passa no serie: o defeito está na referência (o IDR ou um quadro antes dele na cadeia). Não prova que os bits do quadro estão certos (armadilhas 2 e 38).',
+  'O <b>preenchimento</b> da célula é onde o <code>mapa</code> para; onde o decodificador para não é onde o bit está (armadilha 44).',
+  '<b>Cabeçalho</b>: lido do patches.txt aplicado e comparado com o que o ctts manda (tipo, frame_num, POC) e com o padrão do filme (<code>tools/cabecalho/cabecalho_slice.py</code>). "Fora do padrão" sozinho não é erro: o QP e o deblocking variam de verdade.',
+  '<b>Sem patch</b> é o mesmo <code>mapa</code> com um patches.txt vazio: o arquivo como chegou. É a régua do que foi consertado contra o que já estava intacto.',
+  '<b>Propostas</b> são linhas de <code>data/propostas/</code> que ainda não estão no patches.txt — candidatos, não patches. A lista de cabeçalhos de 2026-09-18 fica de fora: o cabeçalho é medido hoje.',
+  'GOPs pelo IDR verdadeiro: o índice marca o 1595 como IDR e ele não é (armadilha 57). O tempo é aproximado, pela ordem de decodificação.',
+  'Gerado pelo <code>tools/medidas/painel.py</code>. Números de ' + D.data + '; refazer depois de todo lote.',
+].map(x => `<li>${x}</li>`).join('');
+</script>
+</body>
+</html>
