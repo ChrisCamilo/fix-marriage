@@ -280,6 +280,11 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | [`PLANO_ESCAPES_1773.md`](docs/PLANO_ESCAPES_1773.md) | plano 4 — o IDR 1773: escapes, a frente no MB 6.940, buscas locais |
 | [`PLANO_RECODIFICA_F11.md`](docs/PLANO_RECODIFICA_F11.md) | plano 5 — o frame 11 recodificado inteiro pela física do fade |
 
+Os procedimentos (commitar, aplicar um lote, varrer, medir, compilar,
+relatar, usar o FFmpeg, o JM e o CABAC) estão nas skills de
+`.claude/skills/fm-*`, listadas no `CLAUDE.md`; elas apontam para estes
+documentos em vez de repeti-los.
+
 **Se for medir qualquer coisa, leia o `ARMADILHAS.md` primeiro.** É o arquivo
 que mais economiza tempo: quase toda métrica óbvia deste problema já foi tentada
 e já enganou alguém.

@@ -15,3 +15,25 @@ Três coisas que não podem ser esquecidas:
    todo o resto é derivado.
 3. **Manter o `README.md` atualizado** com números medidos depois de cada
    corrida — separando o que foi consertado do que já estava intacto.
+
+Commits no formato `tipo: Descrição` (tabela de tipos no `AGENTS.md` §8).
+
+## Skills
+
+Os procedimentos moram em `.claude/skills/fm-*`. Elas apontam para o
+`AGENTS.md` e os `docs/` em vez de repeti-los — se divergirem, vale o
+documento, e a skill se corrige.
+
+| skill | quando |
+|---|---|
+| `fm-commit` | todo commit: tipos, uma ideia, conferências, nunca push |
+| `fm-relatorio` | depois de corrida ou lote: medir e atualizar README, RESULTADOS, RASTREIO |
+| `fm-lote` | bits candidatos para o `patches.txt`: rascunho, aprovação, aplicação |
+| `fm-varredura` | antes de qualquer busca de bits com o `reparador.c` |
+| `fm-medida` | antes de medir, julgar ou inventar métrica (as armadilhas) |
+| `fm-build` | mudança em `src/` ou nos `ancora*.c`: compilar e provar |
+| `fm-cabecalho` | cabeçalho de slice inválido ou incoerente |
+| `fm-reconstrucao` | vídeo assistível, quadros sintetizados, IDR em I_PCM |
+| `fm-ffmpeg` | decodificar por fora, ou mexer no log do libavcodec |
+| `fm-jm` | o decodificador de referência (perdido) e como reconstruí-lo |
+| `fm-cabac` | recodificar sintaxe conhecida e comparar com o arquivo |
