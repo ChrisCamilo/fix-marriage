@@ -54,92 +54,31 @@ em 2026-09-28, depois do frame 11), subconjunto exato dos 168 visualmente bons
 (os 167 de antes mais o 11): saem 2359, 2360 e 2361 (slice encerrado cedo).
 Antes do frame 11 eram 163 — o 11 e o 12 entraram juntos. `ACEITA_OCULTO=1` desliga a parte da ocultação.
 
-**A outra via é a do cabeçalho provado.** Patch que prova o cabeçalho não faz o
-quadro passar — o dano segue no corpo — e por isso não passa pelo critério
-acima. Entra por invariante: os determinísticos (`data/deterministicos.txt`) e,
-desde 2026-09-18, os cabeçalhos de slice consertados por coerência
-(`data/patches_cabecalho.txt`, gerados pelo `tools/cabecalho_slice.py`).
-Condição de entrada deste segundo lote, aprovada pelo usuário: solução **única**
-de 1 ou 2 bits, e as imagens dos 167 quadros bons **byte a byte iguais** com o
-lote aplicado. **E o parse de nenhum quadro pode piorar sem que a imagem de antes
-fosse borrão** — essa faltou na primeira vez e deixou passar 6 correções erradas
-(armadilha 57). Medir parse, não emissão: a emissão muda com a reordenação. O
-`verify` pula os dois arquivos.
+**A outra via é a da prova por conteúdo conhecido.** Patch que prova o
+cabeçalho, a tarja ou um escape não faz o quadro passar — o dano segue no
+corpo — e por isso não passa pelo critério acima. Entra por lote, com uma
+condição aprovada pelo usuário para cada tipo, e o `verify` pula o arquivo do
+lote. **O que cada lote é, quando entrou e o que mudou está na tabela do
+`patches.txt` no `README.md` (seção 2)** — não repetir aqui. As condições de
+entrada, que valem para o próximo lote do mesmo tipo:
 
-Desde 2026-09-24 há um terceiro lote do mesmo tipo: as **caudas de IDR**
-provadas pela tarja recodificada com CABAC (`data/patches_cauda.txt`, gerados
-pelo `tools/anchor/cauda_lote.py`, plano em `docs/PLANO_ANCORA_CAUDA.md`).
-Condição de entrada aprovada pelo usuário: distância de no máximo 3 bits,
-**todas** as hipóteses empatadas apontando os mesmos bits, a cauda corrigida
-fechando com distância 0 e sem violação de escape; o `mapa` do filme inteiro
-idêntico antes e depois. O `verify` pula este também. **Em 2026-09-25 saíram
-32 das 65 linhas** (16 IDRs cujo encaixe começava nas fileiras 66–67),
-aprovado pelo usuário: a tarja pode ter uma coluna com outro modo de predição
-(armadilha 61), e sob ela a regra propõe correção falsa em 22% (fileira 67) e
-4,7% (66) — medido em caudas sintéticas; 1% na 65 e 0% na 63. Ficam 33 linhas,
-13 IDRs, todas com encaixe desde as fileiras 63–65. **Encaixe de cauda de IDR
-só vale com 3 fileiras ou mais.**
-
-No mesmo dia entrou o quarto: as **caudas de quadros P/B** (`data/patches_cauda_pb.txt`,
-gerados pelo `tools/anchor/cauda_pb.py`), onde a tarja de baixo é só
-skip. Condição aprovada pelo usuário: distância de no máximo **2** (a cauda de
-P/B tem só ~30 bits testáveis; caudas aleatórias ficam a 4–13), as mesmas
-regras de hipóteses e de fechamento, e fora os quadros com enchimento no fim.
-O `mapa` muda só no 2189 (erro 2 MBs adiante, explicado no plano). O `verify`
-pula este também.
-
-Em 2026-09-28 entrou o quinto, de outra natureza: **o frame 11 inteiro**
-(`data/patches_f11.txt`, 873 linhas, gerado pelo `python tools/anchor/f11.py
-nal`, plano em `docs/PLANO_RECODIFICA_F11.md`). O conteúdo do quadro é todo
-conhecido (fade: tarja 16, campo 43), então a sintaxe foi reconstruída pela
-física — resíduo = alvo − predição da referência, quantizado como um encoder
-faz — e recodificada com CABAC; o que difere do arquivo é o dano. Prova
-aprovada pelo usuário: 3,87% de bits fora, uniforme e com estatística de trocas
-independentes; o NAL corrigido fecha no tamanho exato; JM e ffmpeg sem erro;
-imagem 16/43 exata; o `mapa` do filme muda só no 11. Uma a uma as linhas não
-fecham nada — só as 873 juntas —, por isso o `verify` pula este também.
-
-No mesmo dia entrou o sexto: a **tarja de cima** (`data/patches_cabeca.txt`,
-943 linhas em 232 quadros, gerado pelo `tools/anchor/cabeca.py`, censo em
-`docs/CENSO_CABECA.md`). No começo do slice o estado do CABAC é exato, e a
-sintaxe da tarja de cima foi medida (I16x16 DC nos IDRs, skip nos P/B); o que
-difere da recodificação é dano. **A comparação é no NAL, byte a byte**: a
-cabeça de P/B é quase só zeros e um terço dos bytes é escape — comparar no
-RBSP deu um falso "11" em ~310 quadros B (escape trocado desloca o RBSP).
-Condição aprovada pelo usuário: nível A (P/B com distância 1–3, 16+ bits
-iguais depois da última troca, trocas a 8+ bits uma da outra) e nível I (IDRs
-com dano uniforme, no máximo 12 diferenças por janela de 64 bits); só quadro
-que parava na tarja e que o `mapa` faz avançar. O nível B (362 quadros, folga
-curta) ficou de fora: no controle, as correções falsas eram todas assim. O
-`mapa` muda só nesses 232, todos para a frente; o `serie` fica em 165.
-
-Em 2026-09-29 entrou o sétimo: **os B 10 e 12 recodificados pelos gêmeos**
-(`data/patches_gemeos.txt`, 406 linhas, `tools/anchor/gemeos.py`). No fade do
-GOP 0 os B não-referência repetem a sintaxe do irmão: o 10 é todo pulado como
-o 6; o 12 é a sintaxe do 8 (skip na tarja, B_Direct_16x16 com DC de croma).
-Mesmo QP, mesmo modelo e mesma sintaxe dão os mesmos bits, então o que difere
-é dano; o 6 recodificado bate em 0 bits. Saíram junto as linhas 1.826
-(`147444 0`, que estava em `data/deterministicos.txt`) e 1.828 (`150538 0`):
-elas trocavam o escape `03` por `02`, e o 10 e o 12 só pareciam bons porque o
-ffmpeg cortava o NAL e os lia como todo pulados (armadilha 62). `mapa`,
-`panorama` e `serie` idênticos; o JM decodifica o GOP 0 do 0 ao 12 sem erro.
+| tipo de prova | condição de entrada | arquivo do lote |
+|---|---|---|
+| invariante de formato | o campo só tem uma codificação possível (o começo `65 88 80` do IDR, o molde do cabeçalho de IDR e de slice, o `00 00 01` dentro do NAL), conferida nos quadros que decodificam | `data/deterministicos.txt` |
+| cabeçalho de slice por coerência | solução **única** de 1 ou 2 bits; as imagens dos quadros bons **byte a byte iguais** com o lote; **o parse de nenhum quadro pode piorar** sem que a imagem de antes fosse borrão (armadilha 57 — medir parse, não emissão) | `data/patches_cabecalho.txt` |
+| invariante que liga dois campos | decide um terceiro dado (a cadência de `frame_num` dos vizinhos), nunca a ordem em que os campos são lidos (armadilha 63) | idem |
+| cauda de IDR (tarja de baixo recodificada) | distância ≤ 3; **todas** as hipóteses empatadas apontando os mesmos bits; a cauda corrigida fechando em distância 0 e sem violação de escape; `mapa` do filme idêntico; **encaixe desde a fileira 65 ou antes** (3+ fileiras: a tarja pode ter uma coluna com outro modo, armadilha 61) | `data/patches_cauda.txt` |
+| cauda de P/B (tarja de skips) | distância ≤ **2** (só ~30 bits testáveis); as mesmas regras de hipóteses e fechamento; fora os quadros com enchimento no fim | `data/patches_cauda_pb.txt` |
+| quadro inteiro recodificado (conteúdo todo conhecido) | trocas uniformes, com estatística de trocas independentes; o NAL corrigido fecha no tamanho exato; JM e ffmpeg sem erro; imagem exata; `mapa` muda só no quadro; controle: o irmão íntegro recodificado bate em 0 bits. Uma a uma as linhas não fecham nada — só juntas | `data/patches_f11.txt`, `data/patches_gemeos.txt` |
+| tarja de cima recodificada | comparação **no NAL, byte a byte** (no RBSP, escape trocado desloca tudo); nível A: P/B a distância 1–3 com 16+ bits iguais depois da última troca; nível B: folga ≥ 10 bits; nível I: IDR com dano uniforme, ≤ 12 diferenças por janela de 64 bits; só quadro que parava na tarja e que o `mapa` faz avançar | `data/patches_cabeca*.txt` |
+| irmãos de GOP | bytes gêmeos do começo do slice diferentes de **todos** os irmãos sãos do mesmo grupo (tipo, cabeçalho, QP, n0/n1); cabeçalho inválido remontado pelos campos esperados, sem empate; nenhum quadro recua no `mapa` | `data/patches_irmaos.txt` |
+| escape `00 00 02` → `03` | pela estatística dos quadros bons (705 escapes contra 2 casos da alternativa de 1 bit) e conferindo o `mapa` de cada quadro; `00 00 00` não entra (voltar custa 2 bits). **Com o NAL cortado, o `mapa` não julga escape** — o avanço era falso, e restaurar pode recuar o quadro para o dano real | `data/deterministicos.txt` |
 
 **Depois de todo lote, rodar `python tools/proibidas.py`**: nenhuma sequência
 `00 00 0x` (x < 3) pode ter sido criada por patch, e quadro "inteiro" no `mapa`
-com uma delas antes do fim dos dados é o NAL cortado, não conserto. Foi assim
-que os "3 inteiros" do lote da cabeça (263, 1638, 2459) e o `00 00 01` que ele
-criou no 2971 apareceram; os 7 escapes (com 59, 407 e 1610) entraram no mesmo
-dia, aprovados pelo usuário, também em `data/deterministicos.txt`.
-
-Ainda em 2026-09-29, aprovados pelo usuário: o **nível B da cabeça**
-(`data/patches_cabeca_b.txt`, 325 linhas em 163 quadros, folga ≥ 10 bits depois
-da última troca — calibrado nos 26 eventos reais do controle: nenhuma rajada
-passa como troca com essa folga; o espaçamento entre trocas não importa) e **51
-escapes `00 00 02` → `03`** (em `data/deterministicos.txt`; 705 escapes contra
-2 casos da alternativa nos quadros bons). Os `00 00 00` não entram: voltar a
-`03` custa 2 bits e a alternativa de 1 bit é mais provável. **Com o NAL
-cortado, o `mapa` não julga escape** — o avanço era falso, e restaurar pode
-recuar o quadro para o dano real.
+com uma delas antes do fim dos dados é o NAL cortado, não conserto (armadilha
+62). E **um B perfeito num trecho liso é suspeito**: conferir no JM que ele lê
+os próprios dados.
 
 A `docs/ARMADILHAS.md` lista **64** maneiras de medir errado que já produziram
 conclusões falsas neste projeto. As três que mais enganam:
