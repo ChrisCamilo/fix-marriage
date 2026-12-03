@@ -88,23 +88,37 @@ cego. As tabelas de CABAC dos codificadores do projeto
 aplicado (grava, por MB, tipo, modos, CBP, QP e o estado do decodificador
 aritmético e dos contextos da tarja no início do MB, sem mudar a
 decodificação), compilado com cmake + ninja e o gcc do MSYS2 em dois builds:
-`release` e um com `ENABLE_TRACING` (o `trace_dec.txt` que o
-`tools/anchor/jm_trace.py` lê). Rodava com o `cfg/decoder.cfg` do próprio JM
+`relwithdebinfo` (o `ldecod.exe` em
+`bin/ninja/gcc-mingw-16.1/x86_64/relwithdebinfo/`) e um com `ENABLE_TRACING`
+(o `trace_dec.txt` que o `tools/anchor/jm_trace.py` lê). Rodava com o `cfg/decoder.cfg` do próprio JM
 copiado para a pasta de trabalho.
 
 **Estado: perdido (conferido em 2026-12-03).** O JM morava no scratchpad da
 sessão de 2026-09-23 (`%TEMP%\claude\...\7b294410-...\scratchpad\JM`), e a
-limpeza de temporários (provavelmente a do Windows) apagou a árvore — sobraram 3 arquivos, sem
-fonte, sem `ldecod.exe` e sem `decoder.cfg`. Quem depende dele **não roda
-hoje**: `tools/anchor/sincronia_1773.py`, `sincronia_valida.py` e
-`sincronia_tarja.py` (o caminho está fixo na constante `OLD`), e qualquer traço
-novo para o `jm_trace.py` / `cabac_p.py`. Os traços já gravados no repositório
-(`data/f11/`) seguem valendo — é deles que o `f11.py` lê.
+limpeza de temporários (provavelmente a do Windows) apagou a árvore —
+sobraram 3 arquivos, sem fonte, sem `ldecod.exe` e sem `decoder.cfg`. Quem depende dele **não roda
+hoje** (conferido importando cada um em 2026-12-03):
+
+- `tools/anchor/sincronia_1773.py`, `sincronia_valida.py` e
+  `sincronia_tarja.py` — o caminho está fixo na constante `OLD`;
+- `tarja_variante.py` — importa, mas roda o JM pelo `sincronia_tarja.py`;
+- `calib_enc.py`, `cauda_lote.py`, `cauda_pb.py` e `ancora_py.py` — nem
+  importam: o `calib_enc.py` procura o `juiz_encoder.py` (perdido também) já na
+  importação e monta o caminho do JM trocando o id da sessão, e os outros três
+  o importam;
+- o modo de linha de comando do `cabac_p.py` (usa o `calib_enc.py`);
+- qualquer traço novo para o `jm_trace.py`.
+
+Rodam: `cabeca.py`, `gemeos.py`, `f11.py`, `prefixo.py`, `residuo.py`, o
+`cabac_p.py` como biblioteca e os `ancora*.c` direto. Os traços já gravados
+no repositório (`data/f11/`) seguem valendo — é deles que o `f11.py` lê.
 
 **Para reconstruir:** obter a fonte do JM 19.x do repositório oficial,
 aplicar o `tools/jm_mbinfo.patch`, compilar num lugar **durável fora do
-`%TEMP%`**, e trocar a constante `OLD` dos três `sincronia_*.py` por uma
-variável de ambiente. Baixar a fonte passa pelo usuário.
+`%TEMP%`**, e trocar a constante `OLD` dos `sincronia_*.py` e do `calib_enc.py`
+por uma variável de ambiente (no `calib_enc.py`, separar também o
+`juiz_encoder.py`, que só o plano 1 usava, para o `cauda_lote.py` e o
+`cauda_pb.py` voltarem a importar). Baixar a fonte passa pelo usuário.
 
 ## OpenMP nos `ancora*.c`
 
