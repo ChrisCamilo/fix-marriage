@@ -86,11 +86,11 @@ Reproduzir: `python tools/anchor/cabeca.py censo …`, `mapa` com os candidatos,
 Os "3 inteiros" do lote aplicado (263, 1638, 2459) eram artefato: logo depois
 da janela testada o arquivo tem `00 00 02`, proibido num NAL; o ffmpeg corta o
 NAL ali e o quadro é lido todo pulado (armadilha 62). No IDR 2971 a correção da
-linha 4.834 formou um `00 00 01` pelo mesmo motivo — o escape seguinte (`01`
+linha 4.834 (hoje 4.808) formou um `00 00 01` pelo mesmo motivo — o escape seguinte (`01`
 onde devia ser `03`) ficou 1 byte fora da janela. As correções da cabeça estão
 certas; faltava o escape.
 
-Restaurado o `03` nesses 4 e em 59, 407 e 1610 (linhas 5342–5348, aprovadas
+Restaurado o `03` nesses 4 e em 59, 407 e 1610 (linhas 5342–5348, hoje 5316–5322, aprovadas
 pelo usuário): os falsos inteiros param no dano real, o 2971 vai de 960 a 998,
 `serie` igual. O `cabeca.py` agora inclui esse byte: quando o esperado termina
 a janela em `00 00` e o arquivo tem ali `00 00 0x` (x < 3), o byte só pode ser o

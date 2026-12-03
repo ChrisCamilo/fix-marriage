@@ -478,7 +478,7 @@
 114262918 1
 # RETIRADA 2026-09-29: 147444 0   # frame 10: trocava o escape 03 legitimo do byte 13 do NAL por 02 (00 00 02 proibido, o ffmpeg corta o NAL e o B vira interpolacao) -- ver data/patches_gemeos.txt
 77496469 0
-# 2026-09-29, aprovado pelo usuario: o escape 03 restaurado onde 00 00 02/01 cortava o NAL (tools/proibidas.py; armadilha 62) -- linhas 5342-5348 do patches.txt
+# 2026-09-29, aprovado pelo usuario: o escape 03 restaurado onde 00 00 02/01 cortava o NAL (tools/proibidas.py; armadilha 62) -- linhas 5342-5348 do patches.txt (5316-5322 desde 2026-10-01)
 2951918 0  # 59 0x2 -> 0x03
 9482126 0  # 263 0x2 -> 0x03
 14648628 0  # 407 0x2 -> 0x03
@@ -486,7 +486,7 @@
 53960011 0  # 1638 0x2 -> 0x03
 81895050 0  # 2459 0x2 -> 0x03
 100380096 1  # 2971 0x1 -> 0x03
-# 2026-09-29, aprovado pelo usuario: 51 escapes 00 00 02 -> 00 00 03 (tools/proibidas.py; 705:2 nos quadros bons) -- linhas 5674-5724 do patches.txt
+# 2026-09-29, aprovado pelo usuario: 51 escapes 00 00 02 -> 00 00 03 (tools/proibidas.py; 705:2 nos quadros bons) -- linhas 5674-5724 do patches.txt (5648-5698 desde 2026-10-01)
 1723124 0  # quadro 37 byte 7 de 29444: 02 -> 03
 4127105 0  # quadro 95 byte 13521 de 13528: 02 -> 03
 8450558 0  # quadro 219 byte 5089 de 36135: 02 -> 03
