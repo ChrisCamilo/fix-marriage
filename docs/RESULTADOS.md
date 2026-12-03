@@ -191,8 +191,11 @@ armadilhas 1 e 48.
 ## Medida histórica — 2026-09-13
 
 O texto abaixo é o registro da medida anterior. O modo `report` que ele cita
-**não existe mais** no `reparador.c`; os modos de hoje são `serie`, `mapa` e
-`panorama`. Os números dele não valem como estado atual.
+ainda existe no `reparador.c`, mas com o critério de 2026-09-13 — sem a cadeia
+de referência (armadilha 56) nem a ocultação (armadilha 59). Quem mede o estado
+hoje são o `serie`, o `mapa` e o `panorama`; os números do `report` não valem
+como estado atual. (Este parágrafo dizia que o modo não existia mais — errado,
+`docs/MODOS.md`.)
 
 Medido em 2026-09-13 com `report` (ffmpeg 8.1.1). O critério agora tem **duas
 partes**, e a segunda é indispensável: além do sintático (flush, quadros ==
