@@ -7,7 +7,7 @@
 | `patches.txt` | **6.608** linhas (composição na tabela da seção 2 do `README.md`) |
 | quadros bons de verdade | **168** de 3.445 — as três ilhas 0–12, 2333–2361 e 3319–3444: **5,61 s** de 114,95 s, em 3 trechos |
 | `serie 0 3444` (`TARJA=1`) | **165** — os 168 menos 2359, 2360 e 2361 (slice encerrado cedo, a ocultação copia de vizinhos bons) |
-| IDRs que decodificam | **7** de 132 no índice (1683, 2333, 3319, 3348, 3368, 3397, 3426); o 1683 é listrado: 6 utilizáveis (medido em 2026-09-17, `IDRS.md` §8; nenhum lote depois consertou IDR) |
+| IDRs bons | **7** de 131 verdadeiros (0, 2333, 3319, 3348, 3368, 3397, 3426), todos já bons sem patch; dos 124 quebrados, 72 acabam o slice cedo sem erro de MB (armadilha 59), 48 têm erro de MB e 4 não têm imagem (medido em 2026-12-03, `IDRS.md` §8; a conta antiga de 2026-09-17, com o 1683, era anterior à armadilha 59) |
 | `verify` com `BASE_N=1338` | **0 válidos, 11 falsos** explicados (`AGENTS.md` §3), **5.259** pulados |
 | vídeo assistível (`serie` + `remontar.py`, 2026-12-03) | **168** quadros: 165 decodificados + 3 sintetizados (2359–2361, média dos vizinhos; `data/reconstrucao/remontados.txt`) |
 
