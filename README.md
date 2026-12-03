@@ -110,6 +110,9 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       ocultacao.py      quantos macroblocos o ffmpeg oculta em cada quadro
       predicao_intra.py as predições intra exatas, vetorizadas no quadro
       conferir_dump.py  diz se um despejo do modo `cresce` ainda vale
+      painel.py         painel HTML da saúde de cada GOP, IDR e quadro e do que
+                        cada lote fez (gera output/painel.html, só números;
+                        modelo em painel_modelo.html)
     buscas/             apoio às varreduras do reparador.c (fm-varredura)
       encadeia.py       busca por etapas com o modo `avanco`
       prefixo.py        quadros sintéticos para o PREFIXO= do avanco: ~5x
