@@ -47,13 +47,19 @@ fora e por quê. Sem "sim" claro, nada muda no `patches.txt`.
 export PATH=/c/msys64/ucrt64/bin:$PATH
 MP4="Caio & Lizandra - Making- Caio-Balu.mp4"; SB=<scratchpad>
 ./reparador.exe "$MP4" index.txt patches.txt mapa > $SB/mapa_antes.txt
-grep -v '^#' data/<lote>.txt >> patches.txt          # ou a remoção aprovada
+grep -v '^#' data/lotes/<lote>.txt >> patches.txt    # ou a remoção aprovada
 wc -l patches.txt
 ./reparador.exe "$MP4" index.txt patches.txt mapa > $SB/mapa_depois.txt
-TARJA=1 ./reparador.exe "$MP4" index.txt patches.txt serie 0 3444 $SB/f.yuv $SB/m.txt
+TARJA=1 ./reparador.exe "$MP4" index.txt patches.txt serie 0 3444 NUL $SB/m.txt   # o yuv teria ~10 GB
 python tools/escapes/proibidas.py
 BASE_N=1338 ./reparador.exe "$MP4" index.txt patches.txt verify | tail -3
+: > $SB/vazio.txt; ./reparador.exe "$MP4" index.txt $SB/vazio.txt mapa > $SB/mapa_orig.txt
+python tools/medidas/painel.py $SB/mapa_depois.txt $SB/m.txt $SB/mapa_orig.txt
+python tools/medidas/painel.py --confere           # tem que dar 0
 ```
+
+O painel é refeito a cada lote aplicado ou retirado (`AGENTS.md` §4): é ele
+que mostra ao usuário o que o lote mudou GOP a GOP.
 
 Lista nova em `data/` precisa entrar no vetor `listas[]` do `verify`
 (`src/reparador.c`, com o tamanho e o laço; teto de 16.384 pulados) — senão os
@@ -65,7 +71,7 @@ O `serie` não pode cair; um quadro que recua no `mapa` precisa de explicação
 
 ## 5. Registrar
 
-1. `patch:` com o `patches.txt` e a lista de `data/`, aprovação no corpo
-   (`fm-commit`).
+1. `patch:` com o `patches.txt` e a lista de `data/lotes/`, aprovação no
+   corpo, e o painel em dia (`--confere` dando 0; `fm-commit`).
 2. `docs:` com os números (`fm-relatorio`): a linha do lote no `README.md` §2,
    o `RESULTADOS.md`, os totais do `verify` no `AGENTS.md` §3.
