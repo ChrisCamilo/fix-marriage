@@ -103,6 +103,9 @@ raiz/                   o que todo comando cita, e o que nunca se move
                         (referência em data/regression/)
     confere_doc.py      confere o padrão de documentação das funções
                         (docs/REFATORACAO.md, seção 4c)
+    monta_jm.sh         remonta o JM (fonte oficial no commit fixo, com o
+                        jm_mbinfo.patch) em ~/tools/jm; anchor/jm.py diz onde
+                        ele mora e anchor/confere_jm.py prova que é o mesmo
     anchor/             recodificação CABAC (planos 2 e 5): ancora*.c,
                         cabac_enc*.py, cauda_lote.py, cauda_pb.py (a tarja);
                         cabac_p.py (CABAC de slice P nos dois sentidos, com
