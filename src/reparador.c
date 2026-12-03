@@ -1380,7 +1380,7 @@ static void *worker_varrek(void *p) {
  * Nao devolve valor; aloca `combos_k` e preenche `n_combos`. A tabela e
  * materializada inteira -- com profundidade 4 numa janela larga isso passa de
  * um gigabyte, e a decisao de nao trocar por aritmetica combinatoria esta no
- * docs/REFATORACAO.md, secao 4.
+ * docs/planos/REFATORACAO.md, secao 4.
  */
 static void gera_combos(void) {
     long total = 1;
@@ -2064,7 +2064,7 @@ static int repinta_tarja(int t) {
  * vinte e cinco, e citava um `report` que nao existia como entrada propria.
  *
  * Os corpos vieram da cadeia de else-if do main sem uma linha alterada. Ver
- * docs/REFATORACAO.md, secao 3, e a prova de 27 modos identicos no arnes.
+ * docs/planos/REFATORACAO.md, secao 3, e a prova de 27 modos identicos no arnes.
  * ==================================================================== */
 
 static int modo_repair(int argc, char **argv) {
@@ -2114,7 +2114,7 @@ static int modo_verify(int argc, char **argv) {
          * comentarios e texto depois do bit, entao a leitura e por linha.
          *
          * As correcoes de cauda de IDR (patches_cauda, tools/anchor/,
-         * docs/PLANO_ANCORA_CAUDA.md) tambem: a tarja recodificada com CABAC
+         * docs/planos/PLANO_ANCORA_CAUDA.md) tambem: a tarja recodificada com CABAC
          * prova os bits do fim do NAL, mas o dano do meio continua e o quadro
          * nao fecha. Mesmo tratamento, mesmo motivo.
          *
@@ -3623,7 +3623,7 @@ int main(int argc, char **argv) {
  * A cadeia antiga terminava num else SEM comparacao, que era o modo
  * `report`. Erro de digitacao no nome rodava um relatorio do filme inteiro
  * em silencio -- 3.445 decodificacoes -- em vez de dizer "modo
- * desconhecido". Ver docs/REFATORACAO.md, secao 3. */
+ * desconhecido". Ver docs/planos/REFATORACAO.md, secao 3. */
 typedef struct { const char *nome; int min_args; const char *uso;
                  int (*executa)(int, char **); } Modo;
 static const Modo MODOS[] = {

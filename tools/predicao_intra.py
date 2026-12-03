@@ -7,7 +7,7 @@
 # que precise da predicao intra (plano 2, reconstrucao, conferencias).
 #
 # Como JUIZ de lixo ("o modo escolhido e o otimo?") foi REFUTADO em
-# 2026-09-24 -- ver docs/PLANO_JUIZ_ENCODER.md. O motivo e estrutural: a
+# 2026-09-24 -- ver docs/planos/PLANO_JUIZ_ENCODER.md. O motivo e estrutural: a
 # imagem decodificada e, por construcao, predicao do modo escolhido mais o
 # residuo; no lixo o residuo tende a ser pequeno (o modelo de contextos prefere
 # zeros), entao o modo escolhido sai "o melhor" tanto no lixo quanto no bom.

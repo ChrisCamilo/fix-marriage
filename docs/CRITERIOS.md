@@ -418,7 +418,7 @@ achar o conserto.
 
 ## Os nomes das funções mudaram — mapa para os documentos antigos
 
-Item 3 do `docs/REFATORACAO.md`. Os documentos deste projeto citam os nomes
+Item 3 do `docs/planos/REFATORACAO.md`. Os documentos deste projeto citam os nomes
 antigos e **não foram reescritos**: eles registram o que a função se chamava
 quando aquela medida foi feita, e falsificar isso custaria mais do que ganharia.
 
