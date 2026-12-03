@@ -1,6 +1,6 @@
 ---
 name: fm-jm
-description: Usar ou reconstruir o JM 19.1 (ldecod, o decodificador de referência do H.264) no fix-marriage — o patch JM_MBINFO, o build com ENABLE_TRACING, o jm_trace.py, a posição no RBSP adiantada e o que o JM aceita que o FFmpeg não aceita. Use quando precisar do juiz da norma, da sintaxe de cada MB ou do estado do CABAC por MB, ou quando um script do tools/anchor falhar procurando o JM.
+description: Usar, conferir ou remontar o JM 19.1 (ldecod, o decodificador de referência do H.264) no fix-marriage — onde mora (jm.py, JM_DIR), o monta_jm.sh, o confere_jm.py, o JM_MBINFO, o traço do jm_trace.py, a posição no RBSP adiantada e o que o JM aceita que o FFmpeg não aceita. Use quando precisar do juiz da norma, da sintaxe de cada MB ou do estado do CABAC por MB, ou quando um script do tools/anchor disser que não acha o JM.
 ---
 
 # O JM no fix-marriage
@@ -8,42 +8,42 @@ description: Usar ou reconstruir o JM 19.1 (ldecod, o decodificador de referênc
 `docs/BIBLIOTECAS.md` (seção do JM) é a fonte da verdade. Leia antes; esta
 skill é o procedimento.
 
-## 1. Estado: perdido
+## 1. Onde mora
 
-O JM morava num scratchpad apagado (conferido em 2026-12-03). Não rodam hoje
-(lista conferida no `docs/BIBLIOTECAS.md`): os três `sincronia_*.py` (constante
-`OLD`), o `tarja_variante.py` (roda o JM pelo `sincronia_tarja.py`), e o
-`calib_enc.py`, o `cauda_lote.py`, o `cauda_pb.py` e o `ancora_py.py`, que nem
-importam — o `calib_enc.py` quer o `juiz_encoder.py` (perdido, plano 1
-refutado) já na importação. Os traços em `data/f11/` seguem valendo
-(`f11.py`, `gemeos.py`, `cabeca.py`).
+Fora do repositório e do `%TEMP%`: na pasta de `JM_DIR`, ou em `~\tools\jm`.
+O caminho mora só no `tools/anchor/jm.py` (`LDEC`, `LDEC_TRACO`, `CFG`); script
+novo importa dele e nunca fixa caminho. Na pasta, só `ldecod.exe` (o
+`JM_MBINFO`), `ldecod_traco.exe` (o `trace_dec.txt`), `decoder.cfg` e
+`PROCEDENCIA.txt`.
 
-Antes de usar: procurar se já foi reconstruído (`docs/BIBLIOTECAS.md`, a
-variável de ambiente registrada lá).
+Antes de confiar num resultado do JM numa máquina ou sessão nova:
 
-## 2. Reconstruir (com o usuário)
+```bash
+export PATH=/c/msys64/ucrt64/bin:$PATH
+python tools/anchor/confere_jm.py $SB/ctl_jm [$SB/anc]   # $SB/anc com o ancora2.exe
+```
 
-**Baixar a fonte passa pelo usuário** — pedir antes, dizendo de onde
-(repositório oficial do JM, 19.x) e para onde.
+Tudo `ok` (o GOP 0 sem erro, o traço de `data/f11` idêntico, o `JM_MBINFO`
+completo, a tarja pura do 3426 e do 3348); código 1 se algo falhar.
 
-1. Pasta durável **fora do `%TEMP%`** (ex.: `C:\Users\<user>\tools\JM`) —
-   nunca o scratchpad (`AGENTS.md` §9).
-2. `git apply tools/jm_mbinfo.patch` (grava por MB: tipo, modos, CBP, QP, e o
-   estado do aritmético e dos contextos da tarja no início do MB, sem mudar a
-   decodificação).
-3. Dois builds com cmake + ninja e o gcc do MSYS2: `relwithdebinfo` (o
-   `ldecod.exe` em `bin/ninja/gcc-mingw-16.1/x86_64/relwithdebinfo/`), e um
-   com `ENABLE_TRACING` (o `trace_dec.txt`).
-4. Copiar o `cfg/decoder.cfg` do JM para a pasta de trabalho.
-5. Trocar a constante `OLD` dos `sincronia_*.py` e do `calib_enc.py` por uma
-   variável de ambiente, e tirar do `calib_enc.py` a importação do
-   `juiz_encoder.py` (só o plano 1 a usava) para o `cauda_lote.py` e o
-   `cauda_pb.py` voltarem a importar; registrar a pasta e a variável no
-   `docs/BIBLIOTECAS.md`.
-6. Controle: o GOP 0 (0–12) decodifica sem erro nem aviso; o traço do 4, 6 e
-   8 bate com o `cabac_p.py` (como em 2026-09-29).
+## 2. Remontar (com o usuário)
 
-Commits: `dev:`/`fix:` para os caminhos, `docs:` para o `BIBLIOTECAS.md`.
+Quando a pasta sumiu ou o `jm.py` diz que não acha o JM. **Baixar a fonte passa
+pelo usuário** — pedir antes, dizendo de onde (o repositório oficial,
+`vcgit.hhi.fraunhofer.de/jvet/JM`) e para onde.
+
+```bash
+bash tools/monta_jm.sh [destino]       # ~30 s; a pasta de trabalho some no fim
+python tools/anchor/confere_jm.py $SB/ctl_jm $SB/anc
+```
+
+O script fixa o commit `8b34eee` (o mais novo, e o que gravou os traços),
+confere o hash do `image.c`, aplica o `tools/jm_mbinfo.patch` e os três ajustes
+só de compilação, e guarda só os quatro arquivos. **Não trocar o commit** sem
+rodar o `confere_jm.py` e registrar no `docs/BIBLIOTECAS.md`: os traços de
+`data/f11` são a referência. Mudança no patch também vai junto com o controle.
+
+Commits: `fix:`/`feat:` para script, `docs:` para o `BIBLIOTECAS.md`.
 
 ## 3. Usar
 
