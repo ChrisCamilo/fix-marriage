@@ -1,8 +1,11 @@
-# (nota de 2026-12-03) registro da remontagem de 2026-09-15. Desde 2026-09-28/29 o 11
-# (recodificado inteiro, patches_f11.txt) e o 10 (pelo gemeo 6, patches_gemeos.txt) decodificam
-# dos proprios dados; uma remontagem nova nao os sintetiza mais.
+# Gerado em 2026-12-03 com o patches.txt de 6.608 linhas: `TARJA=1 reparador serie` nos trechos do
+# video assistivel (0-12, 2333-2361, 3319-3444) e `tools/remontar.py` em cada um. O remontar ANEXA:
+# para regerar, apagar este arquivo antes. O registro anterior (2026-09-15) sintetizava o 10 e o 11,
+# que hoje decodificam dos proprios dados (patches_gemeos.txt, patches_f11.txt).
+# 2359-2361: o criterio de ocultacao os recusa (slice encerrado cedo, armadilha 59). A media dos
+# vizinhos difere da imagem do decodificador (dado ate a quebra + ocultacao) em 0,4 / 0,7 / 1,1
+# nivel de luma em media (p99 5 / 10 / 14): cena quase parada.
 # frame sintetizado <- media ponderada dos vizinhos de exibicao
-11 <- 12 escurecido em -6.8 (extrapolacao do fade; sem vizinho depois)
-10 <- 12 escurecido em -13.7 (extrapolacao do fade; sem vizinho depois)
-# tarja repintada <- imagem propria, so a tarja veio errada (ocultacao parcial)
-11 tarja 15 -> 16 (imagem 43,00 = a rampa do fade previa 43,00; ver REPINTA no reparador.c)
+2359 <- 0.75*2354 + 0.25*2358
+2360 <- 0.50*2354 + 0.50*2358
+2361 <- 0.25*2354 + 0.75*2358
