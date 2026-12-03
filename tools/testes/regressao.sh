@@ -61,7 +61,10 @@ casos=(
   "vizinho|vizinho 3320 3319 64 1|"
   "recupera|recupera 2361 2361|"
   "ranking|ranking|"
-  "varre1|varre1 11 0 5 30|"
+  # O uso e `<alvo> [saida] [jini] [jfim]`: ate 2026-12-03 o caso passava `0`
+  # como saida, e cada corrida deixava um arquivo `0` vazio na raiz (um chegou a
+  # ser commitado em 2026-09-17). Mesmo defeito do varre2 abaixo.
+  "varre1|varre1 11 SAIDA.txt 5 30|"
   # SEM varre2: ele varre TODOS os pares de bits do quadro inteiro (o menor quadro
   # do filme da 2 milhoes) e o uso e `<alvo> [saida]` -- o "5" deste caso virava
   # arquivo de saida, e um `5` vazio chegou a ser commitado. Nunca coube nos 300 s:
