@@ -210,8 +210,9 @@ libavcodec 62**. Se precisar reinstalar, no shell UCRT64:
 pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-pkgconf
 ```
 
-O Python é o do Windows (3.14, em `C:\Python314`), invocado como `python` — não
-existe `python3` no UCRT64 a menos que instalado à parte.
+O Python que roda as ferramentas é o do MSYS2 (3.14.5, com numpy): com o PATH
+acima exportado, `python` acha ele antes do `C:\Python314` do Windows (3.14.7),
+que só vale sem o export. Detalhes em `docs/BIBLIOTECAS.md`.
 
 ```bash
 gcc -O2 -o reparador.exe src/reparador.c src/juizes.c $(pkg-config --cflags --libs libavcodec libavutil)

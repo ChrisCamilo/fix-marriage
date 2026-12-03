@@ -14,8 +14,8 @@ faz de inesperado** — quase tudo aqui já virou armadilha. Medido em
 | pkg-config | — | flags do libavcodec na compilação | MSYS2 |
 | cmake / ninja | 4.3.3 / 1.13.2 | compilar o JM | MSYS2 |
 | JM (`ldecod`) | 19.1 (commit `8b34eee`), com patch | decodificador de referência da norma: juiz e traço por MB | `~\tools\jm` (ou `JM_DIR`), montado pelo `tools/monta_jm.sh` |
-| Python | 3.14.5 | as ferramentas de `tools/` | `C:\Python314`, chamado `python` |
-| numpy | 2.4.6 | imagens e estatística nas ferramentas | pip do Python acima |
+| Python | 3.14.5 | as ferramentas de `tools/` | o do MSYS2 (`C:\msys64\ucrt64\bin\python.exe`): com o PATH exportado, é ele que o `python` acha |
+| numpy | 2.4.6 | imagens e estatística nas ferramentas | pacote do MSYS2, do Python acima |
 
 Não há PIL nem matplotlib: imagem para olhar sai como PGM (modo `dump`) ou
 PNG pelo `ffmpeg`.
@@ -154,9 +154,14 @@ quando trocar de `ancora`.
 
 ## Python
 
-- **Sem `python3`** no UCRT64: é o Python do Windows, `python`. Caminho dentro
-  de string de `python -c` vai como `C:/...`; o Git Bash só converte `/c/...`
-  quando é argumento.
+- **Há dois Pythons, e o PATH decide** (conferido em 2026-12-03). Com o
+  `export PATH=/c/msys64/ucrt64/bin:$PATH` de toda sessão, `python` (e
+  `python3`) é o do MSYS2: 3.14.5, numpy 2.4.6 — o que roda as ferramentas e
+  o `regressao.sh`. Sem o export, é o `C:\Python314`: 3.14.7, numpy 2.5.3.
+  Até 2026-12-03 os documentos davam o do Windows com as versões do MSYS2.
+  Comparar resultado só entre corridas no mesmo Python.
+- Caminho dentro de string de `python -c` vai como `C:/...`; o Git Bash só
+  converte `/c/...` quando é argumento.
 - **Script com `\n` ou aspas não vai em heredoc do bash**: o `\n` vira quebra
   de linha de verdade e o arquivo sai quebrado sem aviso. Escrever o script num
   arquivo (no scratchpad) e rodar (`AGENTS.md` §9).

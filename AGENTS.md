@@ -186,7 +186,8 @@ UCRT64 e não MINGW64: o reparador lê `%td` das mensagens do decoder, que a
 msvcrt antiga não interpreta — a heurística falharia em silêncio. Detalhes na
 seção 3 do `README.md`.
 
-Python é o do Windows (`C:\Python314`), chamado como `python`. Dentro de string
+Com o PATH acima, `python` é o do MSYS2 (3.14.5), não o `C:\Python314` do
+Windows — comparar resultados só no mesmo Python. Dentro de string
 passada com `python -c`, usar caminho `C:/...`; o Git Bash só converte `/c/...`
 quando é argumento.
 
