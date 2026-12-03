@@ -31,8 +31,8 @@ Sem esses dois limites a minimizacao de Hamming acha minimo degenerado: o IDR
 QP 48 onde os integros ficam entre 9 e 24. Nove dos 25 primeiros consertos
 sairam assim.
 
-O patches.txt e append-only, mas isso nao impede corrigir: anexar o mesmo bit
-de novo o inverte de volta. O alvo e o estado FINAL do arquivo, e o que se
+Corrigir um bit ja anexado: anexar o mesmo bit de novo o inverte de volta (ou
+remover a linha, com o usuario aprovando -- o patches.txt nao e append-only). O alvo e o estado FINAL do arquivo, e o que se
 anexa e a diferenca entre ele e o estado atual.
 
   python molde_idr.py <orig.mp4> <index.txt> <patches.txt>

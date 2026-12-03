@@ -59,7 +59,7 @@ def main():
         if os.path.exists(sys.argv[3]):
             raise SystemExit(
                 f"[!] {sys.argv[3]} ja existe e seria SOBRESCRITO.\n"
-                f"    Esse arquivo e append-only e guarda os reparos reais.\n"
+                f"    Ele e fonte de verdade e guarda os reparos reais.\n"
                 f"    Para regerar do zero, mova o atual para outro nome antes.")
         linhas=[]
         for i in range(V_N):
