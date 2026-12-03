@@ -476,7 +476,7 @@ Cada uma delas me custou horas e produziu uma conclusão errada:
     | `00 00 02` no payload | 82 em 80 frames | **acusa o frame 2360** |
     | `00 00 00` no payload | 11 em 11 frames | **acusa o frame 3444** |
 
-    As três seriam 528 bits num arquivo append-only, e as três estão erradas.
+    As três seriam 528 bits na fonte de verdade, e as três estão erradas.
 
     **O motivo:** o `cabac_zero_word`. Para CABAC o codificador pode anexar
     palavras `0x0000` depois do RBSP, e escapadas elas produzem exatamente esses
@@ -894,7 +894,8 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     mesmo escrevo isso na armadilha 1.** Medindo a remontagem com e sem os 702
     prefixos corrigidos, li "3.107 contra 2.308 quadros" como piora de 799
     quadros. Mas o critério rigoroso diz que o estado atual tem **209 quadros
-    bons de 3.445**: os outros 3.236 que o ffmpeg emite são ocultação. Uma
+    bons de 3.445**: os outros ~2.900 que o ffmpeg emite (3.107 − 209) são ocultação
+    ou borrão. *(Hoje o `serie` dá 165, subconjunto dos 168 bons — armadilhas 56 e 59.)* Uma
     diferença de 800 quadros emitidos pode ser inteiramente diferença de quanta
     ocultação o decodificador resolveu fabricar, e não diz nada sobre imagem
     recuperada. A pergunta certa é sempre "quantos passam no critério", nunca

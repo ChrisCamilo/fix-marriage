@@ -3,7 +3,7 @@
 Recuperação de um vídeo de casamento de 2017 danificado por bit-rot. Leia o
 `README.md` antes de qualquer coisa: ele tem os parâmetros já resolvidos, os
 comandos e o mapa dos outros documentos. E leia o `docs/ARMADILHAS.md` antes de medir
-qualquer coisa — são **61** maneiras de medir errado que já custaram horas aqui.
+qualquer coisa — são **64** maneiras de medir errado que já custaram horas aqui.
 
 ## 1. Privacidade — inegociável
 
@@ -141,14 +141,16 @@ escapes `00 00 02` → `03`** (em `data/deterministicos.txt`; 705 escapes contra
 cortado, o `mapa` não julga escape** — o avanço era falso, e restaurar pode
 recuar o quadro para o dano real.
 
-A `docs/ARMADILHAS.md` lista **62** maneiras de medir errado que já produziram
+A `docs/ARMADILHAS.md` lista **64** maneiras de medir errado que já produziram
 conclusões falsas neste projeto. As três que mais enganam:
 
 - **Contagem de frames do ffmpeg não mede nada** — ele emite quadros de
   ocultação cinza e infla o número. Foi assim que "2808 de 3445" virou verdade
-  por um tempo. Hoje o filme emite ~3.100 quadros; o critério rigoroso aprova
-  209, mas **só 167 são imagem boa** — os outros 42 decodificam sem erro sobre
-  referência borrada e herdam as listras. Armadilhas 1, 48 e 56.
+  por um tempo. Em 2026-09-18 o filme emitia ~3.100 quadros e o critério
+  rigoroso de então aprovava 209, mas **só 167 eram imagem boa** — 42
+  decodificavam sem erro sobre referência borrada e herdavam as listras. Com a
+  cadeia de referência e a ocultação no critério, o `serie` dá hoje **165**,
+  subconjunto dos 168 bons. Armadilhas 1, 48 e 56.
 - **Toda medida sobre bytes sai do buffer remendado, nunca do MP4 cru.** Script
   em Python que abre o arquivo direto enxerga dano que já foi consertado há
   centenas de commits. Armadilha 49.

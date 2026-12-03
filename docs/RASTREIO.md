@@ -1476,10 +1476,11 @@ qualquer conteúdo, o que tem cara de dano de cabeçalho e não de dessincroniza
 tardia. Sonda de 1 bit em `[5,300)` com piso do topo: frames 19 e 21 têm 2
 candidatos que avançam, 20 e 22 nenhum.
 
-### Frame 17: `slice_type = 3` é ilegal no perfil High — e o ffmpeg não liga
+### Frame 17: `slice_type = 3` é ilegal no perfil Main — e o ffmpeg não liga
 
 O frame 17 lê `slice_type = 3`, que é **SP**. Pelo Anexo A da norma, SI e SP só
-existem no perfil **Extended**; este arquivo é **High (100)**, medido no SPS.
+existem no perfil **Extended**; este arquivo é **Main (77)**, medido no SPS
+(dizia "High (100)" aqui; o `profile_idc` é 77).
 Então o valor é erro provado, não suspeita.
 
 Só que **não dá para arbitrar qual é o certo, nem verificar o conserto**:

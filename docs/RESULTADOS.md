@@ -77,8 +77,9 @@ macroblocos. Visualmente seguem bons, porque a ocultação copia de vizinhos bon
 "zero ocultados", e têm as referências intactas.
 
 Com o critério de ocultação implementado no `reparador.c`, o `serie 0 3444`
-(`TARJA=1`) dá **162**: os 163 menos o 1683, IDR listrado que só passava porque o
-slice acabava cedo sem erro. É o primeiro número automático do projeto que é
+(`TARJA=1`) dá **162**: os 166 das ilhas menos 2359, 2360, 2361 e 3442 (slice
+encerrado cedo), e sem o 1683, IDR listrado que só passava porque o slice
+acabava cedo sem erro. Com o 3442 consertado no mesmo dia, **163**. É o primeiro número automático do projeto que é
 subconjunto exato dos visualmente bons.
 
 O critério rigoroso dava 209, e **42 deles são imagem listrada** (armadilha 56).
@@ -156,12 +157,14 @@ ffmpeg rejeita o cabeçalho do slice, ele não imprime erro de macrobloco, e o
 | **inteiros de verdade** | **2.006** |
 
 Os 1.439 restantes estão classificados em
-[`data/alvos.txt`](../dados/alvos.txt): 435 com cabeçalho do slice inválido,
+[`data/alvos.txt`](../data/alvos.txt): 435 com cabeçalho do slice inválido,
 407 que param antes de 512 bytes, 57 entre 512 B e 2 KB, 517 depois de 2 KB e
 23 sem imagem sem causa visível.
 
-**Cuidado com "quadros emitidos".** O ffmpeg emite ~3.100 quadros deste filme;
-3.236 deles são ocultação. A diferença entre duas remontagens pode ser
+**Cuidado com "quadros emitidos".** O ffmpeg emite ~3.100 quadros deste filme,
+e só 209 passavam no critério rigoroso de então: o resto é ocultação ou borrão
+(os 3.236 que eu citava aqui são 3.445 − 209, os quadros não bons — não os
+emitidos). A diferença entre duas remontagens pode ser
 inteiramente diferença de quanta ocultação o decodificador fabricou. Ver
 armadilhas 1 e 48.
 

@@ -10,6 +10,12 @@ IDR quebrado está bloqueado por dependência, não por dano próprio.
 **O filme tem 131 ou 132 IDRs, não os 128 que o `stss` marca.** As duas
 contagens divergem em um único quadro, o 1595, explicado na seção 3.
 
+**Qual número os documentos usam:** 132 é o que o `index.txt` marca, com o
+1595, que não é IDR (armadilha 57); 131 são os verdadeiros. Os "121 IDRs
+quebrados" de 2026-09-14 vêm do índice antigo, o de 128 do `stss`, menos os 7
+que decodificam; com o índice de hoje são 125 (132 − 7). As medidas antigas
+ficam com o número da época.
+
 Descoberto varrendo os 3445 frames contra o molde do cabeçalho (seção 4). O
 teste separa sem ambiguidade:
 
@@ -182,12 +188,12 @@ slice. Coerente com o dano deste arquivo ser em rajada e não espalhado
 (armadilha 20): onde a rajada pega, pega o NAL inteiro.
 
 O ganho dos cabeçalhos é outro, e vale por si: **cabeçalho provado é verdade
-append-only que nunca precisa ser refeita**, ao contrário de reconstrução de
+que nunca precisa ser refeita**, ao contrário de reconstrução de
 pixels, que se descarta a cada mudança a montante. Toda varredura futura nesses
 quadros parte de cabeçalho correto em vez de procurar bit num NAL que já tem
 bits sabidamente errados.
 
-## 8. Números de hoje — 2026-09-17
+## 8. Números de hoje — IDRs medidos em 2026-09-17; patches em 2026-10-01
 
 | | |
 |---|---|
@@ -198,7 +204,7 @@ bits sabidamente errados.
 | cabeçalhos fechados | **130 de 131** |
 | `patches.txt` | **6.608** linhas (1.830 + 781 de cabeçalho de slice, 2026-09-18, + 33 de cauda de IDR e 475 de cauda de P/B, 2026-09-24/25, + 873 do frame 11 e 943 da tarja de cima, 2026-09-28, + 406 dos B 10 e 12, 2026-09-29, que tiraram 2 linhas, + 7 escapes, + 325 do nível B da cabeça e 51 escapes, + 6 de cabeçalho do 14 e do 15, + 48 da tarja do 15, + 129 do QP e da tarja do 17 e do 19, + 22 do GOP 29, + 27 do GOP 58 e −1, a determinística do 63, + 675 dos irmãos de GOP e −25 determinísticas da armadilha 63, + 2 da tarja do 137, + 1 do fim do 1773) |
 | `deterministicos.txt` | **512** (a `147444 0` saiu e entraram 7 + 51 escapes em 2026-09-29, armadilha 62; a `2993169 2` saiu em 2026-09-30, o 63; mais 25 do mesmo erro em 2026-10-01; e entrou o `59364903 5`, o fim do 1773) |
-| `verify` com `BASE_N=1338` | **0 válidos, 11 falsos, 5.259 pulados** (512 linhas lidas de determinísticos + 812 de cabeçalho + 33 de cauda de IDR + 475 de cauda de P/B + 873 do frame 11 + 943 da tarja de cima + 406 dos gêmeos + 325 do nível B da cabeça + 48 da tarja do 15 + 127 da tarja do 17 e do 19 + 13 da tarja do GOP 29 + 15 da do GOP 58 + 677 dos irmãos de GOP) — ver o `AGENTS.md` — os 10 estão explicados no `AGENTS.md` |
+| `verify` com `BASE_N=1338` | **0 válidos, 11 falsos, 5.259 pulados** (512 linhas lidas de determinísticos + 812 de cabeçalho + 33 de cauda de IDR + 475 de cauda de P/B + 873 do frame 11 + 943 da tarja de cima + 406 dos gêmeos + 325 do nível B da cabeça + 48 da tarja do 15 + 127 da tarja do 17 e do 19 + 13 da tarja do GOP 29 + 15 da do GOP 58 + 677 dos irmãos de GOP) — os 11 falsos estão explicados no `AGENTS.md` |
 
 **"Analisa 100%" não é "tem imagem".** Dos 132 IDRs, 59 percorrem os 8.160
 macroblocos sem erro, mas só 7 produzem quadro que passa no critério rigoroso.
