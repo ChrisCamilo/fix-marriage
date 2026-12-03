@@ -2,7 +2,7 @@ As convenções deste repositório estão em [AGENTS.md](AGENTS.md) — leia ant
 começar. O contexto técnico e o estado atual do reparo estão em
 [README.md](README.md).
 
-Três coisas que não podem ser esquecidas:
+Quatro coisas que não podem ser esquecidas:
 
 1. **Repositório privado.** Material pessoal de família. Existe **um** remoto,
    privado, criado pelo usuário em 2026-09-18:
@@ -15,6 +15,12 @@ Três coisas que não podem ser esquecidas:
    todo o resto é derivado.
 3. **Manter o `README.md` atualizado** com números medidos depois de cada
    corrida — separando o que foi consertado do que já estava intacto.
+4. **Refazer o painel a cada correção.** Toda mudança no `patches.txt` (ou nas
+   listas de `data/lotes/` e `data/propostas/`) refaz o `output/painel.html`
+   com as medidas do dia, e commit `patch:` só entra com
+   `python tools/medidas/painel.py --confere` dando 0 (`AGENTS.md` §4; comandos
+   na skill `fm-relatorio`). O painel nunca é publicado: só números, mas fica
+   na máquina.
 
 Commits no formato `tipo: Descrição` (tabela de tipos no `AGENTS.md` §8).
 
@@ -27,7 +33,7 @@ documento, e a skill se corrige.
 | skill | quando |
 |---|---|
 | `fm-commit` | todo commit: tipos, uma ideia, conferências, nunca push |
-| `fm-relatorio` | depois de corrida ou lote: medir e atualizar README, RESULTADOS, RASTREIO |
+| `fm-relatorio` | depois de corrida ou lote: medir e atualizar README, RESULTADOS, RASTREIO e o painel |
 | `fm-lote` | bits candidatos para o `patches.txt`: rascunho, aprovação, aplicação |
 | `fm-varredura` | antes de qualquer busca de bits com o `reparador.c` |
 | `fm-medida` | antes de medir, julgar ou inventar métrica (as armadilhas) |
