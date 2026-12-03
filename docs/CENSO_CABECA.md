@@ -2,9 +2,9 @@
 
 **Estado: aplicado em 2026-09-28, níveis A e I, aprovados pelo usuário** — 943
 linhas em 232 quadros; o nível B ficou de fora. Ferramenta:
-`tools/anchor/cabeca.py`. Dados: `data/censo_cabeca.txt` (medida) e
-`data/patches_cabeca_proposta.txt` (proposta com os três níveis); o que entrou
-está em `data/patches_cabeca.txt`.
+`tools/anchor/cabeca.py`. Dados: `data/censos/censo_cabeca.txt` (medida) e
+`data/propostas/patches_cabeca_proposta.txt` (proposta com os três níveis); o que entrou
+está em `data/lotes/patches_cabeca.txt`.
 
 ## Por quê
 
@@ -71,7 +71,7 @@ do meio continua).
 ## Aplicado (2026-09-28)
 
 Níveis **A e I**, aprovados pelo usuário: 943 linhas (3.995–4.937 do
-`patches.txt`; 3.993–4.935 desde 2026-09-29), registradas em `data/patches_cabeca.txt`, que o `verify` pula.
+`patches.txt`; 3.993–4.935 desde 2026-09-29), registradas em `data/lotes/patches_cabeca.txt`, que o `verify` pula.
 Medido depois: o `mapa` muda só nos 232 quadros do lote, todos para a frente
 (184 passam da tarja, 45 avançam, e 3 que pareciam inteiros; parados na tarja de
 cima 789 → 602; +207.583 MBs); `serie` 165, os mesmos; `verify` 0 / 12 / 3.587. O nível B
@@ -95,7 +95,7 @@ pelo usuário): os falsos inteiros param no dano real, o 2971 vai de 960 a 998,
 `serie` igual. O `cabeca.py` agora inclui esse byte: quando o esperado termina
 a janela em `00 00` e o arquivo tem ali `00 00 0x` (x < 3), o byte só pode ser o
 escape `03`. Testado nos 7: acha os 7 e nada mais. Guarda para todo lote novo:
-`python tools/proibidas.py` — nenhuma sequência criada por patch.
+`python tools/escapes/proibidas.py` — nenhuma sequência criada por patch.
 
 ## Nível B aplicado (2026-09-29)
 
@@ -110,7 +110,7 @@ Com ~1% de quadros com evento, nem a folga 6 daria 0,02 falso esperado; fica
 Censo refeito no buffer do dia (com a guarda do escape): 365 candidatos P/B
 parados na tarja; com folga ≥ 10, **163 quadros, 325 bits**, todos andam no
 `mapa` (121 passam da tarja), nenhum piora; `serie` igual. Aplicado com
-aprovação do usuário: `data/patches_cabeca_b.txt`. Os 198 com folga < 10 são o
+aprovação do usuário: `data/lotes/patches_cabeca_b.txt`. Os 198 com folga < 10 são o
 nível C, fora. O `cabeca.py niveis` agora separa A, B e C.
 
 ## MB 0 pela física no censo (2026-09-29)
@@ -142,5 +142,5 @@ busca de 1–2 bits no cabeçalho julgada pela física da tarja achou:
 
 A segunda melhor hipótese fica em 17–18% nos dois. Com o QP e as trocas da
 cabeça, o `mapa` leva o 17 do MB 9 ao 1.151 e o 19 do MB 1 ao 1.080. Aplicado
-em 2026-09-29 com aprovação do usuário (`data/patches_cabeca_fis.txt`), sem o
+em 2026-09-29 com aprovação do usuário (`data/lotes/patches_cabeca_fis.txt`), sem o
 bit ambíguo do peso do 19.

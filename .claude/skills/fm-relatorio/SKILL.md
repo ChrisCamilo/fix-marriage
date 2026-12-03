@@ -19,7 +19,7 @@ BASE_N=1338 ./reparador.exe "$MP4" index.txt patches.txt verify | tail -3
 TARJA=1 ./reparador.exe "$MP4" index.txt patches.txt serie 0 3444 $SB/f.yuv $SB/m.txt
 grep -c ' ok$' $SB/m.txt                     # m.txt: '<quadro> ok|quebrado'
 ./reparador.exe "$MP4" index.txt patches.txt mapa > $SB/mapa_depois.txt
-python tools/proibidas.py
+python tools/escapes/proibidas.py
 ```
 
 Para dizer o que um lote mudou, o `mapa` **antes** (sem o lote, numa cópia do

@@ -24,7 +24,7 @@ reinstalação: `docs/BIBLIOTECAS.md`.
 
 ```bash
 gcc -O2 -o reparador.exe src/reparador.c src/juizes.c $(pkg-config --cflags --libs libavcodec libavutil)
-gcc -O2 -Isrc -o testes.exe src/testes_juizes.c src/juizes.c -lm && ./testes.exe
+gcc -O2 -Isrc -o testes.exe src/testes/testes_juizes.c src/juizes.c -lm && ./testes.exe
 gcc -O2 -fopenmp -o $SB/ancora4.exe tools/anchor/ancora4.c   # os ancora*.c: libgomp no PATH
 ```
 
@@ -33,14 +33,14 @@ Os `.exe` estão no `.gitignore`.
 ## 3. Provar que nada mudou
 
 ```bash
-bash tools/regressao.sh confere data/regression   # um caso por modo, SHA-256
-python tools/confere_doc.py                        # o bloco de cada função
+bash tools/testes/regressao.sh confere data/regression   # um caso por modo, SHA-256
+python tools/testes/confere_doc.py                        # o bloco de cada função
 ```
 
 - A regressão usa `THREADS=1` e **nunca** o `patches.txt` verdadeiro
   (armadilha 58: o `repair` grava no arquivo que recebe).
 - Mudança que **deve** mudar a saída de um modo: dizer qual e por quê, e só
-  então regravar a referência (`bash tools/regressao.sh grava data/regression`)
+  então regravar a referência (`bash tools/testes/regressao.sh grava data/regression`)
   num commit `test:` próprio — nunca para fazer a regressão passar.
 - Função mudada: o bloco acima dela muda no mesmo commit (parâmetros,
   variáveis de ambiente, saída, retorno). O bloco fica **acima** da função.

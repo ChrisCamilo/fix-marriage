@@ -64,17 +64,17 @@ entrada, que valem para o próximo lote do mesmo tipo:
 
 | tipo de prova | condição de entrada | arquivo do lote |
 |---|---|---|
-| invariante de formato | o campo só tem uma codificação possível (o começo `65 88 80` do IDR, o molde do cabeçalho de IDR e de slice, o `00 00 01` dentro do NAL), conferida nos quadros que decodificam | `data/deterministicos.txt` |
-| cabeçalho de slice por coerência | solução **única** de 1 ou 2 bits; as imagens dos quadros bons **byte a byte iguais** com o lote; **o parse de nenhum quadro pode piorar** sem que a imagem de antes fosse borrão (armadilha 57 — medir parse, não emissão) | `data/patches_cabecalho.txt` |
+| invariante de formato | o campo só tem uma codificação possível (o começo `65 88 80` do IDR, o molde do cabeçalho de IDR e de slice, o `00 00 01` dentro do NAL), conferida nos quadros que decodificam | `data/lotes/deterministicos.txt` |
+| cabeçalho de slice por coerência | solução **única** de 1 ou 2 bits; as imagens dos quadros bons **byte a byte iguais** com o lote; **o parse de nenhum quadro pode piorar** sem que a imagem de antes fosse borrão (armadilha 57 — medir parse, não emissão) | `data/lotes/patches_cabecalho.txt` |
 | invariante que liga dois campos | decide um terceiro dado (a cadência de `frame_num` dos vizinhos), nunca a ordem em que os campos são lidos (armadilha 63) | idem |
-| cauda de IDR (tarja de baixo recodificada) | distância ≤ 3; **todas** as hipóteses empatadas apontando os mesmos bits; a cauda corrigida fechando em distância 0 e sem violação de escape; `mapa` do filme idêntico; **encaixe desde a fileira 65 ou antes** (3+ fileiras: a tarja pode ter uma coluna com outro modo, armadilha 61) | `data/patches_cauda.txt` |
-| cauda de P/B (tarja de skips) | distância ≤ **2** (só ~30 bits testáveis); as mesmas regras de hipóteses e fechamento; fora os quadros com enchimento no fim | `data/patches_cauda_pb.txt` |
-| quadro inteiro recodificado (conteúdo todo conhecido) | trocas uniformes, com estatística de trocas independentes; o NAL corrigido fecha no tamanho exato; JM e ffmpeg sem erro; imagem exata; `mapa` muda só no quadro; controle: o irmão íntegro recodificado bate em 0 bits. Uma a uma as linhas não fecham nada — só juntas | `data/patches_f11.txt`, `data/patches_gemeos.txt` |
-| tarja de cima recodificada | comparação **no NAL, byte a byte** (no RBSP, escape trocado desloca tudo); nível A: P/B a distância 1–3 com 16+ bits iguais depois da última troca; nível B: folga ≥ 10 bits; nível I: IDR com dano uniforme, ≤ 12 diferenças por janela de 64 bits; só quadro que parava na tarja e que o `mapa` faz avançar | `data/patches_cabeca*.txt` |
-| irmãos de GOP | bytes gêmeos do começo do slice diferentes de **todos** os irmãos sãos do mesmo grupo (tipo, cabeçalho, QP, n0/n1); cabeçalho inválido remontado pelos campos esperados, sem empate; nenhum quadro recua no `mapa` | `data/patches_irmaos.txt` |
-| escape `00 00 02` → `03` | pela estatística dos quadros bons (705 escapes contra 2 casos da alternativa de 1 bit) e conferindo o `mapa` de cada quadro; `00 00 00` não entra (voltar custa 2 bits). **Com o NAL cortado, o `mapa` não julga escape** — o avanço era falso, e restaurar pode recuar o quadro para o dano real | `data/deterministicos.txt` |
+| cauda de IDR (tarja de baixo recodificada) | distância ≤ 3; **todas** as hipóteses empatadas apontando os mesmos bits; a cauda corrigida fechando em distância 0 e sem violação de escape; `mapa` do filme idêntico; **encaixe desde a fileira 65 ou antes** (3+ fileiras: a tarja pode ter uma coluna com outro modo, armadilha 61) | `data/lotes/patches_cauda.txt` |
+| cauda de P/B (tarja de skips) | distância ≤ **2** (só ~30 bits testáveis); as mesmas regras de hipóteses e fechamento; fora os quadros com enchimento no fim | `data/lotes/patches_cauda_pb.txt` |
+| quadro inteiro recodificado (conteúdo todo conhecido) | trocas uniformes, com estatística de trocas independentes; o NAL corrigido fecha no tamanho exato; JM e ffmpeg sem erro; imagem exata; `mapa` muda só no quadro; controle: o irmão íntegro recodificado bate em 0 bits. Uma a uma as linhas não fecham nada — só juntas | `data/lotes/patches_f11.txt`, `data/lotes/patches_gemeos.txt` |
+| tarja de cima recodificada | comparação **no NAL, byte a byte** (no RBSP, escape trocado desloca tudo); nível A: P/B a distância 1–3 com 16+ bits iguais depois da última troca; nível B: folga ≥ 10 bits; nível I: IDR com dano uniforme, ≤ 12 diferenças por janela de 64 bits; só quadro que parava na tarja e que o `mapa` faz avançar | `data/lotes/patches_cabeca*.txt` |
+| irmãos de GOP | bytes gêmeos do começo do slice diferentes de **todos** os irmãos sãos do mesmo grupo (tipo, cabeçalho, QP, n0/n1); cabeçalho inválido remontado pelos campos esperados, sem empate; nenhum quadro recua no `mapa` | `data/lotes/patches_irmaos.txt` |
+| escape `00 00 02` → `03` | pela estatística dos quadros bons (705 escapes contra 2 casos da alternativa de 1 bit) e conferindo o `mapa` de cada quadro; `00 00 00` não entra (voltar custa 2 bits). **Com o NAL cortado, o `mapa` não julga escape** — o avanço era falso, e restaurar pode recuar o quadro para o dano real | `data/lotes/deterministicos.txt` |
 
-**Depois de todo lote, rodar `python tools/proibidas.py`**: nenhuma sequência
+**Depois de todo lote, rodar `python tools/escapes/proibidas.py`**: nenhuma sequência
 `00 00 0x` (x < 3) pode ter sido criada por patch, e quadro "inteiro" no `mapa`
 com uma delas antes do fim dos dados é o NAL cortado, não conserto (armadilha
 62). E **um B perfeito num trecho liso é suspeito**: conferir no JM que ele lê
@@ -101,13 +101,13 @@ Não mexer no `weighted_pred_flag`: ele fica em 1.
 
 Depois de gerar patches novos, revalidar com `BASE_N=1338 ... verify`. Espera-se
 hoje **`0 válidos, 11 falsos, 5259 determinísticos pulados`** (os 512 de
-`data/deterministicos.txt`, os 812 de `data/patches_cabecalho.txt`, os 33 de
-`data/patches_cauda.txt`, os 475 de `data/patches_cauda_pb.txt`, os 873 de
-`data/patches_f11.txt`, os 943 de `data/patches_cabeca.txt`, os 406 de
-`data/patches_gemeos.txt`, os 325 de `data/patches_cabeca_b.txt`, os 48 de
-`data/patches_cabeca_f15.txt`, os 127 de `data/patches_cabeca_fis.txt`, os 13 de
-`data/patches_cabeca_gop29.txt`, os 15 de `data/patches_cabeca_gop58.txt` e os 677 de
-`data/patches_irmaos.txt`), e os 11 falsos são
+`data/lotes/deterministicos.txt`, os 812 de `data/lotes/patches_cabecalho.txt`, os 33 de
+`data/lotes/patches_cauda.txt`, os 475 de `data/lotes/patches_cauda_pb.txt`, os 873 de
+`data/lotes/patches_f11.txt`, os 943 de `data/lotes/patches_cabeca.txt`, os 406 de
+`data/lotes/patches_gemeos.txt`, os 325 de `data/lotes/patches_cabeca_b.txt`, os 48 de
+`data/lotes/patches_cabeca_f15.txt`, os 127 de `data/lotes/patches_cabeca_fis.txt`, os 13 de
+`data/lotes/patches_cabeca_gop29.txt`, os 15 de `data/lotes/patches_cabeca_gop58.txt` e os 677 de
+`data/lotes/patches_irmaos.txt`), e os 11 falsos são
 todos explicados — nenhum é patch ruim:
 
 | falsos | frames | leitura |
@@ -321,7 +321,14 @@ antes de cada commit: skill `fm-commit`.
 - **Nada de que o projeto precisa mora no scratchpad.** Ele é apagado pela
   limpeza de temporários: o JM, a amostra do IDR em I_PCM e o
   `juiz_encoder.py` se perderam assim (`docs/BIBLIOTECAS.md`; o JM foi
-  remontado pelo `tools/monta_jm.sh`). Ferramenta
+  remontado pelo `tools/jm/monta_jm.sh`). Ferramenta
   que vale vai para `tools/`; dependência externa, para uma pasta durável
   registrada no `BIBLIOTECAS.md`. No scratchpad ficam só saídas de corrida e
   imagens.
+- **Nada na raiz sem motivo.** Na raiz ficam só o MP4, o `patches.txt`, o
+  `index.txt`, o binário e os três documentos de entrada; o resto tem pasta
+  por assunto (árvore no `README.md`, seção de arquivos). Script novo vai para
+  a pasta do seu assunto em `tools/`, lista de lote aplicado para
+  `data/lotes/`, candidato para `data/propostas/`. Script que importa de
+  outra pasta começa pela linha do `tools/caminhos.py` (no README) e nunca
+  fixa caminho absoluto; a raiz é `caminhos.RAIZ`.

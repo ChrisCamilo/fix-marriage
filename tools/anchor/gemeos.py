@@ -34,7 +34,7 @@
 #     pares de quadros com o mesmo slice data depois da cabeca
 import sys, os
 AQUI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, AQUI); sys.path.insert(0, os.path.dirname(AQUI))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
 import cabac_p as C, f11
 import cabecalho_slice as CS
 

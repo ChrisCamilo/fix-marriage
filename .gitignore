@@ -1,5 +1,5 @@
 # Vídeos: o original é grande e imutável; os reparados são derivados.
-# A integridade do original é verificada por CHECKSUMS.txt.
+# A integridade do original é verificada por data/original/CHECKSUMS.txt.
 *.mp4
 
 # Binários compilados

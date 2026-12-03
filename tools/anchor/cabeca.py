@@ -74,7 +74,7 @@
 import sys, os
 from concurrent.futures import ProcessPoolExecutor
 AQUI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, AQUI); sys.path.insert(0, os.path.dirname(AQUI))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
 import cabac_p as C, f11
 import cabecalho_slice as CS
 from residuo import V, reconstroi_luma4x4, reconstroi_croma

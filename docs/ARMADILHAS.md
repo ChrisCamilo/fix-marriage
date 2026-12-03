@@ -562,7 +562,7 @@ a 23 pela 24, a 36 pela correção depois da 37 e pela 62, a 39 pelo
     > caso, e só com o critério de ocultação (`reparador.c` desde `3e25fec`) e a
     > curva de truncamento do `corta` — reparo real usa todo o dado do quadro.
     > Aplicado assim no 2360 (`77496469 0`), com aprovação do usuário. Detalhe em
-    > `data/alvos_ocultos.txt`.
+    > `data/medidas/alvos_ocultos.txt`.
 
 
 28. **`cabac_zero_word` vem em pares — e o invariante detecta sem consertar.**
@@ -1160,7 +1160,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     reiniciam a sequência ou continuam a anterior —, não pelo byte.
 
 58. **O arnes de regressão escrevia na fonte de verdade — e media saída
-    cortada.** Dois defeitos no `tools/regressao.sh`, achados no mesmo dia:
+    cortada.** Dois defeitos no `tools/testes/regressao.sh`, achados no mesmo dia:
 
     - O caso `repair 2360 2361 256` recebia o `patches.txt` VERDADEIRO, e o modo
       `repair` **grava** o que acha. Enquanto o 2361 decodificava "limpo", nunca
@@ -1194,7 +1194,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     2361. Parecem perfeitos porque a ocultação copia de vizinhos bons (ou de um
     quadro quase preto, no fade final do 3442).
 
-    Medir com `python tools/ocultacao.py <scratch> patches.txt <gop>...`:
+    Medir com `python tools/medidas/ocultacao.py <scratch> patches.txt <gop>...`:
     cada GOP vira um stream Annex B e o `-debug pict` do ffmpeg dá uma linha por
     slice, com a ocultação logo depois. Cuidado: quadro com cabeçalho rejeitado
     não tem linha, e a atribuição por ordem desalinha depois dele — o script
@@ -1258,7 +1258,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     reparado por 2 bits (`150530 4` + `150538 0`) com campo 41,000, tarjas
     16,000 e desvio zero; o 10 também saía limpo. O segundo bit trocava o
     escape `03` do byte 13 do NAL por `02` (no 10, a linha `147444 0`, que
-    estava até em `data/deterministicos.txt`). `00 00 02` é proibido dentro de
+    estava até em `data/lotes/deterministicos.txt`). `00 00 02` é proibido dentro de
     um NAL: o ffmpeg corta o NAL ali, o slice fica com 3 bytes de dados e o B
     é lido como todo pulado — a média das referências, que num fade liso é
     quase o quadro certo. É o reparo antigo do 2361 de novo (8 bytes de tudo
@@ -1272,7 +1272,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     honesto dos dois (os gêmeos 6 e 8, `tools/anchor/gemeos.py`) dá a mesma
     imagem — agora lida dos dados.
 
-    No mesmo dia a varredura (`tools/proibidas.py`) achou o mesmo efeito em
+    No mesmo dia a varredura (`tools/escapes/proibidas.py`) achou o mesmo efeito em
     mais 6 quadros "inteiros" — 59, 407, 1610 (da lista da armadilha 27) e
     263, 1638, 2459, que o lote da cabeça tinha dado como fechados — e um
     `00 00 01` criado pela correção da cabeça do 2971. A janela testada do
@@ -1304,7 +1304,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     `frame_num` dos vizinhos), nunca a ordem em que os campos são lidos.
 
     **Adendo de 2026-10-01: não era um caso, eram 26.** A varredura dos irmãos
-    (`tools/varre_irmaos.py`) remontou os cabeçalhos inválidos do filme pelos
+    (`tools/cabecalho/varre_irmaos.py`) remontou os cabeçalhos inválidos do filme pelos
     campos esperados e achou o mesmo par em série: a troca do `nal_ref_idc`
     (novo) e a do `slice_type` que desfaz a determinística antiga (byte + 1,
     bit 2). Em 25 quadros o cabeçalho remontado faz o quadro andar no `mapa`

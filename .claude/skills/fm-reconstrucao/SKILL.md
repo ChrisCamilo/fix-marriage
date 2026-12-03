@@ -1,6 +1,6 @@
 ---
 name: fm-reconstrucao
-description: Montar o vídeo assistível e reconstruir visualmente quadros quebrados no fix-marriage — serie + remontar.py, data/remontados.txt, reconstroi_faixa.py e o IDR em I_PCM (idr_pcm.py) — sem confundir reconstrução com reparo. Use quando o usuário quiser assistir, exportar um trecho, preencher quadros que faltam ou completar a imagem de um IDR quebrado.
+description: Montar o vídeo assistível e reconstruir visualmente quadros quebrados no fix-marriage — serie + remontar.py, data/reconstrucao/remontados.txt, reconstroi_faixa.py e o IDR em I_PCM (idr_pcm.py) — sem confundir reconstrução com reparo. Use quando o usuário quiser assistir, exportar um trecho, preencher quadros que faltam ou completar a imagem de um IDR quebrado.
 ---
 
 # Reconstrução para assistir — não é reparo
@@ -9,7 +9,7 @@ description: Montar o vídeo assistível e reconstruir visualmente quadros quebr
 antes; esta skill é o procedimento.
 
 **Reconstrução nunca vai para o `patches.txt`**: não afirma nada sobre bits.
-Todo quadro inventado é registrado em `data/remontados.txt`. As imagens (YUV,
+Todo quadro inventado é registrado em `data/reconstrucao/remontados.txt`. As imagens (YUV,
 PNG, MP4 derivado) são da família: só no scratchpad ou em `output/`, **nunca
 no git e nunca publicadas** (`AGENTS.md` §1). **Não aplicar a reconstrução ao
 filme inteiro** sem o usuário pedir.
@@ -19,17 +19,17 @@ filme inteiro** sem o usuário pedir.
 ```bash
 export PATH=/c/msys64/ucrt64/bin:$PATH
 MP4="Caio & Lizandra - Making- Caio-Balu.mp4"; SB=<scratchpad>
-rm -f data/remontados.txt                       # o remontar.py ANEXA
+rm -f data/reconstrucao/remontados.txt                       # o remontar.py ANEXA
 for tr in "0 12" "2333 2361" "3319 3444"; do set -- $tr
   TARJA=1 ./reparador.exe "$MP4" index.txt patches.txt serie $1 $2 $SB/f_$1.yuv $SB/m_$1.txt
-  python tools/remontar.py $SB/f_$1.yuv $SB/m_$1.txt "$MP4" index.txt patches.txt $SB/r_$1.yuv
+  python tools/reconstrucao/remontar.py $SB/f_$1.yuv $SB/m_$1.txt "$MP4" index.txt patches.txt $SB/r_$1.yuv
 done
 ```
 
 O `serie` dá os quadros bons pelo critério rigoroso; o `remontar.py` preenche
 os recusados pela média ponderada dos vizinhos de **exibição**. Hoje: 168 =
 165 decodificados + 3 sintetizados (2359–2361, de 2354 e 2358). Conferir o
-`data/remontados.txt` regerado e commitar como `data:`.
+`data/reconstrucao/remontados.txt` regerado e commitar como `data:`.
 
 Para ver: `ffmpeg -f rawvideo -pix_fmt yuv420p -s 1920x1080 -r 30000/1001 -i r.yuv ...`
 para um arquivo em `output/` (3.445 quadros em 114,95 s: 29,97 fps).
@@ -37,7 +37,7 @@ para um arquivo em `output/` (3.445 quadros em 114,95 s: 29,97 fps).
 ## 2. Completar um IDR quebrado até a tarja
 
 ```bash
-python tools/reconstroi_faixa.py <idr> <fileira> <coluna> $SB/q.yuv [tarja=962]
+python tools/reconstrucao/reconstroi_faixa.py <idr> <fileira> <coluna> $SB/q.yuv [tarja=962]
 ```
 
 - `limpo()` decodifica sem ocultação e sem filtro de blocos: o que vem antes
@@ -53,7 +53,7 @@ python tools/reconstroi_faixa.py <idr> <fileira> <coluna> $SB/q.yuv [tarja=962]
 Para os P/B do GOP usarem o quadro completo como referência:
 
 ```bash
-python tools/idr_pcm.py <idr> <fileira> <coluna> <prox_idr> $SB/pcm [tarja]
+python tools/reconstrucao/idr_pcm.py <idr> <fileira> <coluna> <prox_idr> $SB/pcm [tarja]
 ```
 
 Imagem com o filtro de blocos (`limpo(filtro=True)`) e completada; PPS 1 = o

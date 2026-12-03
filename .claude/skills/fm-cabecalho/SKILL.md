@@ -25,12 +25,12 @@ ferramentas escreve no `patches.txt`: o que sai é proposta (`fm-lote`).
 ## 2. As ferramentas
 
 ```bash
-python tools/cabecalho_slice.py [saida.txt]           # inválido ou válido-mas-errado, pelo ctts
-python tools/molde_idr.py   "$MP4" index.txt patches.txt
-python tools/molde_slice.py "$MP4" index.txt patches.txt <panorama.txt>
-python tools/varre_irmaos.py confere                   # os montadores contra o filme
-python tools/varre_irmaos.py varre <mapa.txt> <saida.txt>
-python tools/cabecalhos.py  "$MP4" index.txt patches.txt [estado_frames.txt]
+python tools/cabecalho/cabecalho_slice.py [saida.txt]           # inválido ou válido-mas-errado, pelo ctts
+python tools/cabecalho/molde_idr.py   "$MP4" index.txt patches.txt
+python tools/cabecalho/molde_slice.py "$MP4" index.txt patches.txt <panorama.txt>
+python tools/cabecalho/varre_irmaos.py confere                   # os montadores contra o filme
+python tools/cabecalho/varre_irmaos.py varre <mapa.txt> <saida.txt>
+python tools/cabecalho/cabecalhos.py  "$MP4" index.txt patches.txt [estado_frames.txt]
 ```
 
 Todas leem o MP4 só para leitura com o `patches.txt` aplicado em memória. Em
@@ -59,5 +59,5 @@ dá o buffer remendado e o índice.
 
 Condição do tipo "cabeçalho de slice por coerência" no `AGENTS.md` §3: imagens
 dos quadros bons byte a byte iguais com o lote, parse de nenhum quadro pior sem
-explicação. Lista: `data/patches_cabecalho.txt` (ou a do lote); procedimento
+explicação. Lista: `data/lotes/patches_cabecalho.txt` (ou a do lote); procedimento
 `fm-lote`.

@@ -34,14 +34,14 @@ que ele passa, antes de ler um zero (armadilhas 33 e 45).
 
 | pergunta | modo |
 |---|---|
-| que bit faz o quadro andar mais (k = 1 ou 2) | `avanco`, em etapas pelo `tools/encadeia.py` |
+| que bit faz o quadro andar mais (k = 1 ou 2) | `avanco`, em etapas pelo `tools/buscas/encadeia.py` |
 | as melhores combinações por MB alcançado | `varrek` |
 | quantos MBs cabem em k bytes | `corta` |
 | IDRs quebrados: 1 bit no corte / no início / 2 bits | `idr`; todas as soluções de 1 bit: `unico` |
 
 Candidatos = 8 × bytes da faixa (k = 1); k = 2 é o quadrado — quase nunca é o
 certo sem `JANELA2`. Velocidade medida: 90–150 combinações/s no fim do GOP 0;
-`PREFIXO` (quadros sintéticos do `tools/anchor/prefixo.py`) dá ~5× com a mesma
+`PREFIXO` (quadros sintéticos do `tools/buscas/prefixo.py`) dá ~5× com a mesma
 nota. `CORTE_ALVO=n` corta o alvo no byte n e ancora a posição. Estimar antes e
 dizer ao usuário quando passar de ~30 min.
 
@@ -50,7 +50,7 @@ dizer ao usuário quando passar de ~30 min.
 ```bash
 export PATH=/c/msys64/ucrt64/bin:$PATH
 MP4="Caio & Lizandra - Making- Caio-Balu.mp4"; SB=<scratchpad>
-python tools/anchor/prefixo.py <alvo> $SB/prefixo.txt       # opcional
+python tools/buscas/prefixo.py <alvo> $SB/prefixo.txt       # opcional
 PREFIXO=$SB/prefixo.txt ./reparador.exe "$MP4" index.txt patches.txt \
     avanco <alvo> 1 <ini> <fim> $SB/av.txt > logs/av_<alvo>.log 2>&1
 ```
@@ -65,6 +65,6 @@ PREFIXO=$SB/prefixo.txt ./reparador.exe "$MP4" index.txt patches.txt \
 
 - Conferir os melhores candidatos com a hierarquia do `docs/CRITERIOS.md`
   (`fm-medida`): nota alta de MB não é bit certo (armadilha 2); o `mapa` com o
-  bit aplicado numa cópia; `tools/proibidas.py`.
+  bit aplicado numa cópia; `tools/escapes/proibidas.py`.
 - Registrar no `docs/RASTREIO.md` uma seção datada: alvo, modo, faixa, k,
   variáveis, tempo, candidatos, veredito. Commit `docs:` (`fm-commit`).

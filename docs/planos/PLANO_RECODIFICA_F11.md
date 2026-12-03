@@ -6,13 +6,13 @@ em 2026-09-25 — ver "Resultados" no fim). Generaliza o método do
 trecho de sintaxe conhecida e comparar com o arquivo — da tarja para o quadro
 inteiro, num quadro cujo conteúdo é todo conhecido. Histórico do frame 11 no
 RASTREIO.md ("GOP 0, frames 10 a 12", "Frame 11 — por que nenhum par de bits
-pode funcionar", "3 bits na janela dos macroblocos") e em `data/janela_f11.txt`.
+pode funcionar", "3 bits na janela dos macroblocos") e em `data/f11/janela_f11.txt`.
 
 ## O dano
 
 - **Quadro P de 2.832 bytes** (amostra em 147.689), o último do fade inicial.
 - **Inteiro dentro de uma zona de dano** (0,147–0,150 MB, 4–4,5% dos bits
-  trocados — `data/mapa_dano.txt`): **~600 bits errados**, espalhados. Na
+  trocados — `data/medidas/mapa_dano.txt`): **~600 bits errados**, espalhados. Na
   parte periódica do fluxo dá para contar direto: 66 bits fora em 240 bytes
   (~3%), contra 4–12 nos frames 3–9.
 - **Quebra no MB 15** da primeira fileira, ~50 bytes depois do início.
@@ -111,7 +111,7 @@ Sem isso, nada do passo 3 vale.
 - **Os 167 quadros bons** byte a byte iguais; `mapa` e regressão.
 
 Só então os ~600 bits entram no `patches.txt`, **com aprovação do usuário**,
-num registro próprio (`data/patches_f11.txt`), com a distância de cada trecho.
+num registro próprio (`data/lotes/patches_f11.txt`), com a distância de cada trecho.
 
 ## Custo e retorno
 
@@ -147,7 +147,7 @@ números medidos no README.md e no RESULTADOS.md; ferramentas em
 ## Resultados do passo 1 (2026-09-25)
 
 JM 19.1 com trace (build `release` do scratchpad de 2026-09-23), GOP 0 do
-quadro 0 ao 9; leitor em `tools/anchor/jm_trace.py`.
+quadro 0 ao 9; leitor em `tools/jm/jm_trace.py`.
 
 **O molde dos quadros P do fade.** Duas estruturas, e o tamanho do NAL diz qual:
 
@@ -374,7 +374,7 @@ tamanho do arquivo; JM sem erro com a sintaxe das hipóteses; imagem tarja
 16,000 e campo 43,000 exatos; ffmpeg sem erro no GOP 0; mapa do filme inteiro
 só muda o 11 (0% → 100%); `serie` no GOP 0 de 11 para 13 quadros bons (o 11 e o
 12). **Aplicado em 2026-09-28** (aprovado pelo usuário): as **873 linhas** são as
-3.122–3.994 do `patches.txt` (3.120–3.992 desde 2026-09-29, quando saíram duas linhas anteriores), registradas em `data/patches_f11.txt`, que o
+3.122–3.994 do `patches.txt` (3.120–3.992 desde 2026-09-29, quando saíram duas linhas anteriores), registradas em `data/lotes/patches_f11.txt`, que o
 `verify` pula (uma a uma nenhuma fecha o quadro; só as 873 juntas).
 
 Reproduzir: `python tools/anchor/f11.py nal <saida.txt>`.

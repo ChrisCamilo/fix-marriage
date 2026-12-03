@@ -10,10 +10,13 @@ Repositório privado, material de família.
 - **Números medidos:** [docs/RESULTADOS.md](docs/RESULTADOS.md); planos e
   investigações em `docs/`.
 
-Estrutura: `src/` (o reparador em C), `tools/` (Python e o arnês de
-regressão), `data/` (registros derivados, versionados), `docs/`, `output/`
-(produtos, fora do versionamento em boa parte) e `logs/` (fora do
-versionamento). Detalhe na seção de arquivos abaixo.
+Estrutura: na raiz só as duas fontes de verdade, o índice, o binário e os
+três documentos de entrada; `src/` (o reparador em C e, em `src/testes/`, os
+testes), `tools/` (Python, uma pasta por assunto: cabeçalho, escapes, medidas,
+buscas, CABAC, JM, reconstrução, testes), `data/` (registros derivados,
+versionados: lotes aplicados, propostas, censos, medidas), `docs/` (com os
+planos em `docs/planos/`), `output/` (produtos, fora do versionamento em boa
+parte) e `logs/` (fora do versionamento). Detalhe na seção de arquivos abaixo.
 
 Arquivo: 114.275.615 bytes. Falha: bit-rot. `moov` corrompido, `mdat` recuperável.
 
@@ -56,7 +59,7 @@ Ordem de exibição confirmada por duas fontes independentes (ctts × POC).
 >
 > Duas consequências práticas: **não sugerir "procurar outra cópia"** — já está
 > descartado; e tratar o original com o cuidado que isso exige, nunca
-> modificando e conferindo `sha256sum -c data/CHECKSUMS.txt` na dúvida. Não há
+> modificando e conferindo `sha256sum -c data/original/CHECKSUMS.txt` na dúvida. Não há
 > segunda chance se ele for corrompido.
 
 O nome do vídeo tem espaços e `&`, então precisa vir sempre entre aspas na linha
@@ -66,7 +69,7 @@ de comando.
 programas contam com isso.
 
 ```
-raiz/                   o que todo comando cita, e o que nunca se move
+raiz/                   só o que todo comando cita, e o que nunca se move
   Caio & ... .mp4       original intocado — fonte de verdade, nunca modificar
   patches.txt           lista `offset bit` — a outra fonte de verdade; toda
                         mudança nele passa pelo usuário antes
@@ -75,76 +78,125 @@ raiz/                   o que todo comando cita, e o que nunca se move
   README.md AGENTS.md CLAUDE.md
 
   src/                  programa em C
-    reparador.c         o reparador, com libavcodec -- decodificacao e politica
-    juizes.c juizes.h   a camada de MEDIDAS: so depende dos argumentos, nao le
-                        estado do decodificador. E o que da para testar sozinho
-    testes_juizes.c     testa as medidas com quadros SINTETICOS, sem decodificar
-                        nada:  gcc -O2 -Isrc -o testes.exe src/testes_juizes.c                                    src/juizes.c -lm && ./testes.exe
-  tools/                programas em Python
-    ferramentas.py      gera índice, patches base, e remonta o MP4
-    molde_idr.py molde_slice.py escapes.py cabecalhos.py
-    encadeia.py         busca por etapas com o modo `avanco`
-    remontar.py conferir_dump.py
-    cabecalho_slice.py  acha bits trocados no cabeçalho do slice pelo que ele
-                        deveria dizer (gera data/cabecalho_slice.txt)
-    mapa_dano.py        onde o arquivo está danificado, medido em conteúdo
-                        conhecido (gera data/mapa_dano.txt)
-    ocultacao.py        quantos macroblocos o ffmpeg oculta em cada quadro
-    proibidas.py        as sequencias 00 00 0x que cortam o NAL (guarda de
-                        todo lote: nenhuma criada por patch)
-    reconstroi_faixa.py completa um IDR quebrado ate a tarja pela direcao da
-                        estrutura (reconstrucao para assistir, nao reparo)
-    idr_pcm.py          o IDR reconstruido recodificado em I_PCM, com o GOP
-                        decodificado sobre ele (fluxo derivado, nao reparo)
-    varre_irmaos.py     o que os irmaos de GOP provam no filme inteiro:
-                        cabecalho remontado, bytes gemeos da tarja, cruzado
-                        com o patches.txt e as retiradas (proposta, nao patch)
-    regressao.sh        prova que uma refatoração não mudou nada, modo a modo
-                        (referência em data/regression/)
-    confere_doc.py      confere o padrão de documentação das funções
-                        (docs/planos/REFATORACAO.md, seção 4c)
-    monta_jm.sh         remonta o JM (fonte oficial no commit fixo, com o
-                        jm_mbinfo.patch) em ~/tools/jm; anchor/jm.py diz onde
-                        ele mora e anchor/confere_jm.py prova que é o mesmo
-    anchor/             recodificação CABAC (planos 2 e 5): ancora*.c,
-                        cabac_enc*.py, cauda_lote.py, cauda_pb.py (a tarja);
-                        cabac_p.py (CABAC de slice P nos dois sentidos, com
-                        ctx_init.json), jm_trace.py (lê o trace do JM) e
-                        f11.py (encaixe, leitura, feixe e o NAL
-                        corrigido do frame 11: gera o patches_f11.txt);
+    reparador.c         o reparador, com libavcodec -- decodificação e política
+    juizes.c juizes.h   a camada de MEDIDAS: só depende dos argumentos, não lê
+                        estado do decodificador. É o que dá para testar sozinho
+    testes/
+      testes_juizes.c   testa as medidas com quadros SINTÉTICOS, sem decodificar
+                        nada:
+                          gcc -O2 -Isrc -o testes.exe src/testes/testes_juizes.c
+                              src/juizes.c -lm && ./testes.exe
+
+  tools/                programas em Python, uma pasta por assunto
+    caminhos.py         põe as pastas de tools/ no sys.path (ver abaixo)
+    arquivo/            o MP4 como contêiner
+      ferramentas.py    gera índice, patches base, e remonta o MP4
+    cabecalho/          o cabeçalho do slice (skill fm-cabecalho)
+      cabecalhos.py     erro de frame_num e poc_lsb por prova aritmética
+      molde_idr.py      cabeçalho de IDR pelos 10 campos constantes
+      molde_slice.py    cabeçalho de quadro comum pelos 15 primeiros bits
+      cabecalho_slice.py  acha bits trocados no cabeçalho pelo que ele
+                        deveria dizer (gera data/propostas/cabecalho_slice.txt)
+      varre_irmaos.py   o que os irmãos de GOP provam no filme inteiro:
+                        cabeçalho remontado, bytes gêmeos da tarja, cruzado
+                        com o patches.txt e as retiradas (proposta, não patch)
+    escapes/            as sequências 00 00 0x
+      escapes.py        conserta o byte 03 de prevenção de emulação
+      proibidas.py      as que cortam o NAL (guarda de todo lote: nenhuma
+                        criada por patch)
+    medidas/            medir o dano e a imagem (skill fm-medida)
+      mapa_dano.py      onde o arquivo está danificado, medido em conteúdo
+                        conhecido (gera data/medidas/mapa_dano.txt)
+      ocultacao.py      quantos macroblocos o ffmpeg oculta em cada quadro
+      predicao_intra.py as predições intra exatas, vetorizadas no quadro
+      conferir_dump.py  diz se um despejo do modo `cresce` ainda vale
+    buscas/             apoio às varreduras do reparador.c (fm-varredura)
+      encadeia.py       busca por etapas com o modo `avanco`
+      prefixo.py        quadros sintéticos para o PREFIXO= do avanco: ~5x
+                        mais rápido no fim do GOP
+    anchor/             recodificação CABAC (planos 2 e 5, skill fm-cabac):
+                        ancora*.c, tabelas_cabac.h, cabac_enc*.py,
+                        cauda_lote.py, cauda_pb.py (a tarja); cabac_p.py
+                        (CABAC de slice P nos dois sentidos, com
+                        ctx_init.json); residuo.py (transformada e
+                        quantização 4x4); f11.py (encaixe, leitura, feixe e
+                        o NAL corrigido do frame 11: gera o patches_f11.txt);
                         cabeca.py (censo da tarja de cima: gera o
                         censo_cabeca.txt e o patches_cabeca.txt);
-                        gemeos.py (os B 10 e 12 pelos gemeos 6 e 8);
-                        prefixo.py (quadros sinteticos para o PREFIXO=
-                        do avanco: ~5x mais rapido no fim do GOP);
-                        sincronia_1773.py, sincronia_valida.py e
-                        sincronia_tarja.py (juizes no JM do plano 4: QP,
-                        e a fileira 60 como tarja pura no lugar certo);
-                        ancora4.c + tarja_variante.py (tarja de IDR pelo
-                        fim com uma coluna de modo variante, todas varridas)
+                        gemeos.py (os B 10 e 12 pelos gêmeos 6 e 8);
+                        ancora4.c + tarja_variante.py (tarja de IDR pelo fim
+                        com uma coluna de modo variante, todas varridas);
+                        ancora_py.py (entrada do ancora.exe a partir do
+                        JM_MBINFO); calib_enc.py (como módulo: buffer
+                        remendado, índice e JM)
+    jm/                 o decodificador de referência (skill fm-jm)
+      monta_jm.sh       remonta o JM (fonte oficial no commit fixo, com o
+      jm_mbinfo.patch   patch) em ~/tools/jm
+      jm.py             o único lugar que diz onde o JM mora
+      confere_jm.py     prova que o JM montado é o mesmo
+      jm_trace.py       lê o trace do JM
+      sincronia_1773.py sincronia_valida.py sincronia_tarja.py
+                        juízes no JM do plano 4: QP, e a fileira 60 como
+                        tarja pura no lugar certo
+    reconstrucao/       vídeo para assistir, NÃO reparo (fm-reconstrucao)
+      remontar.py       preenche os quadros quebrados do vídeo assistível
+      reconstroi_faixa.py  completa um IDR quebrado até a tarja pela direção
+                        da estrutura
+      idr_pcm.py        o IDR reconstruído recodificado em I_PCM, com o GOP
+                        decodificado sobre ele (fluxo derivado)
+    testes/             provas de que nada quebrou (skill fm-build)
+      regressao.sh      uma refatoração não mudou nada, modo a modo
+                        (referência em data/regression/)
+      confere_doc.py    o padrão de documentação das funções
+                        (docs/planos/REFATORACAO.md, seção 4c)
+
   docs/                 os documentos que crescem (mapa na seção 4)
-  data/                 registros derivados, versionados
-    CHECKSUMS.txt       SHA-256 do original, para detectar novo bit-rot nele
-    deterministicos.txt remontados.txt
-    patches_cabecalho.txt  o lote de cabeçalhos que entrou no patches.txt
-    patches_cauda.txt patches_cauda_pb.txt patches_f11.txt patches_cabeca.txt
-    patches_gemeos.txt patches_cabeca_b.txt patches_cabeca_f15.txt
-    patches_cabeca_fis.txt patches_cabeca_gop29.txt patches_cabeca_gop58.txt
-    patches_irmaos.txt
-                        os lotes de cauda e o frame 11 (idem; o verify pula)
-    mapa_dano.txt alvos.txt alvos_ocultos.txt cabecalho_slice.txt
-                        medidas; cada um traz no topo como foi gerado
+    planos/             os planos e a refatoração
+
+  data/                 registros derivados, versionados; cada arquivo traz no
+                        topo como foi gerado
+    original/
+      CHECKSUMS.txt     SHA-256 do original, para detectar novo bit-rot nele
+    lotes/              o que JÁ ENTROU no patches.txt, linha a linha, um
+                        arquivo por lote -- as 13 listas que o verify pula:
+                        deterministicos.txt, patches_cabecalho.txt,
+                        patches_cauda.txt, patches_cauda_pb.txt,
+                        patches_f11.txt, patches_cabeca.txt e os
+                        patches_cabeca_{b,f15,fis,gop29,gop58}.txt,
+                        patches_gemeos.txt, patches_irmaos.txt; e o
+                        cauda_auditoria.txt (as 32 caudas que saíram)
+    propostas/          candidatos -- NÃO são patches, cada um traz sua
+                        condição de promoção escrita: cabecalho_slice.txt,
+                        candidatos_f13.txt, candidatos_f19.txt,
+                        candidatos_idr3047.txt, patches_cabeca_proposta.txt
+                        (o nível B do censo da cabeça, de fora)
+    censos/             a saída inteira dos censos da tarja (cabeça, cauda de
+                        IDR, cauda de P/B), de onde os lotes saíram
+    medidas/            mapa_dano.txt alvos.txt alvos_ocultos.txt
+    f11/                sintaxe dos quadros P do fade (trace do JM), as
+                        hipóteses e a janela de busca do frame 11 -- a
+                        sintaxe de onde sai o patches_f11.txt
+                        (python tools/anchor/f11.py nal)
+    reconstrucao/
+      remontados.txt    os quadros sintetizados do vídeo assistível
     regression/         hash de referência da saída de cada modo (SHA-256
                         cortado em 16 dígitos), para o regressao.sh
-    candidatos_f13.txt candidatos_f19.txt candidatos_idr3047.txt
-    janela_f11.txt      candidatos e janelas de busca -- NAO sao patches,
-                        cada um traz sua condicao de promocao escrita
-    f11/                sintaxe dos quadros P do fade (trace do JM) e as
-                        hipóteses do frame 11 -- a sintaxe de onde sai o
-                        patches_f11.txt (python tools/anchor/f11.py nal)
+
   output/               produtos: novos_*.txt, vídeo remontado, ver_final.html
   logs/                 saída de corrida — fora do versionamento
 ```
+
+**Script que importa de outra pasta de `tools/`** começa por esta linha, que
+acha o `tools/caminhos.py` a partir do próprio arquivo e funciona de qualquer
+diretório:
+
+```python
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
+```
+
+Depois dela, `import jm`, `import cabac_p` etc. funcionam de onde estiverem, e
+`caminhos.RAIZ` / `caminhos.TOOLS` dão a raiz do projeto e a pasta `tools/`.
+Script novo vai para a pasta do seu assunto; pasta nova só para assunto novo.
 
 **Por que as duas fontes de verdade ficam na raiz:** elas são citadas em toda
 linha de comando e em todo documento, e o MP4 tem 114 MB. Movê-las não arruma
@@ -156,34 +208,34 @@ Isto é material pessoal de família: nunca criar outro remoto, nunca torná-lo
 público, não publicar em lugar nenhum. **O push é sempre do usuário** — o
 agente faz os commits e nunca roda `git push`. O `.mp4` e o binário compilado
 ficam fora do versionamento (ver `.gitignore`); a integridade do original é
-conferida com `sha256sum -c data/CHECKSUMS.txt`.
+conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 
 **Composição do `patches.txt` — 6.608 linhas:**
 
 | faixa | quantas | o que é |
 |---|---|---|
 | 1–1338 | 1.338 | base determinística (prefixos de NAL e cabeçalhos). Reconferido: regerar com `base` reproduz os mesmos 1338 byte a byte |
-| 1339–1802 | 464 | destas, **452** também estão em `data/deterministicos.txt`. Saíram em 2026-09-18 a `77528965 2` (reparo antigo do 2361) e a `114260576 3` (reparo antigo do 3442, que era o próprio defeito); em 2026-09-30 a `2993169 2` (determinística do 63: o `molde_slice` fez o `slice_type` B para casar com o `nal_ref_idc` corrompido) e em 2026-10-01 mais 25 do mesmo erro (armadilha 63, `data/patches_irmaos.txt`); em 2026-09-29 a `147444 0` (determinística, frame 10) e a `150538 0` (reparo do 12) — as duas trocavam o escape `03` do byte 13 do NAL por `02`, o ffmpeg cortava o NAL e o B virava interpolação (armadilha 62; `data/patches_gemeos.txt`) |
+| 1339–1802 | 464 | destas, **452** também estão em `data/lotes/deterministicos.txt`. Saíram em 2026-09-18 a `77528965 2` (reparo antigo do 2361) e a `114260576 3` (reparo antigo do 3442, que era o próprio defeito); em 2026-09-30 a `2993169 2` (determinística do 63: o `molde_slice` fez o `slice_type` B para casar com o `nal_ref_idc` corrompido) e em 2026-10-01 mais 25 do mesmo erro (armadilha 63, `data/lotes/patches_irmaos.txt`); em 2026-09-29 a `147444 0` (determinística, frame 10) e a `150538 0` (reparo do 12) — as duas trocavam o escape `03` do byte 13 do NAL por `02`, o ffmpeg cortava o NAL e o B virava interpolação (armadilha 62; `data/lotes/patches_gemeos.txt`) |
 | | **11** | os reparos reais, que é o que o `verify` testa com `BASE_N=1338` — hoje todos "insuficientes" pelo critério de ocultação |
-| | 1 | a linha 1378, `77528961 0` — o `frame_num` do reparo antigo do 2361, que ficou. Reclassificada como cabeçalho: está em `data/patches_cabecalho.txt` (por isso ele tem 783 linhas, não 782; e mais 8 desde 2026-09-29, os cabeçalhos do 14 e do 15 e o QP do 17 e do 19: 791; e mais 9 em 2026-09-30, os do GOP 29, e 12 do GOP 58: 812; os cabeçalhos do lote dos irmãos estão em `data/patches_irmaos.txt`) e o `verify` a pula |
-| 1803–2584 | 782 | **cabeçalhos de slice** consertados por coerência (2026-09-18), 570 quadros — linha a linha em `data/patches_cabecalho.txt`, que o `verify` também pula. Provam o cabeçalho; não trazem imagem nova (o dano segue no corpo). As imagens dos 167 quadros bons foram conferidas byte a byte antes de entrar |
-| 2585 | 1 | `77496469 0` — o `00 00 02` proibido do 2360 restaurado para `03` (armadilha 27, revista); também em `data/deterministicos.txt` |
-| 2586–2618 | 33 | **caudas de IDR** provadas pela tarja recodificada com CABAC (2026-09-24), 13 IDRs, todas com encaixe desde as fileiras 63–65 — linha a linha em `data/patches_cauda.txt`, que o `verify` também pula. Provam os bits do fim do NAL; o dano do meio continua. Entraram 65; as 32 de encaixe nas fileiras 66–67 saíram em 2026-09-25 (sintaxe variante na tarja, armadilha 61; `data/cauda_auditoria.txt`). `mapa` idêntico nas duas mudanças. Ver `docs/planos/PLANO_ANCORA_CAUDA.md` |
-| 2619–3093 | 475 | **caudas de P/B** provadas pela tarja de skips recodificada (2026-09-24), 325 quadros — linha a linha em `data/patches_cauda_pb.txt`, que o `verify` também pula. Nível A (dist 0–1): 189 quadros, 196 bits; nível B (dist 2): 136 quadros, 279 bits. `mapa` muda só no 2189 (erro do MB 7356 para o 7358, quadro que já era lixo antes da tarja) |
-| 3094–3966 | 873 | **o frame 11 recodificado inteiro** (plano 5, 2026-09-28): a sintaxe do quadro reconstruída pela física do fade e recodificada com CABAC; 818 bits no slice, 55 no enchimento, 3,87% uniforme; o NAL corrigido fecha no tamanho exato — linha a linha em `data/patches_f11.txt`, que o `verify` também pula (só as 873 juntas fecham o quadro). `mapa` muda só no 11 (MB 1 → 8.160 inteiro); `serie` do filme de 163 para **165** (o 11 e o 12). Ver `docs/planos/PLANO_RECODIFICA_F11.md` |
-| 3967–4909 | 943 | **a tarja de cima recodificada** (censo da cabeça, 2026-09-28): os 960 MBs das fileiras 0–7 recodificados com CABAC a partir do estado exato do começo do slice e comparados com o arquivo byte a byte no NAL; 232 quadros — nível A, 197 P/B com 243 bits (distância 1–3, 16+ bits iguais depois da última troca), e nível I, 35 IDRs com 700 bits (dano uniforme de 1,5–6,6%). Linha a linha em `data/patches_cabeca.txt`, que o `verify` também pula. `mapa` muda só nesses 232, todos para a frente (184 passam da tarja, 45 avançam; parados na tarja de cima: 789 → 602; os 3 que pareciam fechar — 263, 1638, 2459 — eram o NAL cortado num `00 00 02` logo depois da janela, corrigido em 2026-09-29, linhas 5316–5322); `serie` igual (165). O nível B (362 quadros) ficou de fora. Ver `docs/CENSO_CABECA.md` |
-| 4910–5315 | 406 | **os B 10 e 12 recodificados pelos gêmeos** (2026-09-29): o 10 todo pulado como o 6 (81 bits, 3,9%), o 12 com a sintaxe do 8 (325 bits nos 1.135 bytes de dados, 3,6%; enchimento limpo); os dois NALs fecham no tamanho exato e o JM decodifica o GOP 0 do 0 ao 12 sem erro nem aviso. Linha a linha em `data/patches_gemeos.txt`, que o `verify` também pula. `mapa`, `panorama` e `serie` idênticos — a imagem já era a interpolação, agora vem dos dados. Ver `tools/anchor/gemeos.py` |
-| 5316–5322 | 7 | **escapes restaurados** (2026-09-29): o `03` onde um `00 00 02` (59, 263, 407, 1610, 1638, 2459) ou `00 00 01` (2971, criado pela linha 4.808 do lote da cabeça) cortava o NAL — o quadro parecia inteiro no `mapa` sem ler os dados. Com o escape, os 6 falsos inteiros param no dano real (MB 805–1.278) e o 2971 vai de 960 a 998; `serie` igual. Também em `data/deterministicos.txt`. Guarda: `tools/proibidas.py` (armadilha 62) |
-| 5323–5647 | 325 | **nível B da tarja de cima** (2026-09-29): 163 quadros, distância 1–3 com folga ≥ 10 bits depois da última troca — calibrado nos 26 quadros de controle com evento real na cabeça, onde nenhuma rajada verdadeira passa como troca com essa folga. Linha a linha em `data/patches_cabeca_b.txt`, que o `verify` também pula. `mapa`: os 163 andam (121 passam da tarja); `serie` igual |
-| 5648–5698 | 51 | **escapes `00 00 02` → `00 00 03`** em 49 quadros (2026-09-29, `tools/proibidas.py`): nos quadros bons há 705 escapes contra 2 casos da alternativa de 1 bit (byte de 1 bit zerado antes de um `02`), ~350:1. Ficaram fora os 10 `00 00 00` (voltar custa 2 bits; a alternativa de 1 bit é ~3× mais provável) e o 3444 (legítimo). O `mapa` não julga: o corte dava avanço falso, e 5 quadros recuam para o dano real. Também em `data/deterministicos.txt` |
-| 5699–5704 | 6 | **cabeçalhos do 14 e do 15** (2026-09-29): o 14 com 4 bits pelo molde dos B do GOP 0 (4, 6, 8, 10, 12 e 16 idênticos fora `frame_num`/POC; fica QP 18 como os irmãos, tarja de cima com distância 0); o 15 com a solução A das duas de 2 bits (pesos na progressão do fade; a B dava deslocamento +125). Também em `data/patches_cabecalho.txt`. `mapa`: o 14 de sem imagem ao MB 896, o 15 ao MB 1 — os corpos estão na zona densa |
-| 5705–5752 | 48 | **a tarja de cima do frame 15 com o MB 0 pela física** (2026-09-29): pelos pesos do cabeçalho, o MB 0 é inter da ref0 (o 13, tarja 16 → 17) com resíduo −1 na luma e −1 no Cr; os MBs 1–959, I16x16 DC. Das 45 variantes testadas, a prevista bate em 1,8% (48 de 2.696 bits, uniforme) e a segunda fica em 18%. Linha a linha em `data/patches_cabeca_f15.txt`, que o `verify` também pula. `mapa`: o 15 vai do MB 1 ao 965; `serie` igual |
-| 5753–5881 | 129 | **o QP e a tarja de cima do 17 e do 19** (2026-09-29): o QP do cabeçalho estava errado (17: bit 164, 15 → 11; 19: bit 159, 14 → 12), achado pela física da tarja depois de corrigir o critério do censo; com ele, a tarja bate em 59 de 2.760 bits (17) e 68 de 2.704 (19). O QP em `data/patches_cabecalho.txt`, as 127 trocas da cabeça em `data/patches_cabeca_fis.txt` (o `verify` pula as duas). O peso da ref0 do 19 tem 1 bit errado, ambíguo entre três — não entrou. `mapa`: 17 de 9 a 1.151, 19 de 1 a 1.080; `serie` igual |
-| 5882–5903 | 22 | **cabeçalhos e tarja de cima do GOP 29** (2026-09-30; o IDR 29 segue quebrado, o GOP inteiro depende dele): o QP do 30 (+8 → −8, como os P irmãos; a tarja pulada bate em 56 de 56 bits) e 1 bit da tarja dele; 3 bits da tarja do 54 que o separam dos P irmãos 38/42/46/50 (bytes idênticos); o cabeçalho do 47 (POC 48 → 34, que duplicava o do P 50, e `n1`) e o do 49 (inválido; QP −5 ou −6 ambíguo, ficou −5, 2 trocas a menos) pelo molde dos B irmãos; e 1–2 bits da tarja dos B 35, 37, 48, 49, 55 e 57, que paravam **dentro** da tarja pulada (nível C do censo). O cabeçalho em `data/patches_cabecalho.txt`, a tarja em `data/patches_cabeca_gop29.txt` (o `verify` pula as duas). `mapa`: 30 1 → 1.184, 35 276 → 1.003, 37 542 → 891, 48 e 49 sem imagem → 862 e 985, 54 1 → 990, 55 792 → 997, 57 600 → 987; o 437 e o 438 (quebrados, 159 e 980) deixam de sair — o ffmpeg aprende a profundidade de reordenação dos B mais tarde sem o POC errado do 47; `serie` igual. Fica de fora o QP do B 39 (+6 contra −6 dos irmãos, 1 bit): com ele o quadro para antes |
-| 5904–5930 | 27 | **cabeçalhos e tarja de cima do GOP 58** (2026-09-30; o IDR 58 segue quebrado): o 63 era o P de referência com o `nal_ref_idc` corrompido — saiu a linha 1.474 (`2993169 2`, que o fazia B), entrou o `nal_ref_idc` e o QP −6, o único que casa com a tarja, + 2 bits dela; o 79, o 80 e o 83 pelo molde dos irmãos (o 83 tinha `frame_num` 68); a tarja pulada dos B 62, 76 e 84; o escape `03` antes da cena no 72 (`07`), 76 (`41`) e 84 (`43`); e o 1º byte depois do escape no 74 (`41` → `01`, como os irmãos 68–73). O cabeçalho em `data/patches_cabecalho.txt`, a tarja em `data/patches_cabeca_gop58.txt`. `mapa`: 62 731 → 996, 63 sem imagem → 991, 72 935 → 988, 74 848 → 1.107, 76 82 → 1.102, 79 17 → 992, 80 sem imagem → 1.024, 84 79 → 990; nada muda fora do GOP; `serie` igual |
-| 5931–6605 | 675 | **o que os irmãos de GOP provam, no filme inteiro** (2026-10-01, `tools/varre_irmaos.py`, níveis A e B): **A** — bytes gêmeos do começo do slice (tarja de cima e o escape antes da cena) diferentes de todos os irmãos sãos do mesmo grupo (mesmo tipo, tamanho de cabeçalho, QP, n0/n1); **B** — cabeçalho inválido ou incoerente remontado pelos campos esperados (montador conferido em 3.076 cabeçalhos), sem empate. Saíram 25 determinísticas do `slice_type` que casavam com o `nal_ref_idc` corrompido (armadilha 63). `mapa`: 305 quadros andam, nenhum recua — 186 passam a tarja, 102 que não tinham imagem passam a sair; `serie` 165 igual; nenhuma sequência proibida criada. Fica fora o nível C (41 cabeçalhos com empate) e os 147 em que a correção não muda nada. Linha a linha em `data/patches_irmaos.txt` |
-| 6606–6607 | 2 | **a tarja do P 137** (GOP 128, 2026-10-01): os 2 bits que o separam do irmão 141 (mesmo QP e n0; bytes idênticos até a cena) — o censo da cabeça aponta os mesmos. A varredura dos irmãos não o pegava (exige 2 irmãos sãos). `mapa`: 137 de 97 a 970, nada mais muda; `serie` igual. Também em `data/patches_irmaos.txt` |
-| 6608 | 1 | **o `21` → `01` do fim do IDR 1773** (2026-10-01): o 2º byte da violação de escape `00 00 03 21` (o `02` → `03` já estava). Das 23 trocas de 1 bit que desfazem a violação, só esta fecha a fileira 67 da tarja recodificada em distância 0 (as outras deixam 3–4) e é a melhor desde a 66. Tinha saído em 2026-09-25 com o lote da cauda; volta com a prova nova. Não muda imagem (o 1773 quebra no byte ~32.721, MB 6.940). Também em `data/deterministicos.txt` |
+| | 1 | a linha 1378, `77528961 0` — o `frame_num` do reparo antigo do 2361, que ficou. Reclassificada como cabeçalho: está em `data/lotes/patches_cabecalho.txt` (por isso ele tem 783 linhas, não 782; e mais 8 desde 2026-09-29, os cabeçalhos do 14 e do 15 e o QP do 17 e do 19: 791; e mais 9 em 2026-09-30, os do GOP 29, e 12 do GOP 58: 812; os cabeçalhos do lote dos irmãos estão em `data/lotes/patches_irmaos.txt`) e o `verify` a pula |
+| 1803–2584 | 782 | **cabeçalhos de slice** consertados por coerência (2026-09-18), 570 quadros — linha a linha em `data/lotes/patches_cabecalho.txt`, que o `verify` também pula. Provam o cabeçalho; não trazem imagem nova (o dano segue no corpo). As imagens dos 167 quadros bons foram conferidas byte a byte antes de entrar |
+| 2585 | 1 | `77496469 0` — o `00 00 02` proibido do 2360 restaurado para `03` (armadilha 27, revista); também em `data/lotes/deterministicos.txt` |
+| 2586–2618 | 33 | **caudas de IDR** provadas pela tarja recodificada com CABAC (2026-09-24), 13 IDRs, todas com encaixe desde as fileiras 63–65 — linha a linha em `data/lotes/patches_cauda.txt`, que o `verify` também pula. Provam os bits do fim do NAL; o dano do meio continua. Entraram 65; as 32 de encaixe nas fileiras 66–67 saíram em 2026-09-25 (sintaxe variante na tarja, armadilha 61; `data/lotes/cauda_auditoria.txt`). `mapa` idêntico nas duas mudanças. Ver `docs/planos/PLANO_ANCORA_CAUDA.md` |
+| 2619–3093 | 475 | **caudas de P/B** provadas pela tarja de skips recodificada (2026-09-24), 325 quadros — linha a linha em `data/lotes/patches_cauda_pb.txt`, que o `verify` também pula. Nível A (dist 0–1): 189 quadros, 196 bits; nível B (dist 2): 136 quadros, 279 bits. `mapa` muda só no 2189 (erro do MB 7356 para o 7358, quadro que já era lixo antes da tarja) |
+| 3094–3966 | 873 | **o frame 11 recodificado inteiro** (plano 5, 2026-09-28): a sintaxe do quadro reconstruída pela física do fade e recodificada com CABAC; 818 bits no slice, 55 no enchimento, 3,87% uniforme; o NAL corrigido fecha no tamanho exato — linha a linha em `data/lotes/patches_f11.txt`, que o `verify` também pula (só as 873 juntas fecham o quadro). `mapa` muda só no 11 (MB 1 → 8.160 inteiro); `serie` do filme de 163 para **165** (o 11 e o 12). Ver `docs/planos/PLANO_RECODIFICA_F11.md` |
+| 3967–4909 | 943 | **a tarja de cima recodificada** (censo da cabeça, 2026-09-28): os 960 MBs das fileiras 0–7 recodificados com CABAC a partir do estado exato do começo do slice e comparados com o arquivo byte a byte no NAL; 232 quadros — nível A, 197 P/B com 243 bits (distância 1–3, 16+ bits iguais depois da última troca), e nível I, 35 IDRs com 700 bits (dano uniforme de 1,5–6,6%). Linha a linha em `data/lotes/patches_cabeca.txt`, que o `verify` também pula. `mapa` muda só nesses 232, todos para a frente (184 passam da tarja, 45 avançam; parados na tarja de cima: 789 → 602; os 3 que pareciam fechar — 263, 1638, 2459 — eram o NAL cortado num `00 00 02` logo depois da janela, corrigido em 2026-09-29, linhas 5316–5322); `serie` igual (165). O nível B (362 quadros) ficou de fora. Ver `docs/CENSO_CABECA.md` |
+| 4910–5315 | 406 | **os B 10 e 12 recodificados pelos gêmeos** (2026-09-29): o 10 todo pulado como o 6 (81 bits, 3,9%), o 12 com a sintaxe do 8 (325 bits nos 1.135 bytes de dados, 3,6%; enchimento limpo); os dois NALs fecham no tamanho exato e o JM decodifica o GOP 0 do 0 ao 12 sem erro nem aviso. Linha a linha em `data/lotes/patches_gemeos.txt`, que o `verify` também pula. `mapa`, `panorama` e `serie` idênticos — a imagem já era a interpolação, agora vem dos dados. Ver `tools/anchor/gemeos.py` |
+| 5316–5322 | 7 | **escapes restaurados** (2026-09-29): o `03` onde um `00 00 02` (59, 263, 407, 1610, 1638, 2459) ou `00 00 01` (2971, criado pela linha 4.808 do lote da cabeça) cortava o NAL — o quadro parecia inteiro no `mapa` sem ler os dados. Com o escape, os 6 falsos inteiros param no dano real (MB 805–1.278) e o 2971 vai de 960 a 998; `serie` igual. Também em `data/lotes/deterministicos.txt`. Guarda: `tools/escapes/proibidas.py` (armadilha 62) |
+| 5323–5647 | 325 | **nível B da tarja de cima** (2026-09-29): 163 quadros, distância 1–3 com folga ≥ 10 bits depois da última troca — calibrado nos 26 quadros de controle com evento real na cabeça, onde nenhuma rajada verdadeira passa como troca com essa folga. Linha a linha em `data/lotes/patches_cabeca_b.txt`, que o `verify` também pula. `mapa`: os 163 andam (121 passam da tarja); `serie` igual |
+| 5648–5698 | 51 | **escapes `00 00 02` → `00 00 03`** em 49 quadros (2026-09-29, `tools/escapes/proibidas.py`): nos quadros bons há 705 escapes contra 2 casos da alternativa de 1 bit (byte de 1 bit zerado antes de um `02`), ~350:1. Ficaram fora os 10 `00 00 00` (voltar custa 2 bits; a alternativa de 1 bit é ~3× mais provável) e o 3444 (legítimo). O `mapa` não julga: o corte dava avanço falso, e 5 quadros recuam para o dano real. Também em `data/lotes/deterministicos.txt` |
+| 5699–5704 | 6 | **cabeçalhos do 14 e do 15** (2026-09-29): o 14 com 4 bits pelo molde dos B do GOP 0 (4, 6, 8, 10, 12 e 16 idênticos fora `frame_num`/POC; fica QP 18 como os irmãos, tarja de cima com distância 0); o 15 com a solução A das duas de 2 bits (pesos na progressão do fade; a B dava deslocamento +125). Também em `data/lotes/patches_cabecalho.txt`. `mapa`: o 14 de sem imagem ao MB 896, o 15 ao MB 1 — os corpos estão na zona densa |
+| 5705–5752 | 48 | **a tarja de cima do frame 15 com o MB 0 pela física** (2026-09-29): pelos pesos do cabeçalho, o MB 0 é inter da ref0 (o 13, tarja 16 → 17) com resíduo −1 na luma e −1 no Cr; os MBs 1–959, I16x16 DC. Das 45 variantes testadas, a prevista bate em 1,8% (48 de 2.696 bits, uniforme) e a segunda fica em 18%. Linha a linha em `data/lotes/patches_cabeca_f15.txt`, que o `verify` também pula. `mapa`: o 15 vai do MB 1 ao 965; `serie` igual |
+| 5753–5881 | 129 | **o QP e a tarja de cima do 17 e do 19** (2026-09-29): o QP do cabeçalho estava errado (17: bit 164, 15 → 11; 19: bit 159, 14 → 12), achado pela física da tarja depois de corrigir o critério do censo; com ele, a tarja bate em 59 de 2.760 bits (17) e 68 de 2.704 (19). O QP em `data/lotes/patches_cabecalho.txt`, as 127 trocas da cabeça em `data/lotes/patches_cabeca_fis.txt` (o `verify` pula as duas). O peso da ref0 do 19 tem 1 bit errado, ambíguo entre três — não entrou. `mapa`: 17 de 9 a 1.151, 19 de 1 a 1.080; `serie` igual |
+| 5882–5903 | 22 | **cabeçalhos e tarja de cima do GOP 29** (2026-09-30; o IDR 29 segue quebrado, o GOP inteiro depende dele): o QP do 30 (+8 → −8, como os P irmãos; a tarja pulada bate em 56 de 56 bits) e 1 bit da tarja dele; 3 bits da tarja do 54 que o separam dos P irmãos 38/42/46/50 (bytes idênticos); o cabeçalho do 47 (POC 48 → 34, que duplicava o do P 50, e `n1`) e o do 49 (inválido; QP −5 ou −6 ambíguo, ficou −5, 2 trocas a menos) pelo molde dos B irmãos; e 1–2 bits da tarja dos B 35, 37, 48, 49, 55 e 57, que paravam **dentro** da tarja pulada (nível C do censo). O cabeçalho em `data/lotes/patches_cabecalho.txt`, a tarja em `data/lotes/patches_cabeca_gop29.txt` (o `verify` pula as duas). `mapa`: 30 1 → 1.184, 35 276 → 1.003, 37 542 → 891, 48 e 49 sem imagem → 862 e 985, 54 1 → 990, 55 792 → 997, 57 600 → 987; o 437 e o 438 (quebrados, 159 e 980) deixam de sair — o ffmpeg aprende a profundidade de reordenação dos B mais tarde sem o POC errado do 47; `serie` igual. Fica de fora o QP do B 39 (+6 contra −6 dos irmãos, 1 bit): com ele o quadro para antes |
+| 5904–5930 | 27 | **cabeçalhos e tarja de cima do GOP 58** (2026-09-30; o IDR 58 segue quebrado): o 63 era o P de referência com o `nal_ref_idc` corrompido — saiu a linha 1.474 (`2993169 2`, que o fazia B), entrou o `nal_ref_idc` e o QP −6, o único que casa com a tarja, + 2 bits dela; o 79, o 80 e o 83 pelo molde dos irmãos (o 83 tinha `frame_num` 68); a tarja pulada dos B 62, 76 e 84; o escape `03` antes da cena no 72 (`07`), 76 (`41`) e 84 (`43`); e o 1º byte depois do escape no 74 (`41` → `01`, como os irmãos 68–73). O cabeçalho em `data/lotes/patches_cabecalho.txt`, a tarja em `data/lotes/patches_cabeca_gop58.txt`. `mapa`: 62 731 → 996, 63 sem imagem → 991, 72 935 → 988, 74 848 → 1.107, 76 82 → 1.102, 79 17 → 992, 80 sem imagem → 1.024, 84 79 → 990; nada muda fora do GOP; `serie` igual |
+| 5931–6605 | 675 | **o que os irmãos de GOP provam, no filme inteiro** (2026-10-01, `tools/cabecalho/varre_irmaos.py`, níveis A e B): **A** — bytes gêmeos do começo do slice (tarja de cima e o escape antes da cena) diferentes de todos os irmãos sãos do mesmo grupo (mesmo tipo, tamanho de cabeçalho, QP, n0/n1); **B** — cabeçalho inválido ou incoerente remontado pelos campos esperados (montador conferido em 3.076 cabeçalhos), sem empate. Saíram 25 determinísticas do `slice_type` que casavam com o `nal_ref_idc` corrompido (armadilha 63). `mapa`: 305 quadros andam, nenhum recua — 186 passam a tarja, 102 que não tinham imagem passam a sair; `serie` 165 igual; nenhuma sequência proibida criada. Fica fora o nível C (41 cabeçalhos com empate) e os 147 em que a correção não muda nada. Linha a linha em `data/lotes/patches_irmaos.txt` |
+| 6606–6607 | 2 | **a tarja do P 137** (GOP 128, 2026-10-01): os 2 bits que o separam do irmão 141 (mesmo QP e n0; bytes idênticos até a cena) — o censo da cabeça aponta os mesmos. A varredura dos irmãos não o pegava (exige 2 irmãos sãos). `mapa`: 137 de 97 a 970, nada mais muda; `serie` igual. Também em `data/lotes/patches_irmaos.txt` |
+| 6608 | 1 | **o `21` → `01` do fim do IDR 1773** (2026-10-01): o 2º byte da violação de escape `00 00 03 21` (o `02` → `03` já estava). Das 23 trocas de 1 bit que desfazem a violação, só esta fecha a fileira 67 da tarja recodificada em distância 0 (as outras deixam 3–4) e é a melhor desde a 66. Tinha saído em 2026-09-25 com o lote da cauda; volta com a prova nova. Não muda imagem (o 1773 quebra no byte ~32.721, MB 6.940). Também em `data/lotes/deterministicos.txt` |
 
 **18 pares de linhas duplicadas** se cancelam de propósito (XOR duas vezes é
 identidade), desfazendo reparos que foram aceitos por engano. Conferido par a
@@ -217,12 +269,12 @@ que só vale sem o export. Detalhes em `docs/BIBLIOTECAS.md`.
 ```bash
 gcc -O2 -o reparador.exe src/reparador.c src/juizes.c $(pkg-config --cflags --libs libavcodec libavutil)
 
-python tools/ferramentas.py base  "$MP4" patches.txt   # só na 1a vez; hoje aborta (ver abaixo)
-python tools/ferramentas.py index "$MP4" index.txt patches.txt
+python tools/arquivo/ferramentas.py base  "$MP4" patches.txt   # só na 1a vez; hoje aborta (ver abaixo)
+python tools/arquivo/ferramentas.py index "$MP4" index.txt patches.txt
 
 ./reparador.exe "$MP4" index.txt patches.txt repair 0 500 4096
 BASE_N=1338 ./reparador.exe "$MP4" index.txt patches.txt verify
-python tools/ferramentas.py build "$MP4" patches.txt output/reparado.mp4
+python tools/arquivo/ferramentas.py build "$MP4" patches.txt output/reparado.mp4
 ```
 
 `patches.txt` é carregado inteiro na inicialização: o processo é retomável,
@@ -232,15 +284,15 @@ Os 25 modos do reparador e as variáveis de ambiente: [`docs/MODOS.md`](docs/MOD
 
 **Vídeo assistível** — o `serie` extrai cada trecho com o critério rigoroso e o
 `remontar.py` preenche o que ele recusa pela média dos vizinhos de exibição,
-registrando cada quadro inventado em `data/remontados.txt`. O `remontar.py`
+registrando cada quadro inventado em `data/reconstrucao/remontados.txt`. O `remontar.py`
 **anexa** a esse registro: para remontar o filme todo, apagar o arquivo antes.
 Os YUVs são imagens da família — fora do git (`output/` ou o scratchpad).
 
 ```bash
-rm -f data/remontados.txt
+rm -f data/reconstrucao/remontados.txt
 for tr in "0 12" "2333 2361" "3319 3444"; do set -- $tr
   TARJA=1 ./reparador.exe "$MP4" index.txt patches.txt serie $1 $2 $SB/f_$1.yuv $SB/m_$1.txt
-  python tools/remontar.py $SB/f_$1.yuv $SB/m_$1.txt "$MP4" index.txt patches.txt $SB/r_$1.yuv
+  python tools/reconstrucao/remontar.py $SB/f_$1.yuv $SB/m_$1.txt "$MP4" index.txt patches.txt $SB/r_$1.yuv
 done
 ```
 
@@ -311,13 +363,13 @@ vez na sessão que a faixa liberada entra nessa faixa nos dois planos — 30 dos
 
 **Nada disso está no `patches.txt` e não deve entrar.** Ponto de partida de
 busca não é conserto: o quadro segue borrado da linha 316 para baixo. A cadeia
-está em [`data/candidatos_idr3047.txt`](data/candidatos_idr3047.txt) com a
+está em [`data/propostas/candidatos_idr3047.txt`](data/propostas/candidatos_idr3047.txt) com a
 condição de promoção escrita.
 
 Como retomar:
 
 ```bash
-cat patches.txt data/candidatos_idr3047.txt | grep -E '^[0-9]+ [0-9]+$' > $SB/cad.txt
+cat patches.txt data/propostas/candidatos_idr3047.txt | grep -E '^[0-9]+ [0-9]+$' > $SB/cad.txt
 VISUAL=1 PISO_TRINCA=1 PISO_CROMA=1 BASE=-1 ./reparador.exe "$MP4" index.txt $SB/cad.txt avanco 3047 1 4450 20000 $SB/e3.txt
 VISUAL=1 ./reparador.exe "$MP4" index.txt $SB/cad.txt trinca 3047 <lista>   # mede os sobreviventes
 ```
@@ -326,8 +378,8 @@ VISUAL=1 ./reparador.exe "$MP4" index.txt $SB/cad.txt trinca 3047 <lista>   # me
 
 O bit-rot vem em **zonas** de 2–5% dos bits trocados; fora delas o arquivo está
 praticamente limpo. Medido em conteúdo conhecido, no MP4 original
-(`python tools/mapa_dano.py`, detalhe em
-[`data/mapa_dano.txt`](data/mapa_dano.txt)):
+(`python tools/medidas/mapa_dano.py`, detalhe em
+[`data/medidas/mapa_dano.txt`](data/medidas/mapa_dano.txt)):
 
 | régua | limpo | danificado |
 |---|---|---|
@@ -343,7 +395,7 @@ alinhamento (bit no byte e posição uniformes), mas as trocas se repelem a meno
 de 8 bits (1/3 do esperado) e raramente caem duas no mesmo byte (RASTREIO,
 "Frame 13 — o dano denso").
 
-**Os 1.439 quadros não inteiros, por onde está o dano** ([`data/alvos.txt`](data/alvos.txt)):
+**Os 1.439 quadros não inteiros, por onde está o dano** ([`data/medidas/alvos.txt`](data/medidas/alvos.txt)):
 435 com **cabeçalho do slice inválido** pela norma (o caso do frame 11; 151 P,
 279 B), 407 que param antes de 512 bytes, 57 entre 512 B e 2 KB, 517 depois de
 2 KB, 23 sem imagem sem causa visível. "Inteiro" = MB final **e** imagem emitida

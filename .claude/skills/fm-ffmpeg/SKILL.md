@@ -36,7 +36,7 @@ ffmpeg -hide_banner -loglevel error -threads 1 -f h264 -i in.h264 \
 | comparar pixel, contar quadro | `-threads 1` sempre (armadilha 47) |
 | onde o dano começa | `-ec 0 -skip_loop_filter all` (modo limpo, armadilha 60) |
 | a imagem que os P/B referenciam | `-ec 0` com o filtro de blocos (`limpo(filtro=True)`) |
-| quantos MBs foram ocultados | `-debug pict` (`tools/ocultacao.py`), ou `concealing N` no log |
+| quantos MBs foram ocultados | `-debug pict` (`tools/medidas/ocultacao.py`), ou `concealing N` no log |
 | cabeçalho válido pela norma | `-bsf:v trace_headers -f null -` |
 | quais quadros saem | `ffprobe -show_entries frame=pkt_pos` |
 
@@ -49,7 +49,7 @@ ou PGM em `output/` ou no scratchpad, fora do git.
 - **"Sem erro" não é inteiro**: slice que acaba cedo só aparece no
   `concealing N`, em nível INFO (armadilha 59).
 - **`00 00 0x` (x < 3) corta o NAL** e o quadro parece inteiro lendo 3 bytes
-  (armadilha 62): `python tools/proibidas.py` depois de todo lote.
+  (armadilha 62): `python tools/escapes/proibidas.py` depois de todo lote.
 - Não confere o bit de alinhamento CABAC nem `slice_type` SP/SI (armadilha 55);
   cabeçalho recusado sai `no frame!`, sem erro de MB.
 - `err_recognition` não ajuda (armadilha 7).

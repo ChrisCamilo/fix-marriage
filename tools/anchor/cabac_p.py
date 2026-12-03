@@ -53,7 +53,7 @@
 #              lido ao comecar o MB (inclui os 9 da inicializacao)
 #     tipo     como no codifica
 import json, os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
 from cabac_enc import RL, MPS, LPS
 
 TAB = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ctx_init.json')))

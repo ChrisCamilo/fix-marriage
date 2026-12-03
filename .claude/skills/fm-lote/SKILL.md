@@ -25,7 +25,7 @@ usuário antes do primeiro bit.
 
 - Conferir a condição de entrada inteira (empates, distância, folga, controle
   num quadro bom, `mapa` antes/depois na cópia).
-- `python tools/proibidas.py` com o lote aplicado numa **cópia**: nenhum
+- `python tools/escapes/proibidas.py` com o lote aplicado numa **cópia**: nenhum
   `00 00 0x` novo (armadilha 62).
 - A lista em `data/`: cabeçalho de linhas `#` (o que prova, a data, a
   aprovação, as linhas do `patches.txt` que ocupa) e depois uma linha
@@ -51,7 +51,7 @@ grep -v '^#' data/<lote>.txt >> patches.txt          # ou a remoção aprovada
 wc -l patches.txt
 ./reparador.exe "$MP4" index.txt patches.txt mapa > $SB/mapa_depois.txt
 TARJA=1 ./reparador.exe "$MP4" index.txt patches.txt serie 0 3444 $SB/f.yuv $SB/m.txt
-python tools/proibidas.py
+python tools/escapes/proibidas.py
 BASE_N=1338 ./reparador.exe "$MP4" index.txt patches.txt verify | tail -3
 ```
 
