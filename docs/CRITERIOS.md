@@ -170,6 +170,86 @@ dizendo o que foi visto.
 - **olhar em resolução cheia**. Métrica agregada esconde dano local: foi assim
   que o frame 3428 quase entrou com quebra de macrobloco visível.
 
+### Juiz de borda: os MBs que o candidato destrava (2026-12-03)
+
+`tools/medidas/juiz_borda.py`, segundo estágio sobre a saída do `avanco`.
+
+**O buraco que ele tapa.** No `reparador.c`, `trinca_ok` com `INTACTO_ATE` +
+`TARJA_DESCE` aprova sem julgar as fileiras entre a linha intacta e a tarja
+(`TARJA_DESCE` nem é satisfazível em P comum: a ocultação copia uma tarja
+perfeita da referência). Plantando 1 bit no 2342, 606 candidatos com mb ≥ 5000
+passavam com as fileiras de cima idênticas e a tarja perfeita. Desses, 259
+tinham até a grade de tipos de MB igual à verdadeira, e os primeiros MBs novos
+saíam errados em 6 a 19 níveis de luma: o defeito "quase imperceptível" dos
+candidatos antigos (armadilha 65).
+
+**A medida.** Tudo no modo limpo (`-ec 0 -skip_loop_filter all`, `-threads 1`).
+- **Excesso de borda de um MB:** o degrau médio nas bordas de cima e da
+  esquerda, menos o gradiente médio das linhas logo de dentro e de fora. Um
+  bloco deslocado em nível dá degrau; conteúdo contínuo dá cerca de zero.
+- **Bloco:** a média de 16 MBs seguidos, **menos o mesmo bloco no quadro de
+  referência anterior** (o P/I de antes, inteiro e certo). Assim, borda que a
+  cena já tinha não conta.
+- **Escore do candidato:** o pior bloco de `m_lo` até o alcance.
+  - `m_c` é o primeiro MB que o candidato muda; `m_lo` é o menor `m_c` entre
+    todos os candidatos.
+  - Entre `m_lo` e `m_c` a imagem é a do base, e assim o lixo do base entra na
+    conta quando o candidato troca um bit depois do estrago verdadeiro.
+
+**O veredito é pela ordem, não por limiar.**
+- Entre os candidatos que alcançam ao menos uma fileira (120 MBs) depois de
+  `m_c`, o menor escore é **MELHOR**, e quem passa de 1,25× esse escore é
+  **REPROVADO**.
+- Dois MELHOR com imagens a no máximo ±2 um do outro são **EMPATE**; se
+  diferem mais, **DÚVIDA**. Nos dois casos, vão para o olho.
+- Os de alcance menor que uma fileira são **CURTO**: pouca evidência. No 3328,
+  425 falsos curtos passavam por qualquer limiar.
+- O p99 dos blocos genuínos (fileiras intactas do próprio base) só gera aviso.
+
+**Banco de controle** (1 bit plantado em quadro íntegro; o juiz não sabe qual):
+
+| caso | candidatos que avançam | verdade | falso longo seguinte |
+|---|---|---|---|
+| 2342 P, 60% | 879 | 0,55 MELHOR, EMPATE com o irmão de sinal | 3,15 |
+| 2350 P | 2.422 | 0,52 | 1,39 |
+| 3328 P | 4.930 | 2,90 | 3,85 (a menor razão: 1,33) |
+| 3340 P | 32 | 5,19 | 15,48 |
+| 3357 P | 686 | 2,29 | 5,65 |
+| 3381 P | 532 | 0,80 | 2,62 |
+| 3402 P | 2.061 | 0,43 | 2,02 |
+| 3410 P | 47 | 2,26 | 7,31 |
+| **fora da amostra:** 2354 P | 2.543 | 0,66 | 2,03 |
+| 3365 P | 1.985 | 2,59 | 13,54 |
+| 3389 P | 1 | 0,58 | — |
+| 3373 P, **15%** (fileira 12) | 19 | 1,02 | 3,99 |
+| 2346 P, 15% (fileira 15) | 945 | 0,67 | 2,24 |
+| 2338 P, **90%** (fileira 53) | 974 | 0,54 | 1,35 |
+| 3385 P, 90% | 1 | 1,05 (aviso: 2,0× o p99) | — |
+| 3386 B | 1 | 0,59 | — |
+| **2348 B** | 1.127 | 0,39, **7º lugar** | 0,16 |
+
+Nos 15 P medidos, a verdade foi a MELHOR, sozinha ou em EMPATE com o irmão de
+sinal. Dos 11.580 falsos dos 8 primeiros quadros, ao menos 9.550 passavam no juiz
+antigo (fileiras de cima intactas e tarja perfeita).
+
+**Os limites, escritos:**
+- **Limiar absoluto não serve.** O 1,5× p99, ajustado nos 8 primeiros quadros,
+  reprovou a verdade em 2 dos 7 P novos (2354: 0,66 contra 0,56; 3385: 1,05
+  contra 0,80). Entre quadros, o pior bloco genuíno varia 10×, conforme o
+  conteúdo e o movimento.
+- **Quadro B não é julgado por borda.** No 2348, falsos errados em até 162
+  níveis ficaram abaixo da verdade: o B copia conteúdo plausível das
+  referências, e a cópia não deixa degrau. A ferramenta avisa.
+- **Bin bypass não se separa** (armadilha 66). O irmão `76757900 4` do 2342 só
+  inverte o sinal de um DC: o estado do CABAC fica idêntico e a diferença é ±1
+  em 267 pixels. Sai como EMPATE.
+- **A referência tem que estar certa.** Na cadeia, ela é o quadro anterior já
+  reparado. Com a referência também estragada (3393 sobre 3389), o próprio
+  `avanco` não achou candidato, e o juiz ficou sem o que julgar.
+- **Custo.** Uma decodificação do GOP por candidato: 879 candidatos em cerca de
+  3 minutos com 10 threads. Em C, dentro do `avanco`, sairia quase de graça,
+  mas pede um segundo contexto do decodificador em modo limpo.
+
 ## Geometria da tarja — medida, não estimada
 
 Medida nos 16 frames que **nunca precisaram de reparo** (4 do GOP 2333, 12 do

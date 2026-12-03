@@ -16,11 +16,11 @@ Várias são a mesma lição em outra roupa; quem cai numa deve ler a família
 | quadro bom sobre referência ruim | 12, 21, 56 |
 | cópia passa por quadro bom | 11, 26 |
 | detectar listra e borrão | 16, 18, 21, 38, 40 |
-| a métrica otimizada deixa de medir | 2, 8, 17, 19, 39, 46, 53 |
+| a métrica otimizada deixa de medir | 2, 8, 17, 19, 39, 46, 53, 65 |
 | nota máxima para quadro que não existe ou é lixo | 32, 33, 41, 52 |
 | critério insatisfazível, e o zero falso | 13, 22, 23, 30, 35 |
-| calibrar no lugar certo, contra o quadro bom | 4, 15, 25, 27, 36, 42, 43, 45 |
-| onde está o bit | 9, 14, 20, 44, 60, 64 |
+| calibrar no lugar certo, contra o quadro bom | 4, 15, 25, 27, 36, 42, 43, 45, 65 |
+| onde está o bit | 9, 14, 20, 44, 60, 64, 66 |
 | medir a coisa errada | 10, 34, 47, 49 |
 | invariante e o campo errado | 24, 28, 57, 61, 63 |
 | progresso e dois juízes | 29, 31 |
@@ -1326,3 +1326,38 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     posição do JM contra o tamanho do NAL — calibrado nos íntegros assim
     mesmo, então vale como régua, mas os "77–95 bytes antes do fim" não são
     bytes do arquivo.
+
+65. **Grade de tipos de MB igual não é MB igual — e a ocultação esconde onde
+    começa o erro.** Num bit plantado no 2342 (2026-12-03), 259 candidatos
+    falsos davam ao `ffmpeg -debug mb_type` a **mesma grade de tipos** do
+    quadro bom até onde chegavam, e o juiz de então os aprovava (fileiras de
+    cima intactas, tarja perfeita). No modo limpo, os primeiros MBs novos já
+    saíam errados por 6 a 19 níveis de luma, crescendo para 150+ depois:
+    quase invisível no começo, que é exatamente o "consertava uma parte e
+    quebrava algo que o olho mal vê". Medir com a ocultação ligada engana duas
+    vezes: o ffmpeg oculta MBs **antes** do MB do erro (a diferença aparece
+    deslocada) e o deblocking espalha ±1 para a fileira de cima (o primeiro MB
+    "diferente" sai 88 MBs antes do certo). Regra: candidato se compara no
+    modo limpo (`-ec 0 -skip_loop_filter all`), por pixel, e o juiz da região
+    nova é a emenda com os vizinhos (`tools/medidas/juiz_borda.py`,
+    `CRITERIOS.md` §"Juiz de borda"). Contar tipos por fileira também não
+    serve de juiz: entre um P bom e o P anterior a distância de tipos por
+    fileira tem p90 de 224 em 240 (não discrimina nada), e contra as fileiras
+    de cima derrubou só 123 de 783 falsos (`INVESTIGACOES.md`). E o limiar
+    não se calibra entre quadros: o pior bloco genuíno vai de 1,3 a 6,7
+    conforme o conteúdo; calibra-se nas fileiras intactas do próprio quadro.
+
+66. **Dois bits, o mesmo estado do CABAC: o bin bypass.** No mesmo 2342, o bit
+    irmão do plantado (`76757900 4` no lugar de `76757900 3`) leva o quadro a
+    8.160 MBs com a tarja perfeita, a grade de tipos idêntica e o estado do
+    decodificador aritmético (posição, range, value no `JM_MBINFO`)
+    **idêntico em todos os MBs** — inclusive no último. O traço do JM mostra
+    a única diferença: o sinal do `DC luma 16x16` do MB 4814 (+1 contra −1).
+    O sinal é bin bypass; trocar o bit que ele consome inverte o sinal e não
+    mexe no estado. Na imagem: 267 pixels a ±1, JM e ffmpeg concordando.
+    Nenhum juiz do bitstream separa esses dois (consumo, recodificação da
+    cauda, sincronia, alcance); só o conteúdo, e ±1 num bloco não dá para
+    nenhum juiz de imagem honesto. Regra: candidatos aprovados cujas imagens
+    diferem no máximo ±2 são **empate**, não aprovação — vão para o olho do
+    usuário com a região que muda, e nenhum entra no `patches.txt` por ordem
+    de varredura.
