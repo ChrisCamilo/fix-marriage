@@ -247,6 +247,43 @@ ver `docs/IDRS.md`.)
 
 ## 8. Commits — um por ideia
 
+Formato (o mesmo padrão do APC Universal Repair, com a descrição em
+português):
+
+```
+tipo: Descrição curta do que muda
+
+Corpo explicando o porquê e a descoberta que motivou a mudança.
+
+Co-Authored-By: <a linha de atribuição que a sessão der>
+```
+
+- `tipo` em minúsculas, dois-pontos, espaço; a descrição começa com
+  maiúscula, verbo no presente ("Aplica", "Corrige", "Adiciona"), sem ponto
+  final, cabendo em ~72 caracteres.
+- **Corpo em português explicando o porquê, não o quê** — o diff já diz o
+  quê. A descoberta entra na mensagem: foi assim que ficou registrado que o
+  IDR 1802 tem duas soluções de 1 bit válidas, informação que se perderia se o
+  commit dissesse apenas "adiciona modo unico". Números medidos entram com o
+  valor ("`mapa`: 305 quadros andam, nenhum recua").
+- Não inventar tipo fora da tabela.
+
+| tipo | para quê |
+|---|---|
+| `patch` | mudança no `patches.txt` e na lista de `data/` do lote. **Sempre com a aprovação do usuário escrita no corpo** ("aprovado pelo usuário em 2026-10-01") — a linha afirma "este bit estava corrompido" |
+| `feat` | ferramenta, modo ou juiz novo |
+| `fix` | correção de defeito no código |
+| `refactor` | reestrutura sem mudar a saída — provado com a regressão ou com a saída byte a byte, e a prova vai no corpo |
+| `perf` | mesma saída, mais rápido (o `PREFIXO`, a paralelização) |
+| `test` | o arnês de regressão, os testes dos juízes, a referência em `data/regression/` |
+| `docs` | documentos e números medidos: `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/` |
+| `data` | registro derivado em `data/` que não é patch: medida regerada (`mapa_dano`, `alvos`, `remontados`), candidatos, comentários das listas |
+| `dev` | as skills (`.claude/skills/`), comentário no meio do código, script e configuração local |
+| `chore` | `.gitignore`, `.gitattributes`, compilação |
+| `revert` | desfaz um commit anterior |
+
+Os commits anteriores a 2026-12-03 não têm tipo; não reescrever o histórico.
+
 **Cada commit carrega uma ideia só.** Se a mensagem precisa de "e" para dizer o
 que foi feito, provavelmente são dois commits.
 
@@ -254,17 +291,17 @@ Não misturar num mesmo commit: correção de bug, funcionalidade nova, atualiza
 de documento, ajuste de formatação. Mesmo que tenham nascido do mesmo trabalho,
 são ideias distintas e se revisam separado. Em particular, **atualizar o
 `README.md` com números medidos é commit próprio**, separado do código que
-produziu os números — o código é uma ideia, o resultado é outra.
+produziu os números — o código é uma ideia, o resultado é outra. E o lote que
+entra no `patches.txt` (`patch:`) vai separado dos números que ele rendeu
+(`docs:`).
 
 **Commitar assim que a ideia fecha**, não acumular para o fim da sessão. Se o
 próximo passo é disparar uma corrida de 30 minutos, o código vai commitado
 antes: aí o que se perde num acidente é o resultado, que se refaz, e não o
 código.
 
-Mensagem em português explicando o **porquê**, não o quê — o diff já diz o quê.
-E a descoberta que motivou a mudança entra na mensagem: foi assim que ficou
-registrado que o IDR 1802 tem duas soluções de 1 bit válidas, informação que se
-perderia se o commit dissesse apenas "adiciona modo unico".
+**Nunca `git push`** — o push é do usuário (§1). Procedimento e conferências
+antes de cada commit: skill `fm-commit`.
 
 ## 9. Higiene
 
@@ -274,3 +311,15 @@ perderia se o commit dissesse apenas "adiciona modo unico".
 - Corridas longas: rodar em background e redirecionar a saída, que é volumosa.
   Não filtrar a saída com `grep` no redirecionamento — os dados dos outros casos
   se perdem e a corrida tem que ser refeita.
+- **Script com escape ou aspas não vai em heredoc do bash.** Um Python com
+  `\n` nas strings chegou ao arquivo com quebras de linha de verdade, e a
+  compilação falhou em silêncio. Escrever o script num arquivo do scratchpad
+  (ou usar a ferramenta de edição) e rodar; heredoc curto, entre aspas
+  (`<<'EOF'`), só para mensagem de commit e texto sem barra invertida. Depois
+  de uma edição por script, ler as linhas que ele tocou.
+- **Nada de que o projeto precisa mora no scratchpad.** Ele é apagado pela
+  limpeza de temporários: o JM, a amostra do IDR em I_PCM e o
+  `juiz_encoder.py` se perderam assim (`docs/BIBLIOTECAS.md`). Ferramenta
+  que vale vai para `tools/`; dependência externa, para uma pasta durável
+  registrada no `BIBLIOTECAS.md`. No scratchpad ficam só saídas de corrida e
+  imagens.
