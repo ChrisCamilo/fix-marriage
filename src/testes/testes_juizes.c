@@ -140,6 +140,29 @@ int main(void) {
     confere("maior corrida abaixo do piso: REPROVADO", ver[0], BORDA_REPROVADO);
     free(ex); free(exr); free(Z);
 
+    puts("\njuiz de ritmo: a inversa da curva bytes -> MB");
+    int cb[3] = { 1000, 2000, 3000 }, cm[3] = { 100, 300, 300 };
+    confere("MB 50: metade do 1o trecho, byte 500", lround(ritmo_bytes(cb, cm, 3, 50)), 500);
+    confere("MB 200: byte 1500", lround(ritmo_bytes(cb, cm, 3, 200)), 1500);
+    confere("MB 300: onde o patamar comeca, 2000", lround(ritmo_bytes(cb, cm, 3, 300)), 2000);
+    confere("MB 301: a curva nao alcanca (NAN)", !!isnan(ritmo_bytes(cb, cm, 3, 301)), 1);
+    confere("curva vazia: NAN", !!isnan(ritmo_bytes(cb, cm, 0, 10)), 1);
+    puts("\njuiz de ritmo: o irmao que acompanha");
+    double pre[4] = { 2000, 1100, NAN, 300 }, rp;
+    confere("o mais parecido (1100 para 1000), nao o liso", ritmo_irmao(4, pre, 1000, 480, &rp), 1);
+    confere("r_pre dele: 0,91 (x100)", lround(rp * 100), 91);
+    confere("alvo sem gasto antes: nenhum", ritmo_irmao(4, pre, 0, 480, &rp), -1);
+    puts("\njuiz de ritmo: quando da para julgar (numeros da fase 0)");
+    confere("2359, MELHOR do estagio 1: medivel", ritmo_medivel(446, 2703, 0.96), RITMO_OK);
+    confere("3372: nenhum irmao acompanha (0,57)", ritmo_medivel(1665, 95, 0.57), RITMO_NAO_ACOMPANHA);
+    confere("3378: irmao liso (0,30 B/MB)", ritmo_medivel(2238, 671, 1.06), RITMO_LISO);
+    confere("trecho de 195 MBs: curto", ritmo_medivel(195, 1236, 0.96), RITMO_CURTO);
+    confere("sem irmao", ritmo_medivel(446, 2703, NAN), RITMO_SEM_IRMAO);
+    puts("\njuiz de ritmo: o nivel pelos dois cortes");
+    confere("alcanca com 0,4 E: REPROVA", ritmo_nivel(1, 1), RITMO_REPROVA);
+    confere("so com 0,6 E: DUVIDA", ritmo_nivel(0, 1), RITMO_DUVIDA);
+    confere("precisa de mais de 0,6 E: OK", ritmo_nivel(0, 0), RITMO_OK);
+
     free(Y);
     printf("\n%s\n", falhas ? "HOUVE FALHA" : "todos passaram");
     return falhas != 0;
