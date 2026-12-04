@@ -3467,16 +3467,17 @@ static int modo_trinca(int argc, char **argv) {
  * Segundo estagio sobre a saida do `avanco`: o trinca_ok aprova sem julgar as
  * fileiras entre a linha intacta e a tarja, e 259 falsos do 2342 tinham ate a
  * grade de tipos de MB igual a verdadeira (armadilha 65). As medidas sao puras,
- * no juizes.c; aqui fica a politica: quem e a referencia, m_lo, a ordem, o
+ * no juizes.c; aqui fica a politica: quem e a referencia, m_lo, o limiar, o
  * empate. Porte do tools/medidas/juiz_borda.py (commit 11eea46, removido no
- * porte), validado contra ele no banco: m_c e escore iguais candidato a
- * candidato. */
+ * porte). Desde o banco de dois bits (2026-12-03) julga pela corrida limpa, e
+ * vale para quadro P e B. */
 typedef struct {
     long off; int bit; int mb;     /* da lista: o bit e onde o avanco disse que ele para */
     int m_c;                        /* primeiro MB que o candidato muda no base */
     int estado;                     /* -1 medido; BORDA_SEM_EFEITO; BORDA_SEM_QUADRO */
     float *ex;                      /* excesso por MB, so dos medidos */
-    double escore; int v;
+    int corrida, total;             /* blocos limpos a partir de m_lo; blocos de m_lo ao alcance */
+    int v;
     char nota[400];
 } BordaCand;
 static BordaCand *bcs = NULL;
@@ -3540,7 +3541,8 @@ static uint8_t *borda_imagem(int t, const uint8_t *alt, int alt_len) {
     return y;
 }
 
-/* Ordem de impressao: veredito, depois escore, depois a ordem da lista.
+/* Ordem de impressao: veredito, depois a corrida (maior primeiro), depois a
+ * ordem da lista.
  *
  *   a, b  ponteiros para indices em bcs
  *
@@ -3549,8 +3551,7 @@ static uint8_t *borda_imagem(int t, const uint8_t *alt, int alt_len) {
 static int cmp_borda(const void *a, const void *b) {
     const BordaCand *x = &bcs[*(const int *)a], *y = &bcs[*(const int *)b];
     if (x->v != y->v) return x->v - y->v;
-    double ex = isnan(x->escore) ? 1e9 : x->escore, ey = isnan(y->escore) ? 1e9 : y->escore;
-    if (ex != ey) return ex < ey ? -1 : 1;
+    if (x->corrida != y->corrida) return y->corrida - x->corrida;
     return *(const int *)a - *(const int *)b;
 }
 
@@ -3569,9 +3570,9 @@ static double percentil(const double *v, int n, double q) {
 }
 
 static int modo_borda(int argc, char **argv) {
-    const double RAZAO = 1.25, FOLGA = 1.5;
-    const int MIN_ALCANCE = 120, NMB = 120 * 68, MAX_TOPO = 50, EMPATE_DIF = 2;
-    static const char *NOME[] = { "MELHOR", "EMPATE", "DUVIDA", "CURTO", "REPROVADO",
+    const double FOLGA = 2.0, PISO = 0.05;
+    const int NMB = 120 * 68, MAX_TOPO = 50, EMPATE_DIF = 2, MIN_GEN = 5, POUCOS_GEN = 20, MIN_CORRIDA = 8;
+    static const char *NOME[] = { "MELHOR", "EMPATE", "DUVIDA", "REPROVADO",
                                   "SEM MEDIDA", "SEM EFEITO", "SEM QUADRO" };
     int alvo = atoi(argv[5]);
     const char *f_lista = argv[6], *saida = argc > 7 ? argv[7] : NULL;
@@ -3579,7 +3580,9 @@ static int modo_borda(int argc, char **argv) {
     modo_limpo = 1;
     int anc = ancora_de(alvo), ref = -1;
     /* A referencia e o ultimo quadro de referencia (nal_ref_idc > 0: os P e o
-     * IDR; os B deste codificador nao sao referencia) antes do alvo no GOP. */
+     * IDR; os B deste codificador nao sao referencia) antes do alvo no GOP. Num
+     * quadro B ela e o ancora FUTURO de exibicao: so tira a borda que a cena ja
+     * tem, e para isso qualquer quadro vizinho serve. */
     for (int k = alvo - 1; k >= anc; k--)
         if ((arq[ix[k].off + 4] >> 5) & 3) { ref = k; break; }
     if (ref < 0) { fprintf(stderr, "o quadro %d e o proprio IDR: nao ha referencia anterior\n", alvo); return 1; }
@@ -3607,7 +3610,8 @@ static int modo_borda(int argc, char **argv) {
     }
     fclose(f);
     int nthr = quantas_threads();
-    printf("[+] quadro %d (IDR %d), referencia %d: %d candidatos, %d threads\n", alvo, anc, ref, n_bcs, nthr);
+    printf("[+] quadro %c %d (IDR %d), referencia %d: %d candidatos, %d threads\n",
+           (arq[ix[alvo].off + 4] >> 5) & 3 ? 'P' : 'B', alvo, anc, ref, n_bcs, nthr);
 
     borda_alvo = alvo; borda_base = base;
     atomic_store(&prox_cand, 0);
@@ -3620,44 +3624,108 @@ static int modo_borda(int argc, char **argv) {
     for (int k = 0; k < n_bcs; k++) if (bcs[k].estado == -1 && bcs[k].m_c < m_lo) m_lo = bcs[k].m_c;
     if (m_lo >= NMB) { fprintf(stderr, "nenhum candidato muda a imagem do quadro\n"); return 1; }
 
-    /* So aviso, nunca veto: como veto, reprovou a verdade em 2 dos 7 P novos. */
+    /* O limiar sai do proprio quadro: 2x o p99 dos blocos genuinos (fileiras
+     * intactas acima de m_lo, no base). No banco, 1,5x e 2x deram a verdade em
+     * primeiro em todos os casos; o p95 e o p99 puros cortavam a verdade cedo
+     * demais. Com 8 genuinos (o 3373, dano no topo) ainda separou; abaixo de 5
+     * nao ha limiar. */
     int ng = borda_blocos(exb, exr, BORDA_TOPO * 120, 120 * (m_lo / 120), BORDA_BLOCO, NULL);
     double *gen = malloc(sizeof(double) * (ng + 1));
     borda_blocos(exb, exr, BORDA_TOPO * 120, 120 * (m_lo / 120), BORDA_BLOCO, gen);
     qsort(gen, ng, sizeof *gen, cmp_double);
-    double p99 = ng >= 100 ? percentil(gen, ng, 99) : NAN;
-    if (!isnan(p99))
-        printf("[+] m_lo %d (fileira %d) | genuino: p99 %.2f em %d blocos intactos (aviso acima de %.2f)\n",
-               m_lo, m_lo / 120, p99, ng, FOLGA * p99);
-    else
-        printf("[+] m_lo %d (fileira %d) | genuino: so %d blocos intactos, sem aviso absoluto\n", m_lo, m_lo / 120, ng);
+    double limiar = NAN;
+    int emprestado = 0;
+    /* Sem genuinos no proprio quadro (dano no topo: no 3372 m_lo caiu acima da
+     * fileira 11), a mesma grandeza vem de dois quadros integros: a referencia
+     * contra a referencia dela, na area medida inteira. E limiar EMPRESTADO, e
+     * limiar nao se transfere entre quadros: forcado nos 34 casos do banco
+     * (BORDA_GENUINO_REF=1), reprovou a verdade em 3 e zerou todos em 1 -- e
+     * acertou o 3372, que sem ele ficava sem medida. Por isso os melhores saem
+     * como DUVIDA, para o olho, e nunca como MELHOR. */
+    int forca_ref = getenv("BORDA_GENUINO_REF") && atoi(getenv("BORDA_GENUINO_REF"));
+    if (ng < MIN_GEN || forca_ref) {
+        int rr = -1;
+        for (int k = ref - 1; k >= anc; k--)
+            if ((arq[ix[k].off + 4] >> 5) & 3) { rr = k; break; }
+        uint8_t *yrr = rr >= 0 ? borda_imagem(rr, NULL, 0) : NULL;
+        uint8_t *yr = yrr ? borda_imagem(ref, NULL, 0) : NULL;
+        if (yr) {
+            float *exrr = malloc(sizeof(float) * NMB), *exr2 = malloc(sizeof(float) * NMB);
+            borda_excesso(yrr, 1920, 1080, BORDA_TOPO, BORDA_FUNDO, exrr);
+            borda_excesso(yr, 1920, 1080, BORDA_TOPO, BORDA_FUNDO, exr2);
+            int fim = 120 * (BORDA_FUNDO + 1);
+            int n2 = borda_blocos(exr2, exrr, BORDA_TOPO * 120, fim, BORDA_BLOCO, NULL);
+            double *g2 = malloc(sizeof(double) * (n2 + 1));
+            borda_blocos(exr2, exrr, BORDA_TOPO * 120, fim, BORDA_BLOCO, g2);
+            qsort(g2, n2, sizeof *g2, cmp_double);
+            limiar = FOLGA * percentil(g2, n2, 99);
+            if (limiar < PISO) limiar = PISO;
+            printf("[!] m_lo %d (fileira %d) | limiar %.2f EMPRESTADO: 2x o p99 de %d blocos de %d contra %d (%d genuinos "
+                   "no quadro). No banco errou a verdade em 4 de 34: os melhores saem como DUVIDA\n",
+                   m_lo, m_lo / 120, limiar, n2, ref, rr, ng);
+            emprestado = 1;
+            free(g2); free(exrr); free(exr2);
+        }
+        free(yrr); free(yr);
+        if (isnan(limiar))
+            printf("[!] m_lo %d (fileira %d) | so %d blocos genuinos e a referencia %d nao tem referencia: sem limiar, sem veredito\n",
+                   m_lo, m_lo / 120, ng, ref);
+    } else {
+        limiar = FOLGA * percentil(gen, ng, 99);
+        if (limiar < PISO) limiar = PISO;
+        printf("[+] m_lo %d (fileira %d) | limiar %.2f: 2x o p99 de %d blocos genuinos%s\n", m_lo, m_lo / 120,
+               limiar, ng, ng < POUCOS_GEN ? " (poucos: limiar instavel, conferir no olho)" : "");
+    }
     free(gen);
-    if (!((arq[ix[alvo].off + 4] >> 5) & 3))
-        printf("[!] quadro B: no banco (2348) o juiz de borda NAO separou -- falsos de conteudo copiado plausivel "
-               "tiveram escore menor que a verdade. Usar so como veto grosso, nunca para escolher.\n");
 
-    /* Veredito pela ordem, entre os medidos. */
-    int *idx = malloc(sizeof(int) * n_bcs), nm = 0;
+    /* BORDA_PERFIL=arquivo: o excesso por MB de cada candidato medido, em
+     * binario, para recalibrar fora (o limiar e a corrida nasceram assim).
+     * Cabecalho: "BPF2", n, e dois mapas de NMB floats (excesso do base e da
+     * referencia). Por candidato: off (int64), bit, mb, m_c (int32) e o mapa. */
+    const char *perfil = getenv("BORDA_PERFIL");
+    if (perfil) {
+        FILE *pf = fopen(perfil, "wb");
+        if (!pf) { fprintf(stderr, "nao abriu %s\n", perfil); return 1; }
+        int nmed = 0;
+        for (int k = 0; k < n_bcs; k++) nmed += bcs[k].estado == -1;
+        fwrite("BPF2", 1, 4, pf); fwrite(&nmed, 4, 1, pf);
+        fwrite(exb, 4, NMB, pf); fwrite(exr, 4, NMB, pf);
+        for (int k = 0; k < n_bcs; k++) {
+            BordaCand *c = &bcs[k];
+            if (c->estado != -1) continue;
+            int64_t o = c->off; int32_t q[3] = { c->bit, c->mb, c->m_c };
+            fwrite(&o, 8, 1, pf); fwrite(q, 4, 3, pf); fwrite(c->ex, 4, NMB, pf);
+        }
+        fclose(pf);
+        printf("[+] perfil de %d candidatos em %s\n", nmed, perfil);
+    }
+
+    /* Veredito pela corrida, entre os medidos. */
+    int *idx = malloc(sizeof(int) * (n_bcs + 1)), nm = 0;
     for (int k = 0; k < n_bcs; k++) if (bcs[k].estado == -1) idx[nm++] = k;
-    double *esc = malloc(sizeof(double) * (nm + 1));
-    int *alc = malloc(sizeof(int) * (nm + 1)), *ver = malloc(sizeof(int) * (nm + 1));
+    int *cor = malloc(sizeof(int) * (nm + 1)), *ver = malloc(sizeof(int) * (nm + 1));
     for (int j = 0; j < nm; j++) {
         BordaCand *c = &bcs[idx[j]];
-        c->escore = borda_escore(c->ex, exr, m_lo, c->mb, BORDA_BLOCO);
-        esc[j] = c->escore; alc[j] = c->mb - c->m_c;
+        c->total = (c->mb - m_lo + BORDA_BLOCO - 1) / BORDA_BLOCO;
+        c->corrida = isnan(limiar) ? -1 : borda_corrida(c->ex, exr, m_lo, c->mb, BORDA_BLOCO, limiar);
+        cor[j] = c->corrida;
     }
-    borda_veredito(nm, esc, alc, RAZAO, MIN_ALCANCE, ver);
+    /* Piso: a ordem sozinha elegeria o menos sujo mesmo sem a verdade na lista
+     * (o caso da regressao: tres bits que so estragam o 2342 integro). */
+    borda_veredito(nm, cor, MIN_CORRIDA, ver);
+    int maior = -1;
+    for (int j = 0; j < nm; j++) if (cor[j] > maior) maior = cor[j];
+    if (maior >= 0 && maior < MIN_CORRIDA)
+        printf("[!] nenhum candidato fica limpo por uma fileira (%d blocos; a verdade teve no minimo 15 no banco): "
+               "a verdade nao deve estar na lista\n", MIN_CORRIDA);
     for (int j = 0; j < nm; j++) bcs[idx[j]].v = ver[j];
-    for (int k = 0; k < n_bcs; k++) if (bcs[k].estado != -1) { bcs[k].v = bcs[k].estado; bcs[k].escore = NAN; }
+    for (int k = 0; k < n_bcs; k++) if (bcs[k].estado != -1) { bcs[k].v = bcs[k].estado; bcs[k].corrida = -1; }
 
     /* Os MELHOR entre si: imagens a +-2 sao EMPATE (o bin bypass, armadilha
      * 66); mais diferentes, DUVIDA. Os dois vao para o olho. */
     int *topo = malloc(sizeof(int) * (nm + 1)), nt = 0;
     for (int j = 0; j < nm; j++) if (ver[j] == BORDA_MELHOR) topo[nt++] = idx[j];
-    for (int a = 0; a < nt; a++)
-        for (int b = a + 1; b < nt; b++)
-            if (bcs[topo[b]].escore < bcs[topo[a]].escore) { int s = topo[a]; topo[a] = topo[b]; topo[b] = s; }
-    if (nt > MAX_TOPO) { printf("[!] %d melhores: o empate so e conferido entre os %d de menor escore\n", nt, MAX_TOPO); nt = MAX_TOPO; }
+    if (nt > MAX_TOPO) { printf("[!] %d melhores: o empate so e conferido entre os %d primeiros da lista\n", nt, MAX_TOPO); nt = MAX_TOPO; }
     uint8_t **img = calloc(nt + 1, sizeof *img);
     int len = ix[alvo].size;
     for (int a = 0; a < nt; a++) {
@@ -3686,41 +3754,47 @@ static int modo_borda(int argc, char **argv) {
                          u ? "; " : "", rot == BORDA_EMPATE ? "empate" : "duvida", o->off, o->bit, ndif, mx);
             }
         }
-    for (int a = 0; a < nt; a++) {
-        BordaCand *x = &bcs[topo[a]];
-        size_t u = strlen(x->nota);
-        if (!isnan(p99) && x->escore > FOLGA * p99)
-            snprintf(x->nota + u, sizeof x->nota - u, "%saviso: %.1fx o p99 genuino", u ? "; " : "", x->escore / p99);
-        free(img[a]);
-    }
+    for (int a = 0; a < nt; a++) free(img[a]);
+    if (emprestado)
+        for (int j = 0; j < nm; j++) {
+            BordaCand *x = &bcs[idx[j]];
+            if (x->v != BORDA_MELHOR) continue;
+            x->v = BORDA_DUVIDA;
+            size_t u = strlen(x->nota);
+            snprintf(x->nota + u, sizeof x->nota - u, "%slimiar emprestado", u ? "; " : "");
+        }
 
-    int *ord = malloc(sizeof(int) * (n_bcs + 1)), cont[8] = { 0 };
+    /* A folga: a maior corrida e a maior dos que nao a alcancam. */
+    int melhor = -1, segundo = -1;
+    for (int j = 0; j < nm; j++) if (cor[j] > melhor) melhor = cor[j];
+    for (int j = 0; j < nm; j++) if (cor[j] < melhor && cor[j] > segundo) segundo = cor[j];
+    int *ord = malloc(sizeof(int) * (n_bcs + 1)), cont[7] = { 0 };
     for (int k = 0; k < n_bcs; k++) { ord[k] = k; cont[bcs[k].v]++; }
     qsort(ord, n_bcs, sizeof *ord, cmp_borda);
     printf("[+]");
-    for (int v = 0, pri = 1; v < 8; v++)
+    for (int v = 0, pri = 1; v < 7; v++)
         if (cont[v]) { printf("%s %s %d", pri ? "" : ",", NOME[v], cont[v]); pri = 0; }
+    if (melhor >= 0) printf(" | corrida da melhor %d blocos, a seguinte %d", melhor, segundo);
     printf("\n");
     FILE *g = saida ? fopen(saida, "w") : NULL;
     if (g) {
-        double melhor = NAN;
-        for (int j = 0; j < nm; j++) if (ver[j] == BORDA_MELHOR && (isnan(melhor) || esc[j] < melhor)) melhor = esc[j];
-        if (isnan(melhor)) fprintf(g, "# borda %d: melhor -, m_lo %d\n", alvo, m_lo);
-        else fprintf(g, "# borda %d: melhor %.2f, m_lo %d\n", alvo, melhor, m_lo);
+        if (isnan(limiar)) fprintf(g, "# borda %d: sem limiar, m_lo %d\n", alvo, m_lo);
+        else fprintf(g, "# borda %d: melhor %d blocos limpos, seguinte %d, m_lo %d, limiar %.2f\n",
+                     alvo, melhor, segundo, m_lo, limiar);
     }
     for (int r = 0; r < n_bcs; r++) {
         BordaCand *c = &bcs[ord[r]];
         char e[32];
-        if (isnan(c->escore)) snprintf(e, sizeof e, "-"); else snprintf(e, sizeof e, "%.2f", c->escore);
+        if (c->corrida < 0) snprintf(e, sizeof e, "-"); else snprintf(e, sizeof e, "%d/%d", c->corrida, c->total);
         char l[600];
-        snprintf(l, sizeof l, "%ld %d mb %d  m_c %d  escore %s  %s%s%s%s", c->off, c->bit, c->mb, c->m_c, e,
+        snprintf(l, sizeof l, "%ld %d mb %d  m_c %d  limpo %s  %s%s%s%s", c->off, c->bit, c->mb, c->m_c, e,
                  NOME[c->v], c->nota[0] ? "  (" : "", c->nota, c->nota[0] ? ")" : "");
         if (r < 40) printf("%s\n", l);
         if (g) fprintf(g, "%s\n", l);
     }
     if (g) fclose(g);
     for (int k = 0; k < n_bcs; k++) free(bcs[k].ex);
-    free(bcs); bcs = NULL; free(base); free(exb); free(exr); free(idx); free(esc); free(alc); free(ver);
+    free(bcs); bcs = NULL; free(base); free(exb); free(exr); free(idx); free(cor); free(ver);
     free(topo); free(img); free(ord);
     return 0;
 }

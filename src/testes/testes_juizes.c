@@ -118,19 +118,26 @@ int main(void) {
     confere("imagens iguais: 8160", borda_primeiro_mb(Y, Y, W, H), nmb);
     /* bloco contra a referencia: a rampa e a referencia, entao so o degrau conta */
     double v[4];
-    confere("bloco 4800-4816 contra a rampa: degrau / 16 MBs > 1", borda_escore(ex, exr, 4800, 4816, 16) > 1, 1);
-    confere("bloco sem o MB deslocado: 0", lround(borda_escore(ex, exr, 4000, 4016, 16) * 100), 0);
+    confere("bloco 4800-4816 contra a rampa: degrau / 16 MBs > 1", borda_blocos(ex, exr, 4800, 4816, 16, v) == 1 && v[0] > 1, 1);
+    confere("bloco sem o MB deslocado: 0", borda_blocos(ex, exr, 4000, 4016, 16, v) == 1 && lround(v[0] * 100) == 0, 1);
     confere("bloco final menor que 8 fica de fora", borda_blocos(ex, exr, 0 + 1320, 1340, 16, v), 1);
     confere("bloco so com NAN nao conta", borda_blocos(ex, exr, 0, 16, 16, NULL), 0);
-    puts("\njuiz de borda: veredito pela ordem");
-    double esc[5] = { 0.5, 0.6, 1.0, 0.1, NAN };
-    int alc[5] = { 200, 200, 200, 50, 200 }, ver[5];
-    borda_veredito(5, esc, alc, 1.25, 120, ver);
-    confere("o menor longo e MELHOR", ver[0], BORDA_MELHOR);
-    confere("ate 1,25x o melhor tambem e MELHOR", ver[1], BORDA_MELHOR);
-    confere("acima de 1,25x e REPROVADO", ver[2], BORDA_REPROVADO);
-    confere("curto nao vira melhor, mesmo com escore menor", ver[3], BORDA_CURTO);
-    confere("sem medida", ver[4], BORDA_SEM_MEDIDA);
+    puts("\njuiz de borda: corrida limpa a partir de 4704 (o MB deslocado esta no 7o bloco)");
+    confere("para no bloco do degrau: 6", borda_corrida(ex, exr, 4704, 4900, 16, 1.0), 6);
+    confere("alcance antes do degrau: todos os 6 blocos", borda_corrida(ex, exr, 4704, 4800, 16, 1.0), 6);
+    confere("limiar acima do degrau: os 13 blocos ate o alcance", borda_corrida(ex, exr, 4704, 4900, 16, 100.0), 13);
+    confere("degrau no primeiro bloco: 0", borda_corrida(ex, exr, 4800, 4900, 16, 1.0), 0);
+    confere("so fileiras sem medida (NAN) nao interrompem", borda_corrida(ex, exr, 0, 64, 16, 0.0), 4);
+    puts("\njuiz de borda: veredito pela maior corrida");
+    int cor[4] = { 30, 12, 30, -1 }, ver[4];
+    borda_veredito(4, cor, 8, ver);
+    confere("a maior corrida e MELHOR", ver[0], BORDA_MELHOR);
+    confere("menor que a maior e REPROVADO", ver[1], BORDA_REPROVADO);
+    confere("empate na maior: os dois MELHOR (o empate e da imagem)", ver[2], BORDA_MELHOR);
+    confere("sem medida", ver[3], BORDA_SEM_MEDIDA);
+    int sujos[2] = { 1, 0 };
+    borda_veredito(2, sujos, 8, ver);
+    confere("maior corrida abaixo do piso: REPROVADO", ver[0], BORDA_REPROVADO);
     free(ex); free(exr); free(Z);
 
     free(Y);

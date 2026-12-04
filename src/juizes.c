@@ -412,8 +412,8 @@ int tarja_baixo_e_16(const uint8_t *Y, int w, int h) {
  * deslocado em nivel deixa degrau na borda, conteudo continuo nao. Nasceu do
  * buraco do trinca_ok (armadilha 65): 259 falsos do 2342 tinham a grade de
  * tipos de MB igual a verdadeira e os primeiros MBs novos errados em 6 a 19
- * niveis. Porte em C do tools/medidas/juiz_borda.py (commit 11eea46), conta por
- * conta; a POLITICA (quem e a referencia, m_lo, o empate) fica no reparador.c. */
+ * niveis. Porte em C do tools/medidas/juiz_borda.py (commit 11eea46); a
+ * POLITICA (quem e a referencia, m_lo, o limiar, o empate) fica no reparador.c. */
 
 /* Media dos valores nao-NAN de ex[ini..fim).
  *
@@ -500,24 +500,29 @@ int borda_blocos(const float *ex, const float *exr, int ini, int fim, int bloco,
     return n;
 }
 
-/* Escore de um candidato: o pior bloco entre m_lo e o alcance. De m_lo ao
- * primeiro MB que o candidato muda, a imagem e a do base -- e o lixo do base
- * entra quando o candidato troca um bit DEPOIS do estrago verdadeiro.
+/* Corrida limpa de um candidato: quantos blocos seguidos, a partir de m_lo,
+ * ficam abaixo do limiar antes do primeiro que passa. Substituiu o pior bloco
+ * ate o alcance (2026-12-03, banco de dois bits): num quadro com um segundo
+ * erro mais adiante, a verdade tambem decodifica lixo entre esse erro e o
+ * alcance, e o pior bloco a punia igual aos falsos -- no 3328 ela caiu para
+ * 541 de 2120. A corrida mede onde o lixo COMECA, nao se ele existe.
  *
  *   ex, exr   excesso do candidato e da referencia
  *   ini, fim  m_lo e o alcance (MB onde o candidato para)
- *   bloco     MBs por bloco
+ *   bloco     MBs por bloco; o ultimo pode ser menor
+ *   limiar    bloco acima disto interrompe (2x o p99 dos genuinos)
  *
- * Devolve: o maior valor de bloco, ou NAN se nenhum bloco tem medida. */
-double borda_escore(const float *ex, const float *exr, int ini, int fim, int bloco) {
-    int cap = (fim - ini) / bloco + 2;
-    if (cap < 1) return NAN;
-    double *v = malloc(sizeof(double) * cap);
-    int n = borda_blocos(ex, exr, ini, fim, bloco, v);
-    double mx = NAN;
-    for (int k = 0; k < n; k++) if (isnan(mx) || v[k] > mx) mx = v[k];
-    free(v);
-    return mx;
+ * Devolve: o numero de blocos antes do primeiro acima do limiar, ou o total de
+ * blocos de [ini, fim) se nenhum passa. Bloco sem medida conta e nao
+ * interrompe. */
+int borda_corrida(const float *ex, const float *exr, int ini, int fim, int bloco, double limiar) {
+    int k = 0;
+    for (int s = ini; s < fim; s += bloco, k++) {
+        int e = s + bloco < fim ? s + bloco : fim;
+        double a = borda_media(ex, s, e), b = borda_media(exr, s, e);
+        if (!isnan(a) && !isnan(b) && a - b > limiar) return k;
+    }
+    return k;
 }
 
 /* Primeiro MB, em ordem raster, em que duas imagens diferem.
@@ -541,30 +546,23 @@ int borda_primeiro_mb(const uint8_t *A, const uint8_t *B, int w, int h) {
     return nx * ny;
 }
 
-/* Veredito pela ORDEM, nao por limiar. No banco de 2026-12-03 a verdade foi o
- * menor escore entre os longos em todos os 15 P medidos (1,3x a 5x abaixo do
- * falso seguinte), e o limiar absoluto reprovou a verdade em 2 dos 7 P novos.
+/* Veredito pela corrida limpa: a maior e MELHOR, o resto REPROVADO. No banco
+ * de 2026-12-03 a verdade teve a maior corrida em todos os casos medidos, P e
+ * B, com um e com dois bits plantados; nos empates o desempate e a imagem.
+ * A ordem sozinha elege o menos sujo mesmo quando a verdade nao esta na
+ * lista; o piso impede isso. A menor corrida da verdade no banco foi 15.
  *
- *   n            quantos candidatos
- *   escore       escore de cada um (NAN = sem medida)
- *   alcance      MBs que cada um anda depois do primeiro MB que muda
- *   razao        acima de razao x o melhor e REPROVADO (1,25)
- *   min_alcance  abaixo disto e CURTO, pouca evidencia (120 = uma fileira; no
- *                3328, 425 falsos curtos passavam por qualquer limiar)
- *   v            saida, um BORDA_* por candidato
+ *   n        quantos candidatos
+ *   corrida  corrida limpa de cada um (negativa = sem medida)
+ *   piso     abaixo disto ninguem e MELHOR (8 blocos: uma fileira de MBs)
+ *   v        saida, um BORDA_* por candidato
  *
  * Devolve: nada; preenche v. EMPATE e DUVIDA entre os MELHOR dependem das
  * imagens e ficam com quem chama. */
-void borda_veredito(int n, const double *escore, const int *alcance, double razao,
-                    int min_alcance, int *v) {
-    double melhor = NAN;
+void borda_veredito(int n, const int *corrida, int piso, int *v) {
+    int melhor = -1;
+    for (int k = 0; k < n; k++) if (corrida[k] > melhor) melhor = corrida[k];
     for (int k = 0; k < n; k++)
-        if (!isnan(escore[k]) && alcance[k] >= min_alcance && (isnan(melhor) || escore[k] < melhor))
-            melhor = escore[k];
-    double corte = razao * (melhor > 0.05 ? melhor : 0.05);
-    for (int k = 0; k < n; k++) {
-        if (isnan(escore[k])) v[k] = BORDA_SEM_MEDIDA;
-        else if (alcance[k] < min_alcance) v[k] = BORDA_CURTO;
-        else v[k] = escore[k] <= corte ? BORDA_MELHOR : BORDA_REPROVADO;
-    }
+        v[k] = corrida[k] < 0 ? BORDA_SEM_MEDIDA
+             : corrida[k] == melhor && melhor >= piso ? BORDA_MELHOR : BORDA_REPROVADO;
 }
