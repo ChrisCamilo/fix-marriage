@@ -2383,3 +2383,31 @@ base. `borda`: limiar 0,50 de 210 blocos genuínos.
   aplicar cada um dos melhores numa cópia e buscar o bit do segundo erro. A
   verdade deve seguir limpa; um falso costuma deixar dano latente que
   aparece adiante.
+
+### Estágio 2 a partir do MELHOR (2026-12-04)
+
+Só a partir do `77467445 0` (pedido do usuário), aplicado numa cópia do
+`patches.txt`. Com ele o `corta` põe o travamento entre os bytes 19.700 e
+19.800 (MB 5.152). `avanco 2359 1 19200 20700`, sem `PISO_TARJA`
+(armadilha 68): 12.000 combinações em 175 s, 2.052 passam da base (5.152),
+a que vai mais longe chega ao 6.573. `borda`: m_lo 4.848, limiar 0,50 de 218
+blocos genuínos.
+
+| | |
+|---|---|
+| MELHOR | `77468017 0`: 81 blocos limpos de 81, para no MB 6.133 |
+| seguinte | `77467986 0`: 78 de 78 (folga 1,04×) |
+| depois | 67, 66, 61, 60, 59, 58, 57, 55... |
+
+- **O juiz pega os falsos que andam longe:** o `77467924 0` chega ao 6.573
+  e fica limpo só em 11 de 108 blocos; o `77468209 4` (6.181) em 25 de 84.
+  Na imagem, o primeiro tem pontilhado e um bloco escuro visíveis.
+- **Mas não escolhe entre os de cima:** de novo, todos limpos até onde
+  param (81/81, 78/78, 67/67, 66/66...). Mesmo padrão do estágio 1: erros a
+  algumas centenas de MBs um do outro, e a corrida mede alcance. No olho, os
+  dois de cima estão limpos; a base também parece limpa abaixo do MB 5.152,
+  porque a ocultação de B copia da referência (armadilha 59).
+- **Não é candidato a lote.** A cadeia `77467445 0` → `77468017 0` tem folga
+  1,16× e 1,04×, abaixo de tudo o que o banco validou. Um terceiro erro perto
+  do MB ~6.100 (onde os de cima param) faria um estágio 3, com a mesma
+  incerteza multiplicada.
