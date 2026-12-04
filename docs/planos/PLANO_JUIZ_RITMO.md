@@ -1,7 +1,8 @@
 # Plano: o juiz de ritmo (bytes por MB contra um irmão íntegro)
 
-Rascunho de 2026-12-04. Os números citados foram medidos no 2359 nesse dia
-(`RASTREIO.md`); o resto ainda não foi medido.
+Rascunho de 2026-12-04. A fase 0 foi medida no mesmo dia e passou com
+ressalva (seção "Resultado da fase 0"). Ela mudou a escolha do irmão e o
+limiar, e o texto abaixo já está corrigido por ela.
 
 ## Por que
 
@@ -41,41 +42,63 @@ Para um candidato com o bit no byte `b0` do NAL, que para no MB `m1`:
   base são o mesmo quadro, então `m0` sai da curva da própria base.
 - `E`: os bytes que o irmão gasta de `m0` a `m1`, pela curva dele
   (interpolada entre os pontos do `corta`).
-- **O teste é um decode só:** cortar o NAL do candidato em `b0 + R_MIN × E`
-  e ver até onde ele chega. A verdade precisa de pelo menos ~`E` bytes para
-  ir de `m0` a `m1`, então, cortada antes, para antes de `m1`. Se o
-  candidato cortado ainda chega a `m1`, ele cobriu o trecho com menos de
-  `R_MIN` do ritmo do irmão: **REPROVADO (ritmo)**. Funciona com ou sem
-  linha de erro.
-- **O lado lento** (fabricar resíduo, 52): só mede quem tem `log_bytestream`
-  (`r = (len − bytestream − b0) / E`). `r > R_MAX` reprova. Sem linha de
-  erro, fica sem medida desse lado.
-- **Trecho curto não se julga:** com `m1 − m0` < 240 MBs (duas fileiras), a
-  razão é ruído, e o candidato fica **SEM MEDIDA de ritmo**, sem veto.
+- `r = (b1 − b0) / E`, com `b1` o menor corte do NAL em que o candidato
+  ainda alcança `m1 − 16`. Mede os dois lados (rápido e lento) sem depender
+  da linha de erro.
+- **No C bastam dois decodes**, porque só importa de que lado de cada limiar
+  o `r` cai. Corta-se o candidato em `b0 + 0,4 × E` e em `b0 + 0,6 × E`, e
+  vê-se se ele ainda alcança `m1 − 16`. A verdade precisa de ~`E` bytes,
+  então, cortada antes, para antes.
+- **Dois níveis**, porque a banda natural dos B tem cauda (fase 0):
+  - `r < 0,4`: **REPROVADO (ritmo)**;
+  - `0,4 ≤ r < 0,6`: **DÚVIDA (ritmo)**, que vai para o olho;
+  - acima de 0,6: sem objeção.
+- **Sem lado lento no veto.** A verdade foi até 1,52, e falsos de imagem
+  suja até 1,94. Os B íntegros chegam a 3,5 contra o irmão, então um teto não
+  separaria nada.
+- **Sem medida** (sem veto, com o motivo na saída):
+  - trecho curto: `m1 − m0` < 240 MBs (duas fileiras);
+  - irmão liso: o irmão gasta < 1 B/MB no trecho, ou seja, fade, tarja ou
+    skip puro. Ali, escolher skip varia de quadro para quadro;
+  - nenhum irmão acompanha o alvo antes do bit (abaixo).
 
-No 2359, com o 2355 de irmão: o MELHOR do estágio 1 (`77467445 0`, `b0` =
-18.933, `m0` ≈ 4.703, `m1` = 5.152) gastou ~800 bytes onde o 2355 gasta
-~2.780, ou seja `r` ≈ 0,29 (com o 2357, ~3.050 e 0,26). A cadeia de quatro
-deu `r` ≈ 0,1. Entre os dois irmãos, o trecho difere ~10%.
+No 2359, o MELHOR do estágio 1 (`77467445 0`, `b0` = 18.933, `m0` = 4.706,
+`m1` = 5.152, `b1` = 19.677) gastou 744 bytes onde o 2355 gasta 2.703:
+`r` = 0,275. Os estágios 2 a 4 deram 0,047, 0,028 e 0,035.
 
-## O irmão
+## O irmão: o que acompanha, não o de tamanho parecido
 
-O quadro íntegro (8.160 no `mapa`) do **mesmo GOP**, com o mesmo
-`nal_ref_idc` (B com B, P com P) e o tamanho mais perto do alvo. A curva é o
-`corta` dele a cada 250 bytes (~140 decodificações, segundos), guardada por
-GOP. `RITMO_IRMAO=n` força outro. Sem irmão íntegro, por exemplo num GOP de
-IDR quebrado, o juiz fica fora, com aviso.
+Entre os quadros íntegros (8.160 no `mapa`) do **mesmo GOP**, com o mesmo
+`nal_ref_idc`, vale o que mais se parece com o próprio alvo nas **960 MBs
+antes de `m0`**: o menor `|log r_pre|`, sendo `r_pre` a razão dos gastos
+dos dois nesse trecho. Só se julga com `r_pre` em [0,8; 1,25]. Fora disso, o
+alvo não se parece com nenhum irmão, e o juiz fica sem medida.
+
+- **Por que não o de tamanho parecido:** na fase 0, a banda natural dos B
+  contra esse irmão foi de 0,01 a 78. Os GOPs 3348 e 3368 têm B de fade e B
+  quase todo skip.
+- **Por que não o mais barato do GOP:** os B do começo do GOP (2335–2337)
+  gastam uma fração dos do fim. Contra eles, até o falso do 2359 parecia
+  normal (2,4).
+- **No 2359,** o que acompanha é o 2355 (`r_pre` 0,96): os dois andam igual
+  até o byte 19.000.
+
+As curvas são o `corta` a cada 250 bytes (500 em P), mais o último byte do
+NAL, por causa da tarja de baixo. `RITMO_IRMAO=n` força um irmão. Sem
+irmão íntegro, por exemplo num GOP de IDR quebrado, o juiz fica fora, com
+aviso.
 
 ## Fases
 
-### Fase 0: medir antes de escrever C (~1 h, Python sobre o `reparador.exe`)
+### Fase 0: medir antes de escrever C — FEITA em 2026-12-04, passou com ressalva
 
 Script no scratchpad. Para cada caso, roda o `corta` do candidato numa cópia
-do `patches.txt` e calcula `r`.
+do `patches.txt` e calcula `r`. O resultado está em "Resultado da fase 0",
+mais abaixo. O que vem a seguir é o desenho original.
 
 1. **A banda natural:** a curva dos B íntegros do GOP 2333 (2351–2357) e de
    2 ou 3 P, uns contra os outros, trecho a trecho de 240 MBs. Dá quanto `r`
-   varia entre quadros certos, e daí os `R_MIN` e `R_MAX` iniciais (a
+   varia entre quadros certos, e daí os limiares iniciais (a
    suspeita é ~0,6 e ~1,6).
 2. **O banco de dois bits** (`viz/banco_2b`, 33 casos, P e B): `r` da
    verdade (primeiro bit plantado) e dos três primeiros falsos.
@@ -87,28 +110,108 @@ do `patches.txt` e calcula `r`.
 **Critério para seguir:**
 - a verdade nunca REPROVADA pelo ritmo no banco;
 - a cadeia do 2359 reprovada desde o estágio 1;
-- a banda natural deixa uma margem entre `R_MIN` e o `r` dos falsos.
+- a banda natural deixa uma margem entre o limiar e o `r` dos falsos.
 
 Se a banda dos irmãos for larga demais (a cena muda entre B do mesmo GOP), o
 plano B é a curva da própria base, ou seja, o ritmo das fileiras de cima do
 alvo. Isso volta à fase 0.
+
+### Resultado da fase 0
+
+Curvas `corta` dos 100 quadros íntegros dos GOPs 2333, 3319, 3348 e 3368.
+Os 15 casos do banco de dois bits que têm o veredito por corrida, cada um com
+a verdade e os 3 primeiros falsos. Os 20 primeiros do estágio 1 do 2359 e os
+MELHOR dos estágios 2–4. ~5 min de máquina.
+
+**1. A verdade nunca cai.** Com o irmão que acompanha, as 13 verdades com
+medida ficam entre 0,81 e 1,52:
+
+| caso | tipo | r | caso | tipo | r |
+|---|---|---|---|---|---|
+| 2340 | B | 1,12 | 3331 | B | 1,15 |
+| 2344 | B | 1,07 | 3337 | B | 0,84 |
+| 2348 | B | 0,97 | 3352 | B | 1,02 |
+| 2350 | P | 1,05 | 3357 | P | 0,91 |
+| 2352 | B | 1,01 | 3359 | B | 1,34 |
+| 3323 | B | 1,17 | 3381 | P | 0,96 |
+| 3328 | P | 0,81 | | | |
+
+Ficam sem medida o 3372, onde nenhum irmão acompanha (`r_pre` 0,57), e o
+3378, com irmão liso (0,30 B/MB; a verdade deu 1,52 assim mesmo).
+
+**2. A cadeia do 2359 cai desde o estágio 1.** O MELHOR dá 0,275; os
+estágios 2–4 dão 0,047, 0,028 e 0,035. Entre os 20 primeiros do estágio 1:
+
+- 11 ficam abaixo de 0,4 e seriam REPROVADOS, o MELHOR entre eles;
+- 4 ficam entre 0,4 e 0,6 e seriam DÚVIDA;
+- 4 têm trecho curto (< 240 MBs) e ficam sem medida;
+- só 1 fica acima de 0,6: `77467376 0` (0,73, limpo 16/21).
+
+**3. Os falsos do banco.** Dos 45 falsos, 14 ficam sem medida (trecho curto,
+irmão liso ou irmão que não acompanha), 18 abaixo de 0,4, 3 entre 0,4 e 0,6
+e 10 acima de 0,6. Dos 10 que passam:
+- 3 são irmãos da verdade no mesmo byte e têm o mesmo `r` (2352, 3323 e
+  3359; o bypass da armadilha 66);
+- os outros 7 já eram REPROVADOS pela borda.
+
+Nenhum falso que passou no ritmo era MELHOR na borda. Os dois juízes se
+completam.
+
+**4. A banda natural: aqui está a ressalva.** É o `r` de cada quadro íntegro
+contra o irmão que acompanha, em trechos com o irmão gastando ≥ 1 B/MB:
+
+| tipo | L (MBs) | trechos | < 0,6 | < 0,5 | < 0,4 |
+|---|---|---|---|---|---|
+| P | 240 | 515 | 0,8% | 0,2% | 0,2% |
+| P | 960 | 469 | 0,6% | 0% | 0% |
+| B, GOP 2333 | 240 / 960 | 372 / 340 | 0% | 0% | 0% |
+| B, todos | 240 | 865 | 3,4% | 1,7% | 1,4% |
+| B, todos | 960 | 835 | 2,9% | 1,7% | 1,1% |
+
+- Os trechos baixos dos B ficam espalhados por 19 de 51 quadros, sempre em
+  região barata: as fileiras 52–58, logo acima da tarja, ou B quase todo
+  skip (10 bytes num trecho em que o irmão gasta 150–250).
+- Subir o piso do irmão para 2–3 B/MB não tira essa cauda.
+- **Por isso dois níveis em vez de um:** abaixo de 0,4 reprova, com risco
+  natural de ~1% em B e ~0,2% em P; de 0,4 a 0,6 vira DÚVIDA.
+- O 2359 é o caso favorável: o irmão gasta ~6 B/MB no trecho, e o alvo
+  anda MB a MB com ele antes do bit.
+
+**5. A linha de erro não importa.** O `b1` por corte mede os dois lados sem
+ela, então a pergunta 4 do desenho original caiu.
+
+**Também sobre a armadilha 36:** o corte deu curvas coerentes em todos os
+quadros de conteúdo. O "completa cedo" só apareceu nos irmãos lisos, que
+ficam sem medida.
+
+**Veredito:** passa, com a ressalva dos B. A fase 1 segue com o desenho
+corrigido acima: o irmão que acompanha, dois níveis (0,4 e 0,6), sem medida
+para trecho curto, irmão liso ou irmão que não acompanha, e sem teto.
 
 ### Fase 1: o porte para o C, dentro do modo `borda`
 
 - O ritmo entra no `borda`, que já decodifica cada candidato, e não no
   `avanco`, que continua ordenando por MB alcançado (armadilha 53).
 - Em `src/juizes.c`:
-  - `ritmo_curva_bytes(curva, n, mb)`: interpolação da curva;
-  - `ritmo_veredito(b0, m0, m1, corte_mb, r_min, ...)`;
-  - testes sintéticos no `testes_juizes.c`.
+  - `ritmo_bytes(curva, n, mb)`: a inversa interpolada da curva;
+  - `ritmo_irmao(...)`: o que acompanha, `|log r_pre|` mínimo nas 960 MBs
+    antes de `m0`, com a janela [0,8; 1,25];
+  - `ritmo_veredito(...)`: o nível, ou o motivo de não haver medida (curto,
+    irmão liso, não acompanha);
+  - testes sintéticos no `testes_juizes.c`, com os números da fase 0 (2359:
+    0,275; 3337: 0,84; 3372: não acompanha).
 - No `src/reparador.c`:
-  - a curva do irmão no começo do `borda` (escolha automática, ou
-    `RITMO_IRMAO`);
-  - um decode cortado a mais por candidato, só para os que não foram
-    reprovados pela borda (no 2359, ~2.000 × 1 decode, segundos);
-  - coluna nova na saída: `ritmo 0,29 REPROVADO (ritmo)` ou `ritmo 0,93`;
-  - variáveis: `RITMO_MIN`, `RITMO_MAX`, `RITMO_IRMAO`, e `BORDA_SEM_RITMO=1`
-    para comparar com o juiz antigo.
+  - **as curvas** de todos os íntegros do mesmo GOP e tipo, uma vez por
+    corrida, em cache em `data/medidas/ritmo/curvas_<gop>.txt`. Em Python
+    custaram ~5 min para os 100 quadros, e no C o cache evita refazer;
+  - **a curva da base** do alvo nas 960 MBs antes de cada `m0`: a mesma para
+    todos os candidatos, em cortes de 100 bytes;
+  - **dois decodes cortados por candidato** (em 0,4 e 0,6 × `E`), só para os
+    que a borda não reprovou. O `r` exato, por busca, só para os 10 de cima;
+  - **coluna nova na saída:** `ritmo 0,28 REPROVADO`, `ritmo 0,47 DUVIDA`,
+    `ritmo 1,02` ou `ritmo - (irmao liso)`;
+  - **variáveis:** `RITMO_REPROVA=0.4`, `RITMO_DUVIDA=0.6`, `RITMO_IRMAO=n`,
+    e `BORDA_SEM_RITMO=1` para comparar com o juiz antigo.
 - O veredito: um REPROVADO (ritmo) não concorre ao MELHOR, e a corrida dos
   outros decide como hoje. Se nenhum sobrar, a saída diz isso, e não elege o
   melhor dos rápidos.
@@ -123,7 +226,9 @@ alvo. Isso volta à fase 0.
 
 Rejulgar o `av.txt` do estágio 1 (sem rodar o `avanco` de novo). A base
 segue o irmão até onde para, nos bytes ~19.700–20.000, então o bit
-verdadeiro deve estar perto desse ponto, não centenas de bytes antes.
+verdadeiro deve estar perto desse ponto, não centenas de bytes antes. Na
+fase 0, entre os 20 primeiros, só o `77467376 0` (0,73, limpo 16/21)
+passou no ritmo. Os 2.184 restantes ainda não foram medidos.
 
 - **Um MELHOR com ritmo e folga:** a imagem para o usuário, as conferências
   do `fm-lote` e a proposta de lote.
@@ -150,7 +255,7 @@ lá.
 | risco | armadilha | defesa |
 |---|---|---|
 | virar nota e ser fabricado | 53 | veto, não nota; o `avanco` não muda |
-| irmão de cena diferente, banda larga | 4, 15 | fase 0 mede a banda antes; plano B com a curva da própria base |
+| irmão de cena diferente, banda larga | 4, 15 | medido: o irmão que acompanha antes do bit, sem medida quando nenhum acompanha ou o irmão é liso; a cauda dos B (~1% abaixo de 0,4) vira DÚVIDA de 0,4 a 0,6 |
 | quadro liso termina com pouco dado | 36 | sem veto quando o irmão anda mais de ~1 MB por byte (fade) |
 | vetar a verdade que para perto de outro erro | 68 | trecho curto fica sem medida; o banco tem dois bits |
 | validar com bit único | 67 | o banco de dois bits, como na borda |
@@ -160,7 +265,7 @@ lá.
 
 | fase | tempo |
 |---|---|
-| 0 | ~1 h (cortas em Python; o banco já existe) |
-| 1 | uma sessão, se a fase 0 passar |
+| 0 | feita: ~5 min de máquina por corrida, ~1 h com as análises |
+| 1 | uma sessão (a fase 0 passou com ressalva) |
 | 2 | minutos de máquina; o olho do usuário se sair MELHOR |
 | 3 | junto da 1 e da 2 |
