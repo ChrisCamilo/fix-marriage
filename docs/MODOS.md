@@ -99,7 +99,8 @@ conferências do topo dele; skill `fm-varredura`.
 | `PREFIXO=arquivo` | quadros antes do alvo trocados pelos sintéticos do `tools/buscas/prefixo.py`: mesma nota, ~5× mais rápido no fim do GOP |
 | `CORTE_ALVO=n` | o alvo cortado no byte n: a nota vira âncora de posição |
 | `PERMITE_PROIBIDA=1` | deixa passar combinação que cria `00 00 0x` (armadilha 62) — não usar |
-| `PONTUA_CONSUMO=1`, `CONSUMO=n` | consumo como nota / juiz de consumo — **refutados** (armadilhas 36, 53) |
+| `PONTUA_CONSUMO=1` | consumo como nota — **refutado**: a busca fabrica consumo (armadilha 53) |
+| `CONSUMO=n` | veto do consumo: quem fecha o quadro com o NAL cortado em n bytes reprova. Vale em quadro de conteúdo real, que consome 100% do NAL, e não em quadro liso (fade, campo chapado). A refutação da armadilha 36 estava errada; ver a correção dela e a 62. Em P e B, o juiz de ritmo do `borda` é a forma automática |
 | `BORDA_PERFIL=arquivo` | o `borda` grava o excesso por MB de cada candidato, em binário, para recalibrar fora |
 | `BORDA_GENUINO_REF=1` | o `borda` usa o limiar emprestado (referência contra a referência dela) mesmo com genuínos no quadro: só para validar |
 | `BORDA_SEM_RITMO=1` | o `borda` sem o juiz de ritmo: a saída do juiz antigo, byte a byte |
