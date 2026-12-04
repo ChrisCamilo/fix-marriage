@@ -2,7 +2,8 @@
 
 Rascunho de 2026-12-04. A fase 0 foi medida no mesmo dia e passou com
 ressalva (seção "Resultado da fase 0"). Ela mudou a escolha do irmão e o
-limiar, e o texto abaixo já está corrigido por ela.
+limiar, e o texto abaixo já está corrigido por ela. A fase 1 (o C) também
+foi feita no mesmo dia.
 
 ## Por que
 
@@ -188,7 +189,32 @@ ficam sem medida.
 corrigido acima: o irmão que acompanha, dois níveis (0,4 e 0,6), sem medida
 para trecho curto, irmão liso ou irmão que não acompanha, e sem teto.
 
-### Fase 1: o porte para o C, dentro do modo `borda`
+### Fase 1: o porte para o C, dentro do modo `borda` — FEITA em 2026-12-04
+
+Feita como desenhada abaixo, com três diferenças:
+- **Sem cache das curvas.** Elas são refeitas a cada corrida, a um decode
+  por ponto (250 bytes abaixo de 60 KB, 500 acima). No 2342 da regressão:
+  1.160 cortes de curva, 83 s com `THREADS=1` e 12 s com 12 threads. No 2359:
+  3.038 cortes de curva e 652 de candidato, 53 s dos 87 s da corrida.
+- **Os dois cortes rodam em todo candidato medível,** não só nos que a borda
+  não reprovou: o veto tem que vir antes do veredito, para que o "melhor dos
+  rápidos" não seja eleito.
+- **`ritmo_veredito` virou duas funções:** `ritmo_medivel` (ou o motivo de
+  não haver medida) e `ritmo_nivel` (o nível pelos dois cortes).
+
+**Prova:**
+- os testes sintéticos passam;
+- `BORDA_SEM_RITMO=1` dá a saída antiga byte a byte;
+- `THREADS=1` dá a mesma saída que o padrão;
+- da regressão, só o caso `borda` muda.
+
+**No 2359** (o `av.txt` do estágio 1, 2.204 candidatos, irmãos 2351–2357):
+- `77467445 0` cai como na fase 0: REPROVADO, r 0,28 contra o 2355;
+- 112 candidatos são reprovados pelo ritmo, 97 ficam em dúvida e 117 ok;
+- 1.878 ficam sem medida: 1.862 por trecho curto e 16 sem irmão.
+
+O MELHOR passa a ser `77467500 2`, com corrida 18 (a seguinte é 17) e r
+0,41: DÚVIDA. Julgá-lo é a fase 2.
 
 - O ritmo entra no `borda`, que já decodifica cada candidato, e não no
   `avanco`, que continua ordenando por MB alcançado (armadilha 53).
