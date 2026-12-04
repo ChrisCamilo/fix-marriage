@@ -2325,3 +2325,32 @@ defeito e o dano segue; com 3 bits, centenas de variantes plausíveis — nada
 provado. A imagem: amostra do quadro completo até a tarja pela direção local
 da estrutura (`tools/reconstrucao/reconstroi_faixa.py`, plano 3); não estendida ao filme.
 Detalhes em `docs/planos/PLANO_ESCAPES_1773.md` e `docs/planos/PLANO_SUBSTITUICAO_REFERENCIA.md`.
+
+## Frame 13 — o juiz de borda na zona densa: não escolhe, e mostra por quê (2026-12-04)
+
+Primeiro uso do modo `borda` (corrida limpa) num quadro real. `avanco 13 1`,
+`patches.txt` de hoje, juiz sobre a saída. Referência 11 (íntegra), limiar
+0,75 de 323 blocos genuínos.
+
+| faixa (bytes do NAL) | candidatos | veredito | corrida da melhor / seguinte |
+|---|---|---|---|
+| 31.300–31.600 (o travamento) | 790 | todos REPROVADO, aviso de piso | 0 / — |
+| 30.700–31.100 (início da fileira 54) | 1.363 | MELHOR `184470 4` (rel 31.010) | 15 / 14 |
+
+- **O dano começa antes do travamento.** No base, nenhum MB das fileiras
+  11–53 passa de 1,27 de excesso; na fileira 54, da coluna ~56 em diante,
+  quase todos passam (até 3,7). O erro começa perto do MB 6.536, uns 60 MBs
+  antes do 6.600 onde o decodificador para (armadilha 44). Confirma a leitura
+  de 2026-09-29: fileiras 0–53 certas, 54 em diante perdidas. Na janela do
+  travamento, nenhum candidato fica limpo nem um bloco, e o piso avisa que a
+  verdade não está ali.
+- **Na janela certa, o MELHOR não vale.** 15 blocos contra 14 é folga de
+  1,07×; no banco, todo MELHOR teve folga de ao menos 1,38×. E a distribuição
+  é plana: dezenas de candidatos com 10 a 15 blocos, todos parando entre os
+  MBs 6.640 e 6.930. É a zona densa: com ~2–3% de bits trocados, todo bit
+  isolado esbarra no erro seguinte em poucos MBs, e a corrida mede a
+  distância até ele, não se o bit é o certo. Não é candidato a lote.
+- **Limite do juiz:** ele precisa de um trecho limpo entre um erro e o
+  seguinte maior que a corrida dos falsos. No banco, o segundo erro ficava
+  20–30% do NAL adiante; aqui, a menos de um MB. E o papel de parede do 13 é
+  o ponto cego de baixo contraste (`CRITERIOS.md` §"Juiz de borda").
