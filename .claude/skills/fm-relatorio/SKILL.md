@@ -61,7 +61,7 @@ Toda divergência é corrigida com o número medido e a data da medida.
 3. `docs/RASTREIO.md`: uma seção datada por alvo varrido — faixa, k, tempo,
    veredito (`reparado` / `reprovado` / `sem solução` / `INVÁLIDA`).
 4. Hipótese descartada vai para o `docs/INVESTIGACOES.md`; armadilha nova,
-   para o `docs/ARMADILHAS.md` (e o número 66 muda em todo lugar que o cita).
+   para o `docs/ARMADILHAS.md` (e o número 68 muda em todo lugar que o cita).
 
 Commits separados (`fm-commit`): o lote é `patch:`, os números são `docs:`.
 
