@@ -2354,3 +2354,32 @@ Primeiro uso do modo `borda` (corrida limpa) num quadro real. `avanco 13 1`,
   seguinte maior que a corrida dos falsos. No banco, o segundo erro ficava
   20–30% do NAL adiante; aqui, a menos de um MB. E o papel de parede do 13 é
   o ponto cego de baixo contraste (`CRITERIOS.md` §"Juiz de borda").
+
+## Frame 2359 — o juiz de borda: dois erros perto, sem escolha (2026-12-04)
+
+O único alvo novo do `alvos_borda.py` (B, GOP 2333, referências 2358 e 2354
+íntegras). O `mapa` dá 4.821, que é 8.160 menos os ocultados: o slice acaba
+cedo sem erro (armadilha 59). O `corta` põe o travamento entre os bytes 19.000
+e 20.000, a ~18 bytes por MB.
+
+`avanco 2359 1 18800 20300`: 12.000 combinações em 177 s, 2.204 passam da
+base. `borda`: limiar 0,50 de 210 blocos genuínos.
+
+| | |
+|---|---|
+| MELHOR | `77467445 0`: 29 blocos limpos de 30, para no MB 5.152 |
+| seguinte | `77467539 5`: 25 de 25 (folga 1,16×, contra no mínimo 1,38× no banco) |
+| depois | 24, 24, 22, 21, 19, 18, 17, 17, 16, 16... |
+
+- **Onde o dano começa:** no base, nenhum MB das fileiras 11–38 passa de
+  3,44; o primeiro acima é o 4.765 (fileira 39, coluna 85), e a fileira 41 tem
+  um de 30,4. Os candidatos mudam a imagem a partir dos MBs 4.688–4.753.
+- **Por que não escolhe:** os melhores ficam limpos **até onde param**
+  (29/30, 25/25, 24/24, 22/22...). A corrida bate no alcance, e o que os
+  separa é só até onde cada um anda, não a imagem. 19 candidatos param entre
+  os MBs 5.140 e 5.160: um segundo erro perto do 5.150, a ~400 MBs do
+  primeiro. Ali dentro, vários bits deixam a imagem igualmente limpa.
+- **Não é candidato a lote.** O que pode separar é o estágio seguinte:
+  aplicar cada um dos melhores numa cópia e buscar o bit do segundo erro. A
+  verdade deve seguir limpa; um falso costuma deixar dano latente que
+  aparece adiante.
