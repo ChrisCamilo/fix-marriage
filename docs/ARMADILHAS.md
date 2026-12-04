@@ -16,10 +16,10 @@ Várias são a mesma lição em outra roupa; quem cai numa deve ler a família
 | quadro bom sobre referência ruim | 12, 21, 56 |
 | cópia passa por quadro bom | 11, 26 |
 | detectar listra e borrão | 16, 18, 21, 38, 40 |
-| a métrica otimizada deixa de medir | 2, 8, 17, 19, 39, 46, 53, 65 |
+| a métrica otimizada deixa de medir | 2, 8, 17, 19, 39, 46, 53, 65, 67 |
 | nota máxima para quadro que não existe ou é lixo | 32, 33, 41, 52 |
-| critério insatisfazível, e o zero falso | 13, 22, 23, 30, 35 |
-| calibrar no lugar certo, contra o quadro bom | 4, 15, 25, 27, 36, 42, 43, 45, 65 |
+| critério insatisfazível, e o zero falso | 13, 22, 23, 30, 35, 68 |
+| calibrar no lugar certo, contra o quadro bom | 4, 15, 25, 27, 36, 42, 43, 45, 65, 67, 68 |
 | onde está o bit | 9, 14, 20, 44, 60, 64, 66 |
 | medir a coisa errada | 10, 34, 47, 49 |
 | invariante e o campo errado | 24, 28, 57, 61, 63 |
@@ -1361,3 +1361,31 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     diferem no máximo ±2 são **empate**, não aprovação — vão para o olho do
     usuário com a região que muda, e nenhum entra no `patches.txt` por ordem
     de varredura.
+
+67. **Banco de controle com um bit só valida o juiz errado.** Plantando um bit
+    num quadro íntegro, a verdade é o único candidato (ou quase: o irmão
+    bypass, armadilha 66) que decodifica o quadro **inteiro** — todo falso
+    tem um rabo de lixo antes do erro que o para. Qualquer juiz que puna o
+    rabo acerta, meça o que medir. Foi o que aconteceu com o primeiro juiz de
+    borda (2026-12-03): o pior bloco até o alcance pôs a verdade em primeiro
+    nos 15 P desse banco, e o alcance sozinho teria feito o mesmo. Com um
+    segundo bit 20–30% do NAL adiante, que é o quadro quebrado de verdade, a
+    verdade também tem rabo e caiu para 541º de 2.120 (3328 P) e 830º de 851
+    (2340 B). Regra: juiz de candidatos se valida com dano realista — a
+    verdade tem que parar antes do fim, como os falsos. A correção foi medir
+    onde o lixo **começa** (a corrida limpa, `CRITERIOS.md` §"Juiz de
+    borda"), não se ele existe.
+
+68. **Piso de imagem com um segundo erro no quadro veta a verdade.** No mesmo
+    banco de dois bits, com `PISO_TARJA=1` o `avanco` reprovou todos os 7.200
+    candidatos, a verdade junto, em 3 de 11 quadros B (3337, 3359, 3372), e
+    perdeu a verdade em 2 de 5 P (3357, 3381). O erro que fica adiante faz o
+    decodificador parar mais cedo, e a ocultação depois dele deixa a tarja de
+    baixo fora de 16. A verdade não tem como passar no piso. Sem o piso, a
+    verdade voltou a aparecer nos quatro refeitos sem ele e saiu MELHOR no
+    juiz de borda em três (o quarto, 3372, ficou sem limiar próprio). É a
+    armadilha 33/45 num caso novo: o piso foi conferido num quadro bom, onde
+    é satisfazível, e o quadro real tem mais dano que o bom. Regra: em quadro
+    com dano depois do corte, os pisos que olham **abaixo** do alcance
+    (`PISO_TARJA`, `TARJA_DESCE`) não valem; a imagem nova se julga no modo
+    `borda`.

@@ -320,6 +320,32 @@ borda"). Também descartado no caminho: o limiar absoluto do juiz de borda. Nem
 o pior bloco genuíno do próprio quadro, nem 1,5× o p99 dele, valeram fora da
 amostra. O que vale é a ordem entre os candidatos.
 
+Revisto no mesmo dia: a ordem pelo **pior bloco** só acertava porque o banco
+tinha um bit só (armadilha 67). O juiz passou a ser a corrida limpa, com
+limiar relativo ao próprio quadro (2× o p99 dos genuínos). Limiar fixo entre
+quadros continua descartado.
+
+### DESCARTADO em 2026-12-03: a interpolação dos âncoras como juiz de quadro B
+
+A ideia: um quadro B fica entre seus dois âncoras de exibição, então os MBs
+que o candidato destrava deveriam ficar perto da interpolação deles,
+ponderada pelo POC. Medido no modo `borda`, por MB, com o banco de quadros B
+de dois bits (7 casos) e o 2348 de um bit:
+
+- **Distância média à interpolação:** a verdade ficou em 52º no 2348 e em
+  835º, 28º, 520º, 119º, 8º, 150º e 141º nos de dois bits. O falso que
+  **copia** conteúdo dos âncoras fica mais perto da média do que o quadro de
+  verdade, que tem movimento.
+- **Distância descontado o movimento** (|passado − futuro| / 2), **razão pelo
+  movimento**, **distância ao âncora mais perto**: nenhuma pôs a verdade em
+  primeiro em mais da metade dos casos.
+- **Corrida limpa sobre a distância** em vez da borda: verdade em primeiro
+  sozinha em 2 de 7.
+
+O que resolveu o quadro B foi o mesmo que resolveu o P: a corrida limpa sobre
+o excesso de borda (`CRITERIOS.md`, §"Juiz de borda"). A falha antiga em B
+(2348, verdade em 7º) era o pior bloco, não o sinal.
+
 ### Ainda em aberto
 
 - **Anomalia do início do NAL:** 20% dos prefixos e 17% dos slice headers
