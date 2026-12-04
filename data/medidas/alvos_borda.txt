@@ -1,0 +1,17 @@
+# alvos_borda.txt -- quadros quebrados com a cadeia de referencia inteira:
+# onde o modo `borda` tem a referencia certa. Gerado por
+# `python tools/medidas/alvos_borda.py` em 2026-12-04, sobre o patches.txt de hoje.
+#
+# Entra: IDR do GOP e todo P antes do quadro chegam a 8160 no `mapa`. O
+# primeiro P quebrado entra e fecha o GOP; B quebrados antes dele entram
+# todos. "medivel" = para entre as fileiras 12 e 57: ha genuinos acima e
+# espaco abaixo. Nao diz se o dano e esparso -- isso so o juiz mostra.
+#
+# 132 GOPs: 7 com IDR inteiro (5 deles sem quadro quebrado), 125 com IDR quebrado.
+# 4 alvos (1 P, 3 B), 2 mediveis (1 P, 1 B).
+#
+# quadro gop tipo bytes mb_parada fileira referencia medivel
+13 0 P 36532 6600 55 11 sim
+2359 2333 B 34402 4821 40 2358 sim
+2360 2333 B 32501 959 7 2358 nao
+2361 2333 B 30449 989 8 2358 nao
