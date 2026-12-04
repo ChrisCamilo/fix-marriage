@@ -27,4 +27,18 @@ int tarja_topo_uniforme(const uint8_t *Y, int w, int h, int valor_exigido);
 int linhas_identicas(const uint8_t *Y, int w, int h);
 int tarja_baixo_e_16(const uint8_t *Y, int w, int h);
 
+/* Juiz de borda (docs/CRITERIOS.md). Fileiras de MBs medidas: fora das tarjas
+ * e da borda delas. */
+#define BORDA_TOPO 11
+#define BORDA_FUNDO 58
+#define BORDA_BLOCO 16
+enum { BORDA_MELHOR, BORDA_EMPATE, BORDA_DUVIDA, BORDA_CURTO, BORDA_REPROVADO,
+       BORDA_SEM_MEDIDA, BORDA_SEM_EFEITO, BORDA_SEM_QUADRO };
+void borda_excesso(const uint8_t *Y, int w, int h, int topo, int fundo, float *ex);
+int borda_blocos(const float *ex, const float *exr, int ini, int fim, int bloco, double *out);
+double borda_escore(const float *ex, const float *exr, int ini, int fim, int bloco);
+int borda_primeiro_mb(const uint8_t *A, const uint8_t *B, int w, int h);
+void borda_veredito(int n, const double *escore, const int *alcance, double razao,
+                    int min_alcance, int *v);
+
 #endif

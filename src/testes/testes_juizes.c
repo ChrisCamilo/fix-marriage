@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #define W 1920
 #define H 1080
@@ -91,6 +92,46 @@ int main(void) {
     memset(Y, 15, (size_t)W * H);
     Y[(size_t)1000 * W + 8] = 200;
     confere("pixel em x=8 e visto", tarja_baixo_uniforme(Y, W, H), 0);
+
+    /* JUIZ DE BORDA. Rampa suave (conteudo continuo) com UM MB deslocado em
+     * nivel: o defeito dos falsos do 2342 (armadilha 65), por construcao. */
+    puts("\njuiz de borda: rampa continua com um MB deslocado +20");
+    int nmb = (W / 16) * ((H + 15) / 16);
+    float *ex = malloc(sizeof(float) * nmb), *exr = malloc(sizeof(float) * nmb);
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++)
+            Y[(size_t)y * W + x] = (uint8_t)(40 + (x + y) / 16);   /* ate 227: sem estourar o byte */
+    borda_excesso(Y, W, H, BORDA_TOPO, BORDA_FUNDO, exr);
+    double piorr = 0;
+    for (int m = 0; m < nmb; m++) if (!isnan(exr[m]) && fabs(exr[m]) > piorr) piorr = fabs(exr[m]);
+    confere("rampa: |excesso| maximo < 0,5 (x100)", (long)(piorr * 100) < 50, 1);
+    confere("fileira 10 fora da medida (NAN)", isnan(exr[10 * 120 + 5]), 1);
+    confere("fileira 59 fora da medida (NAN)", isnan(exr[59 * 120 + 5]), 1);
+    uint8_t *Z = malloc((size_t)W * H);
+    memcpy(Z, Y, (size_t)W * H);
+    for (int y = 640; y < 656; y++)                      /* MB 4814: fileira 40, coluna 14 */
+        for (int x = 224; x < 240; x++) Z[(size_t)y * W + x] += 20;
+    borda_excesso(Z, W, H, BORDA_TOPO, BORDA_FUNDO, ex);
+    confere("MB deslocado: excesso ~20 (arredondado)", lround(ex[4814]), 20);
+    confere("MB longe dele: excesso ~0", lround(ex[3000]), 0);
+    confere("primeiro MB diferente: 4814", borda_primeiro_mb(Y, Z, W, H), 4814);
+    confere("imagens iguais: 8160", borda_primeiro_mb(Y, Y, W, H), nmb);
+    /* bloco contra a referencia: a rampa e a referencia, entao so o degrau conta */
+    double v[4];
+    confere("bloco 4800-4816 contra a rampa: degrau / 16 MBs > 1", borda_escore(ex, exr, 4800, 4816, 16) > 1, 1);
+    confere("bloco sem o MB deslocado: 0", lround(borda_escore(ex, exr, 4000, 4016, 16) * 100), 0);
+    confere("bloco final menor que 8 fica de fora", borda_blocos(ex, exr, 0 + 1320, 1340, 16, v), 1);
+    confere("bloco so com NAN nao conta", borda_blocos(ex, exr, 0, 16, 16, NULL), 0);
+    puts("\njuiz de borda: veredito pela ordem");
+    double esc[5] = { 0.5, 0.6, 1.0, 0.1, NAN };
+    int alc[5] = { 200, 200, 200, 50, 200 }, ver[5];
+    borda_veredito(5, esc, alc, 1.25, 120, ver);
+    confere("o menor longo e MELHOR", ver[0], BORDA_MELHOR);
+    confere("ate 1,25x o melhor tambem e MELHOR", ver[1], BORDA_MELHOR);
+    confere("acima de 1,25x e REPROVADO", ver[2], BORDA_REPROVADO);
+    confere("curto nao vira melhor, mesmo com escore menor", ver[3], BORDA_CURTO);
+    confere("sem medida", ver[4], BORDA_SEM_MEDIDA);
+    free(ex); free(exr); free(Z);
 
     free(Y);
     printf("\n%s\n", falhas ? "HOUVE FALHA" : "todos passaram");

@@ -15,6 +15,7 @@
  */
 #include "juizes.h"
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 
 /* Tolerancia da comparacao entre linhas vizinhas. Fica DENTRO do modulo, com
@@ -403,4 +404,167 @@ int tarja_baixo_e_16(const uint8_t *Y, int w, int h) {
         for (int x = 0; x < w; x += 8)
             if (Y[(size_t)y * w + x] != 16) return 0;
     return 1;
+}
+
+/* ---- juiz de borda (docs/CRITERIOS.md, secao "Juiz de borda") ----
+ *
+ * Julga os MBs que um candidato destrava pela emenda com os vizinhos: um bloco
+ * deslocado em nivel deixa degrau na borda, conteudo continuo nao. Nasceu do
+ * buraco do trinca_ok (armadilha 65): 259 falsos do 2342 tinham a grade de
+ * tipos de MB igual a verdadeira e os primeiros MBs novos errados em 6 a 19
+ * niveis. Porte em C do tools/medidas/juiz_borda.py (commit 11eea46), conta por
+ * conta; a POLITICA (quem e a referencia, m_lo, o empate) fica no reparador.c. */
+
+/* Media dos valores nao-NAN de ex[ini..fim).
+ *
+ *   ex        excesso por MB, em ordem raster
+ *   ini, fim  faixa de MBs, fim exclusivo
+ *
+ * Devolve: a media, ou NAN se nenhum valor da faixa e medido. */
+static double borda_media(const float *ex, int ini, int fim) {
+    double s = 0; int n = 0;
+    for (int m = ini; m < fim; m++)
+        if (!isnan(ex[m])) { s += ex[m]; n++; }
+    return n ? s / n : NAN;
+}
+
+/* Excesso de borda de cada MB: degrau medio na borda menos o gradiente medio
+ * das linhas logo de dentro e de fora dela, na borda de cima e na da esquerda,
+ * e a media das duas. Conteudo continuo da perto de zero; um bloco deslocado
+ * em nivel da degrau. A borda da esquerda existe porque um MB errado por dentro
+ * pode ter a primeira linha certa (o 4817 do 2350, 154 niveis de erro, excesso
+ * de cima -3,9).
+ *
+ *   Y      plano de luma, passo w
+ *   w, h   dimensoes; w multiplo de 16
+ *   topo   primeira fileira de MBs medida (>= 1: usa a linha 16*topo-2)
+ *   fundo  ultima fileira medida (16*fundo+16 <= h); fora de [topo, fundo] NAN
+ *   ex     saida, (w/16) * ((h+15)/16) valores em ordem raster
+ *
+ * Devolve: nada; preenche ex. Na coluna 0 nao ha vizinho a esquerda e vale so a
+ * borda de cima. Modo limpo obrigatorio (sem deblocking): o filtro alisa
+ * justamente o degrau que se mede. */
+void borda_excesso(const uint8_t *Y, int w, int h, int topo, int fundo, float *ex) {
+    int nx = w / 16, ny = (h + 15) / 16;
+    for (int m = 0; m < nx * ny; m++) ex[m] = NAN;
+    for (int r = topo; r <= fundo && r < ny; r++) {
+        int y0 = 16 * r;
+        for (int c = 0; c < nx; c++) {
+            int x0 = 16 * c;
+            double deg = 0, gr = 0;
+            for (int x = x0; x < x0 + 16; x++) {
+                int a = Y[(size_t)(y0 - 2) * w + x], b = Y[(size_t)(y0 - 1) * w + x];
+                int d = Y[(size_t)y0 * w + x], e = Y[(size_t)(y0 + 1) * w + x];
+                deg += abs(d - b);
+                gr += abs(b - a) + abs(e - d);
+            }
+            double cima = deg / 16 - gr / 32;
+            double esq = cima;
+            if (c > 0) {
+                deg = 0; gr = 0;
+                for (int y = y0; y < y0 + 16; y++) {
+                    const uint8_t *l = Y + (size_t)y * w;
+                    deg += abs(l[x0] - l[x0 - 1]);
+                    gr += abs(l[x0 - 1] - l[x0 - 2]) + abs(l[x0 + 1] - l[x0]);
+                }
+                esq = deg / 16 - gr / 32;
+            }
+            ex[r * nx + c] = (float)((cima + esq) / 2);
+        }
+    }
+}
+
+/* Blocos de `bloco` MBs seguidos em [ini, fim): excesso do candidato menos o do
+ * mesmo bloco na referencia. A referencia tira o conteudo da conta -- borda que
+ * a cena ja tinha nao pesa; sem ela, o limiar das fileiras de cima nao valia
+ * para as de baixo (a verdade do 3381 dava 2,55 contra 1,32).
+ *
+ *   ex        excesso do candidato (ou do base), por MB
+ *   exr       excesso do quadro de referencia, mesma grade
+ *   ini, fim  faixa de MBs; o ultimo bloco, se menor que bloco/2, fica de fora
+ *             (a nao ser que seja o unico)
+ *   bloco     MBs por bloco (16)
+ *   out       destino dos valores, ou NULL para so contar
+ *
+ * Devolve: quantos blocos tiveram medida (os todos-NAN ficam de fora). */
+int borda_blocos(const float *ex, const float *exr, int ini, int fim, int bloco, double *out) {
+    int n = 0;
+    for (int s = ini; s < fim; s += bloco) {
+        int e = s + bloco < fim ? s + bloco : fim;
+        if (e - s < bloco / 2 && s != ini) continue;
+        double a = borda_media(ex, s, e), b = borda_media(exr, s, e);
+        if (isnan(a) || isnan(b)) continue;
+        if (out) out[n] = a - b;
+        n++;
+    }
+    return n;
+}
+
+/* Escore de um candidato: o pior bloco entre m_lo e o alcance. De m_lo ao
+ * primeiro MB que o candidato muda, a imagem e a do base -- e o lixo do base
+ * entra quando o candidato troca um bit DEPOIS do estrago verdadeiro.
+ *
+ *   ex, exr   excesso do candidato e da referencia
+ *   ini, fim  m_lo e o alcance (MB onde o candidato para)
+ *   bloco     MBs por bloco
+ *
+ * Devolve: o maior valor de bloco, ou NAN se nenhum bloco tem medida. */
+double borda_escore(const float *ex, const float *exr, int ini, int fim, int bloco) {
+    int cap = (fim - ini) / bloco + 2;
+    if (cap < 1) return NAN;
+    double *v = malloc(sizeof(double) * cap);
+    int n = borda_blocos(ex, exr, ini, fim, bloco, v);
+    double mx = NAN;
+    for (int k = 0; k < n; k++) if (isnan(mx) || v[k] > mx) mx = v[k];
+    free(v);
+    return mx;
+}
+
+/* Primeiro MB, em ordem raster, em que duas imagens diferem.
+ *
+ *   A, B   planos de luma, passo w
+ *   w, h   dimensoes; w multiplo de 16
+ *
+ * Devolve: o indice do MB, ou (w/16)*((h+15)/16) se as imagens sao iguais. Na
+ * fileira de MBs da primeira linha diferente, a coluna mais a esquerda que
+ * difere em qualquer das 16 linhas dela. */
+int borda_primeiro_mb(const uint8_t *A, const uint8_t *B, int w, int h) {
+    int nx = w / 16, ny = (h + 15) / 16;
+    int y = 0;
+    while (y < h && !memcmp(A + (size_t)y * w, B + (size_t)y * w, w)) y++;
+    if (y >= h) return nx * ny;
+    int r = y / 16, y1 = 16 * r + 16 < h ? 16 * r + 16 : h;
+    for (int c = 0; c < nx; c++)
+        for (int yy = 16 * r; yy < y1; yy++)
+            if (memcmp(A + (size_t)yy * w + 16 * c, B + (size_t)yy * w + 16 * c, 16))
+                return r * nx + c;
+    return nx * ny;
+}
+
+/* Veredito pela ORDEM, nao por limiar. No banco de 2026-12-03 a verdade foi o
+ * menor escore entre os longos em todos os 15 P medidos (1,3x a 5x abaixo do
+ * falso seguinte), e o limiar absoluto reprovou a verdade em 2 dos 7 P novos.
+ *
+ *   n            quantos candidatos
+ *   escore       escore de cada um (NAN = sem medida)
+ *   alcance      MBs que cada um anda depois do primeiro MB que muda
+ *   razao        acima de razao x o melhor e REPROVADO (1,25)
+ *   min_alcance  abaixo disto e CURTO, pouca evidencia (120 = uma fileira; no
+ *                3328, 425 falsos curtos passavam por qualquer limiar)
+ *   v            saida, um BORDA_* por candidato
+ *
+ * Devolve: nada; preenche v. EMPATE e DUVIDA entre os MELHOR dependem das
+ * imagens e ficam com quem chama. */
+void borda_veredito(int n, const double *escore, const int *alcance, double razao,
+                    int min_alcance, int *v) {
+    double melhor = NAN;
+    for (int k = 0; k < n; k++)
+        if (!isnan(escore[k]) && alcance[k] >= min_alcance && (isnan(melhor) || escore[k] < melhor))
+            melhor = escore[k];
+    double corte = razao * (melhor > 0.05 ? melhor : 0.05);
+    for (int k = 0; k < n; k++) {
+        if (isnan(escore[k])) v[k] = BORDA_SEM_MEDIDA;
+        else if (alcance[k] < min_alcance) v[k] = BORDA_CURTO;
+        else v[k] = escore[k] <= corte ? BORDA_MELHOR : BORDA_REPROVADO;
+    }
 }
