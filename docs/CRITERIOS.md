@@ -172,19 +172,19 @@ dizendo o que foi visto.
 
 ### Juiz de borda: os MBs que o candidato destrava (2026-12-03)
 
-Modo `borda` do `reparador.c`, segundo estágio sobre a saída do `avanco`:
+Modo `borda` do `reparador.c`, segundo estágio sobre a saída do `avanco`, em
+quadro P e em quadro B:
 
 ```bash
 ./reparador.exe "$MP4" index.txt patches.txt borda <alvo> av.txt [saida.txt]
 ```
 
 As medidas são funções puras no `juizes.c`, cobertas pelos testes sintéticos:
-`borda_excesso`, `borda_blocos`, `borda_escore`, `borda_primeiro_mb` e
-`borda_veredito`. A política fica no `reparador.c`: a referência, `m_lo` e o
-empate. O juiz nasceu em Python (`tools/medidas/juiz_borda.py`, commit
-`11eea46`) e foi portado no mesmo dia. Nos 7 casos do banco comparados,
-`m_c` e escore bateram candidato a candidato, e 879 candidatos passaram de
-cerca de 3 minutos para 5 segundos.
+`borda_excesso`, `borda_blocos`, `borda_corrida`, `borda_primeiro_mb` e
+`borda_veredito`. A política fica no `reparador.c`: a referência, `m_lo`, o
+limiar e o empate. O juiz nasceu em Python (`tools/medidas/juiz_borda.py`,
+commit `11eea46`) e foi portado no mesmo dia; o escore mudou depois, com o
+banco de dois bits (abaixo).
 
 **O buraco que ele tapa.** No `reparador.c`, `trinca_ok` com `INTACTO_ATE` +
 `TARJA_DESCE` aprova sem julgar as fileiras entre a linha intacta e a tarja
@@ -200,72 +200,123 @@ candidatos antigos (armadilha 65).
   esquerda, menos o gradiente médio das linhas logo de dentro e de fora. Um
   bloco deslocado em nível dá degrau; conteúdo contínuo dá cerca de zero.
 - **Bloco:** a média de 16 MBs seguidos, **menos o mesmo bloco no quadro de
-  referência anterior** (o P/I de antes, inteiro e certo). Assim, borda que a
-  cena já tinha não conta.
-- **Escore do candidato:** o pior bloco de `m_lo` até o alcance.
+  referência anterior** (o último P/I antes do alvo; num B, o âncora futuro).
+  Assim, borda que a cena já tinha não conta.
+- **Corrida limpa do candidato:** quantos blocos seguidos, a partir de `m_lo`,
+  ficam abaixo do limiar antes do primeiro que passa.
   - `m_c` é o primeiro MB que o candidato muda; `m_lo` é o menor `m_c` entre
-    todos os candidatos.
-  - Entre `m_lo` e `m_c` a imagem é a do base, e assim o lixo do base entra na
-    conta quando o candidato troca um bit depois do estrago verdadeiro.
+    todos os candidatos. A grade de blocos começa em `m_lo` para todos.
+  - Entre `m_lo` e `m_c` a imagem é a do base, e assim o lixo do base
+    interrompe a corrida de quem troca um bit depois do estrago verdadeiro.
+- **Limiar:** 2× o p99 dos blocos **genuínos do próprio quadro** (as fileiras
+  intactas acima de `m_lo`, no base), com piso de 0,05. Abaixo de 20 genuínos
+  sai um aviso; abaixo de 5, o limiar é emprestado (abaixo).
 
-**O veredito é pela ordem, não por limiar.**
-- Entre os candidatos que alcançam ao menos uma fileira (120 MBs) depois de
-  `m_c`, o menor escore é **MELHOR**, e quem passa de 1,25× esse escore é
-  **REPROVADO**.
+**Por que corrida e não o pior bloco.** O primeiro escore era o pior bloco até
+o alcance, e acertou os 15 P do banco de um bit. Mas com um bit só a verdade é
+o único candidato que decodifica o quadro inteiro; todo falso tem um rabo de
+lixo antes do erro que o para, e o pior bloco media sobretudo isso (armadilha
+67). Num quadro com outro erro adiante, que é o quadro quebrado de verdade, a
+verdade também tem rabo, e o pior bloco a pôs em 541º de 2.120 (3328 P) e 830º
+de 851 (2340 B). A corrida mede onde o lixo **começa**: a verdade só erra no
+erro seguinte, o falso erra logo.
+
+**O veredito.**
+- A maior corrida é **MELHOR**; as outras, **REPROVADO**.
+- **Piso de 8 blocos** (uma fileira de MBs): abaixo dele ninguém é MELHOR, e
+  sai o aviso de que a verdade não deve estar na lista. Sem o piso, a ordem
+  elege o menos sujo mesmo quando todos são falsos. A menor corrida da
+  verdade no banco foi 15 (3323).
 - Dois MELHOR com imagens a no máximo ±2 um do outro são **EMPATE**; se
   diferem mais, **DÚVIDA**. Nos dois casos, vão para o olho.
-- Os de alcance menor que uma fileira são **CURTO**: pouca evidência. No 3328,
-  425 falsos curtos passavam por qualquer limiar.
-- O p99 dos blocos genuínos (fileiras intactas do próprio base) só gera aviso.
+- O resumo dá a corrida da melhor e a seguinte: a folga.
 
-**Banco de controle** (1 bit plantado em quadro íntegro; o juiz não sabe qual):
+**Banco de controle, um bit** (plantado em quadro íntegro; o juiz não sabe
+qual). Corrida em blocos:
 
-| caso | candidatos que avançam | verdade | falso longo seguinte |
+| caso | candidatos | verdade | seguinte |
 |---|---|---|---|
-| 2342 P, 60% | 879 | 0,55 MELHOR, EMPATE com o irmão de sinal | 3,15 |
-| 2350 P | 2.422 | 0,52 | 1,39 |
-| 3328 P | 4.930 | 2,90 | 3,85 (a menor razão: 1,33) |
-| 3340 P | 32 | 5,19 | 15,48 |
-| 3357 P | 686 | 2,29 | 5,65 |
-| 3381 P | 532 | 0,80 | 2,62 |
-| 3402 P | 2.061 | 0,43 | 2,02 |
-| 3410 P | 47 | 2,26 | 7,31 |
-| **fora da amostra:** 2354 P | 2.543 | 0,66 | 2,03 |
-| 3365 P | 1.985 | 2,59 | 13,54 |
-| 3389 P | 1 | 0,58 | — |
-| 3373 P, **15%** (fileira 12) | 19 | 1,02 | 3,99 |
-| 2346 P, 15% (fileira 15) | 945 | 0,67 | 2,24 |
-| 2338 P, **90%** (fileira 53) | 974 | 0,54 | 1,35 |
-| 3385 P, 90% | 1 | 1,05 (aviso: 2,0× o p99) | — |
-| 3386 B | 1 | 0,59 | — |
-| **2348 B** | 1.127 | 0,39, **7º lugar** | 0,16 |
+| 2342 P, 60% | 879 | 213, EMPATE com o irmão bypass | 6 |
+| 2350 P | 2.422 | 212 | 11 |
+| 3328 P | 4.930 | 201 | 22 |
+| 3340 P | 32 | 193 | 15 |
+| 3357 P | 686 | 209 | 32 |
+| 3381 P | 532 | 218 | 12 |
+| 3402 P | 2.061 | 212 | 10 |
+| 3410 P | 47 | 178 | 4 |
+| 2354 P | 2.543 | 214 | 4 |
+| 3365 P | 1.985 | 202 | 2 |
+| 3389 P | 1 | 207 | — |
+| 3373 P, **15%** (8 genuínos) | 19 | 37 | 17 |
+| 2346 P, 15% | 945 | 42 | 6 |
+| 2338 P, **90%** | 974 | 108 | 12 |
+| 3385 P, 90% | 1 | 77 | — |
+| 3386 B | 1 | 237 | — |
+| **2348 B** | 1.127 | 213 (no pior bloco: 7º) | 41 |
+| 3433 P, fade | 2 | 165, EMPATE (imagens iguais) | — |
 
-Nos 15 P medidos, a verdade foi a MELHOR, sozinha ou em EMPATE com o irmão de
-sinal. Dos 11.580 falsos dos 8 primeiros quadros, ao menos 9.550 passavam no juiz
-antigo (fileiras de cima intactas e tarja perfeita).
+**Banco de controle, dois bits:** o segundo 20–30% do NAL depois do primeiro,
+que fica e corta o alcance da verdade. "Pior bloco" é a posição que a verdade
+teria no escore antigo.
+
+| caso | candidatos | verdade | seguinte | pior bloco |
+|---|---|---|---|---|
+| 2340 B | 1.186 | 109 | 79 | 830º |
+| 2344 B | 595 | 126 | 24 | 15º |
+| 2348 B | 1.127 | 80 | 41 | 267º |
+| 2352 B | 748 | 118, EMPATE (16 pixels, ±2) | 74 | 495º |
+| 3323 B | 1.094 | 15, DÚVIDA com 17 | 13 | 196º |
+| 3331 B | 2.892 | 61 | 27 | 1º |
+| 3337 B, sem piso | 2.320 | 51 | 15 | — |
+| 3352 B | 1.892 | 89 | 17 | 8º |
+| 3359 B, sem piso | 1.201 | 49 | 24 | — |
+| 3372 B, sem piso, dano no topo | 308 | 119, DÚVIDA (limiar emprestado) | 53 | — |
+| 3378 B | 158 | 167 | 32 | 8º |
+| 2350 P | 566 | 110 | 3 | 1º |
+| 3328 P | 2.212 | 74 | 6 | **541º** |
+| 3357 P, sem piso | 4.389 | 58 | 35 | — |
+| 3381 P | 158 | 93 | 11 | 1º |
+
+Em nenhum dos 33 casos a verdade foi REPROVADA. Em 28 ela é a MELHOR sozinha;
+nos outros 5 vai para o olho junto com poucos (EMPATE, DÚVIDA). No 3323 a
+própria verdade tem um bloco genuíno de borda alta no 15º bloco, e 17 falsos
+param no mesmo lugar.
 
 **Os limites, escritos:**
-- **Limiar absoluto não serve.** O 1,5× p99, ajustado nos 8 primeiros quadros,
-  reprovou a verdade em 2 dos 7 P novos (2354: 0,66 contra 0,56; 3385: 1,05
-  contra 0,80). Entre quadros, o pior bloco genuíno varia 10×, conforme o
-  conteúdo e o movimento.
-- **Quadro B não é julgado por borda.** No 2348, falsos errados em até 162
-  níveis ficaram abaixo da verdade: o B copia conteúdo plausível das
-  referências, e a cópia não deixa degrau. A ferramenta avisa.
+- **Limiar emprestado não decide.** Sem genuínos no quadro (dano no topo:
+  `m_lo` acima da fileira 11), o limiar sai da referência contra a referência
+  dela. Forçado nos 34 casos com a verdade (`BORDA_GENUINO_REF=1`), reprovou
+  a verdade em 3 e zerou todos os candidatos em 1 (3410: 0,98 contra 4,13 do
+  próprio quadro). Por isso os melhores saem como DÚVIDA. Limiar não se transfere
+  entre quadros: o p99 genuíno vai de 0,2 a 4,3 conforme a cena.
 - **Bin bypass não se separa** (armadilha 66). O irmão `76757900 4` do 2342 só
   inverte o sinal de um DC: o estado do CABAC fica idêntico e a diferença é ±1
   em 267 pixels. Sai como EMPATE.
 - **A referência tem que estar certa.** Na cadeia, ela é o quadro anterior já
   reparado. Com a referência também estragada (3393 sobre 3389), o próprio
   `avanco` não achou candidato, e o juiz ficou sem o que julgar.
+- **Os pisos do `avanco` vetam a verdade quando há outro erro adiante**
+  (armadilha 68): com `PISO_TARJA=1`, 3 quadros B do banco de dois bits não
+  deram candidato nenhum e 2 P perderam a verdade. Em quadro com dano depois
+  do corte, rodar o `avanco` sem os pisos que olham abaixo do alcance e julgar
+  aqui.
+- **Ponto cego: lixo de baixo contraste em região lisa.** No 1297
+  (`RASTREIO.md`, 2026-09), 129 MBs de listras finas e blocos pastel numa
+  parede branca passaram por um juiz de degrau de borda: em área lisa esse
+  lixo não cria degrau, e o pastel é croma, que o juiz não mede (só luma).
+  Não foi medido no banco; num MELHOR sobre parede lisa, olhar a imagem.
+- **A interpolação dos âncoras não ajuda em B** (`INVESTIGACOES.md`): o falso
+  que copia conteúdo dos âncoras fica mais perto da média que a verdade.
 - **Custo.** Uma decodificação do GOP por candidato, no próprio processo:
   879 candidatos em 5 s com 12 threads. A saída com `THREADS=1` é idêntica.
   O modo limpo (sem deblocking, `error_concealment = 0`) vale só dentro do
   modo `borda`; os outros modos decodificam como sempre.
 - **MBs depois do alcance.** Com a ocultação desligada, o que o decodificador
-  deixa depois do MB do erro não é definido, e o escore não olha para lá. Mas
+  deixa depois do MB do erro não é definido, e a corrida não olha para lá. Mas
   a comparação EMPATE/DÚVIDA usa a imagem inteira: entre dois MELHOR que param
   antes do fim, ela pode cair em DÚVIDA por causa desse resto.
+- **Recalibrar:** `BORDA_PERFIL=arquivo` grava o excesso por MB de cada
+  candidato, em binário, para medir outro escore ou limiar fora do C.
 
 ## Geometria da tarja — medida, não estimada
 

@@ -38,7 +38,7 @@ de 4 bytes; o byte 4 é o cabeçalho do NAL e o 5 o primeiro depois dele). Os bi
 | `dump` | `<alvo> <saida.pgm>` | o plano Y em PGM, para olhar |
 | `dumpyuv` | `<alvo> <saida.yuv>` | o quadro em I420, com tarja e campo; com `VISUAL=0` diz se o decode é limpo (armadilha 25) |
 | `trinca` | `<alvo> <lista>` | as cinco medidas do juiz de três partes para cada candidato, em vez do veredito |
-| `borda` | `<alvo> <lista> [saida]` | **o juiz de borda** sobre a saída do `avanco` em quadro P: decodifica cada candidato em modo limpo, mede a emenda dos MBs novos com os vizinhos contra a referência e dá MELHOR / EMPATE / DÚVIDA / CURTO / REPROVADO pela ordem (`CRITERIOS.md` §"Juiz de borda"). Em quadro B não escolhe |
+| `borda` | `<alvo> <lista> [saida]` | **o juiz de borda** sobre a saída do `avanco`, em quadro P e B: decodifica cada candidato em modo limpo, mede a emenda dos MBs novos com os vizinhos contra a referência e dá a corrida limpa de cada um. A maior é MELHOR (EMPATE / DÚVIDA se mais de uma), o resto REPROVADO (`CRITERIOS.md` §"Juiz de borda") |
 | `campo` | `<alvo> <lista> [ref.pgm]` | campo, tarja, croma e blocagem de cada candidato de uma lista; o despejo traz o hash da cadeia (vale enquanto ela não mudar) |
 
 ## Buscas — não gravam nada
@@ -91,7 +91,7 @@ conferências do topo dele; skill `fm-varredura`.
 
 | variável | efeito |
 |---|---|
-| `PISO_TARJA`, `PISO_TOPO`, `PISO_BASE`, `PISO_CROMA`, `PISO_TRINCA`, `INTACTO_ATE`, `TARJA_DESCE` | pisos de imagem: reprovado vira nota −1. Conferir que o piso é satisfazível num quadro bom antes de ler um zero (armadilhas 33 e 45) |
+| `PISO_TARJA`, `PISO_TOPO`, `PISO_BASE`, `PISO_CROMA`, `PISO_TRINCA`, `INTACTO_ATE`, `TARJA_DESCE` | pisos de imagem: reprovado vira nota −1. Conferir que o piso é satisfazível num quadro bom antes de ler um zero (armadilhas 33 e 45). Com outro erro adiante no quadro, `PISO_TARJA` e `TARJA_DESCE` vetam a verdade (armadilha 68): rodar sem eles e julgar no `borda` |
 | `BASE=n` | troca a nota da base (`BASE=-1` tira o MB do filtro, armadilha 41) |
 | `PORTA=n`, `IGUAIS=1`, `TETO=n` | quais combinações entram no arquivo de saída |
 | `JANELA2=ini:fim` | com k = 2, o 2º bit noutra faixa |
@@ -100,6 +100,8 @@ conferências do topo dele; skill `fm-varredura`.
 | `CORTE_ALVO=n` | o alvo cortado no byte n: a nota vira âncora de posição |
 | `PERMITE_PROIBIDA=1` | deixa passar combinação que cria `00 00 0x` (armadilha 62) — não usar |
 | `PONTUA_CONSUMO=1`, `CONSUMO=n` | consumo como nota / juiz de consumo — **refutados** (armadilhas 36, 53) |
+| `BORDA_PERFIL=arquivo` | o `borda` grava o excesso por MB de cada candidato, em binário, para recalibrar fora |
+| `BORDA_GENUINO_REF=1` | o `borda` usa o limiar emprestado (referência contra a referência dela) mesmo com genuínos no quadro: só para validar |
 | `TOL_COPIA`, `TETO_RESPINGO`, `JANELA_RESP`, `CROMA_FAIXA`, `SEM_CROMA`, `CROMA_DEBUG`, `FOLGA`, `IMAGEM` | ajustes e depuração dos juízes do IDR 3047 e do `varrek` (`CRITERIOS.md`) |
 
 ## Testar o próprio programa
