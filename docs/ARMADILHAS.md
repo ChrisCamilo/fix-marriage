@@ -1405,8 +1405,9 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     borda mede a limpeza da imagem, não se a sintaxe gasta o arquivo, e cada
     estágio procurou o bit que fazia o estado errado andar mais um pouco
     (armadilha 2 em escala de cadeia). Regra: em P e B, um candidato só segue
-    se a curva bytes → MB dele acompanha a de um irmão íntegro de tamanho
-    parecido. O quadro tem que acabar no fim do NAL, não antes.
+    se a curva bytes → MB dele acompanha a de um irmão íntegro. O irmão certo
+    é o que acompanha a base antes do bit, não o de tamanho parecido (abaixo).
+    O quadro tem que acabar no fim do NAL, não antes.
 
     É a mesma lição da 38 (o IDR 29 atravessa 7.000 MBs com 2 KB, intra que
     copia a linha de cima), da 52 (bytes por MB pegou a cadeia que fabricava
@@ -1414,3 +1415,25 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     borda. O consumo como juiz não está refutado em conteúdo real (correção
     da 36). O plano para torná-lo automático, como veto, está em
     `docs/planos/PLANO_JUIZ_RITMO.md`.
+
+    **O que a medida ensinou antes do C** (fase 0, 2026-12-04). As duas
+    escolhas óbvias de irmão erraram:
+    - o de tamanho parecido deu uma banda natural de 0,01 a 78 nos B;
+    - o mais barato do GOP deixou o falso do 2359 em 2,4, aprovado.
+
+    O que funcionou foi o irmão que acompanha: o que mais se parece com a
+    base nas 960 MBs antes do bit. Com ele, as 13 verdades do banco de dois
+    bits ficam entre 0,81 e 1,52, e a cadeia do 2359 dá 0,275, 0,047, 0,028 e
+    0,035. Mesmo assim, ~1% dos trechos de B íntegros cai abaixo de 0,4, em
+    região barata (logo acima da tarja, B quase todo skip). Por isso há dois
+    níveis: abaixo de 0,4 reprova, de 0,4 a 0,6 vai para o olho. E trecho
+    curto, irmão liso ou irmão que não acompanha ficam sem medida, em vez de
+    julgados.
+
+    **Hoje é automático** (fase 1): o `borda` tira da disputa quem anda
+    rápido demais, antes do veredito (`CRITERIOS.md` §"Juiz de ritmo").
+    Rejulgado, o estágio 1 do 2359 perdeu os 7 primeiros, e nenhum candidato
+    ficou limpo no ritmo do irmão (fase 2, `RASTREIO.md`). A curva da própria
+    base pôs o erro perto do byte ~19.150, e não no 19.700–20.000 que o
+    estágio 4 tinha estimado. O ritmo não decide sem régua: no 13, os irmãos são
+    os P do começo do fade, e tudo fica sem medida.
