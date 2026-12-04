@@ -851,7 +851,7 @@ static int *placar = NULL;      /* pontuacao por combinacao, modo avanco */
 static int piso_tarja = 0;      /* PISO_TARJA=1: sem tarja 16 nao ha pontuacao */
 static int piso_topo  = 0;      /* PISO_TOPO=1: tarja de CIMA uniforme */
 static int piso_base  = 0;      /* PISO_BASE=1: tarja de BAIXO uniforme, valor livre */
-static int consumo_t  = 0;      /* CONSUMO=n: quadro que fecha truncado em n bytes e atalho */
+static int consumo_t  = 0;      /* CONSUMO=n: quadro de conteudo real que fecha truncado em n bytes e atalho (veto) */
 static int iguais     = 0;      /* IGUAIS=1: grava tambem quem empata com a base */
 static int piso_croma = 0;      /* PISO_CROMA=1: desvio de croma dentro da faixa real */
 static int piso_trinca = 0;     /* PISO_TRINCA=1: libera + limpa + borrao intacto */
@@ -1309,22 +1309,24 @@ static void *worker_avanco(void *p) {
             mb = (log_bytestream < 0 || log_bytestream > len)
                ? len : (int)(len - log_bytestream);
 
-        /* Juiz do consumo -- REFUTADO PELO PROPRIO CONTROLE. Nao usar.
+        /* Veto do consumo: valido em quadro de CONTEUDO REAL, nunca como nota.
          *
-         * A ideia era: um slice sem cabac_zero_word tem que gastar quase todo o
-         * payload, entao quem fecha o quadro muito antes atravessou a cauda como
-         * skip. O frame 13 com o candidato 184311 bit 6 completava no byte
-         * 31.900 de 36.528, deixando 12,7% sem ler, e isso parecia prova.
+         * A ideia: um slice sem cabac_zero_word gasta o payload inteiro, entao
+         * quem fecha o quadro muito antes atravessou a cauda como skip. O frame
+         * 13 com o candidato 184311 bit 6 completava no byte 31.900 de 36.528.
          *
-         * O controle obrigatorio derrubou: o frame 12, que e reparo VERIFICADO,
-         * completa truncado em **100 bytes** dos 1.135 de dados reais -- 91% sem
-         * ler. O ffmpeg termina a slice com muito menos dado do que ela tem,
-         * preenchendo o resto. "Completa cedo" nao diz nada sobre estar certo, e
-         * as proporcoes ate coincidem: 11,9% no quadro correto contra 12,7% no
-         * candidato que eu queria reprovar.
+         * Foi dado como refutado, e a refutacao estava errada duas vezes
+         * (armadilha 36 e a correcao dela): o controle, o frame 12, e campo
+         * chapado de fade, legitimamente barato; e o "reparo verificado" dele
+         * era o NAL cortado da armadilha 62. Em quadro de conteudo real o
+         * consumo e 100% (IDRs 2333, 3319 e 3426); em quadro liso (fade, IDR 0)
+         * nao vale. A armadilha 69 e o caso: a cadeia falsa do 2359 fechava o
+         * quadro com ~14.000 bytes sobrando.
          *
-         * O codigo fica, desligado por padrao, com a refutacao escrita junto
-         * para ninguem reinventa-lo. Ver armadilha 36. */
+         * Como nota (PONTUA_CONSUMO) continua errado: a busca fabrica consumo
+         * (armadilha 53). A forma automatica e medida deste veto e o juiz de
+         * ritmo do `borda`, contra um irmao integro; este fica desligado por
+         * padrao, como veto manual. */
         if (consumo_t > 0 && mb >= 8160) {
             memcpy(corte, copia, consumo_t);
             int n = consumo_t - 4;
@@ -2596,7 +2598,9 @@ static int modo_corta(int argc, char **argv) {
  *   PISO_TARJA, PISO_TOPO, PISO_BASE, PISO_CROMA, PISO_TRINCA, INTACTO_ATE,
  *   TARJA_DESCE      pisos de imagem: reprovado vira nota -1. So valem AQUI
  *                    (worker_avanco), nao no `varrek` nem no `cresce`
- *   CONSUMO=n        juiz do consumo -- REFUTADO, nao usar (armadilha 36)
+ *   CONSUMO=n        veto do consumo: quem fecha o quadro truncado em n bytes
+ *                    reprova. Vale em quadro de conteudo real, nao em quadro
+ *                    liso (correcao da armadilha 36); nunca como nota (53)
  *   CORTE_ALVO=n     o NAL do alvo cortado no byte n (da amostra) antes de
  *                    decodificar, base e candidatos: a nota vira o MB onde o
  *                    dado acaba -- ancora de posicao (corta_amostra)
