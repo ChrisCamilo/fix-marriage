@@ -77,6 +77,11 @@ PREFIXO=$SB/prefixo.txt ./reparador.exe "$MP4" index.txt patches.txt \
     veredito com limiar **emprestado** (dano no topo do quadro).
   Nas primeiras vezes em quadro real, conferir o MELHOR no olho: o juiz foi
   validado em bits plantados.
+- **Conferir o ritmo do MELHOR antes de seguir** (armadilha 69): rodar o
+  `corta` com o bit numa cópia e comparar a curva bytes → MB com a de um
+  irmão íntegro do GOP de tamanho parecido (`corta <irmão> 1000 <fim> 1000`).
+  Andar muito mais rápido que o irmão é caminho errado em corrida de skip,
+  com a imagem limpa por construção. Nunca encadear estágios sem isso.
 - Quadro com dano **depois** do corte: rodar o `avanco` sem `PISO_TARJA` e
   `TARJA_DESCE`, que vetam a verdade (armadilha 68), e deixar o `borda` julgar.
 - Registrar no `docs/RASTREIO.md` uma seção datada: alvo, modo, faixa, k,
