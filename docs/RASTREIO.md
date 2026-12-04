@@ -2472,3 +2472,67 @@ lote da cauda de P/B). A curva `corta` (MB alcançado a cada 1.000 bytes):
   o que mantém a curva do irmão; o `avanco` ordena por MB alcançado e premia
   justamente o rápido demais. Um juiz de ritmo (MB por byte contra o irmão)
   é a próxima ferramenta, antes de qualquer outro estágio.
+
+### Rejulgado pelo juiz de ritmo: nenhum bit sobra (2026-12-04)
+
+Fase 2 do `docs/planos/PLANO_JUIZ_RITMO.md`. O `av.txt` do estágio 1 (2.204
+candidatos, sem pisos) foi rejulgado no `borda` com o ritmo, sem rodar o
+`avanco` de novo. Os irmãos íntegros foram 2351–2357, e o que acompanha foi
+sempre o 2355. A corrida levou 87 s, 53 deles no ritmo.
+
+| | |
+|---|---|
+| reprovados pelo ritmo (r < 0,4) | 112, entre eles os 7 primeiros da corrida antiga |
+| entre 0,4 e 0,6 | 97 |
+| ok | 117 |
+| sem medida | 1.878: 1.862 curtos, 16 sem irmão |
+| primeiro | `77467500 2`: limpo 18/18, r 0,41, **DÚVIDA**; o seguinte tem 17 |
+
+- **A lista está completa para um bit só.** Os candidatos vão do byte
+  18.800 ao 19.436 do NAL. Nenhum bit depois do 19.436 passa da base, porque
+  a base encerra o slice ali (MB 4.821, armadilha 59) e não lê o resto.
+- **A curva da base mostra onde o erro começa.** MB alcançado por corte,
+  bytes do NAL:
+
+  | byte | 18.800 | 19.000 | 19.100 | 19.200 | 19.300 | 19.400 | 19.500 | 19.700 | 20.000 | 20.400 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 2355 íntegro | 4.685 | 4.710 | 4.740 | 4.748 | 4.756 | 4.766 | 4.802 | 4.822 | 4.874 | 4.939 |
+  | 2359 base | 4.688 | 4.710 | 4.743 | 4.757 | 4.772 | 4.803 | 4.821 | (para) | | |
+  | `77467500 2` | 4.688 | 4.716 | 4.744 | 4.754 | 4.801 | 4.842 | 4.872 | 4.961 (para) | | |
+  | `77467682 6` | 4.688 | 4.710 | 4.743 | 4.754 | 4.766 | 4.802 | 4.823 | 4.875 | 4.956 | 5.028 |
+
+  A base segue o 2355 MB a MB até o byte 19.100 e passa a andar na frente
+  entre o 19.100 e o 19.200: o rápido demais da armadilha 69, agora na
+  própria base. O erro está perto do byte ~19.150, e não perto do 19.700,
+  como o estágio 4 tinha estimado.
+- **O primeiro não vale.** O `77467500 2` (byte 18.988) anda 160 MBs do
+  byte 19.300 ao 19.700, enquanto o 2355 anda 66. Ele para ali. O r 0,41
+  fica fora da banda natural dos B do GOP 2333 (0% abaixo de 0,6 na fase 0),
+  e a folga é 1,06×. É o mesmo tipo de falso da cadeia, só que mais devagar.
+  Na imagem de reprodução ele parece limpo, mas a ocultação de B copia da
+  referência e o olho não decide aqui (`output/2359_fase2_faixa.png`, fora
+  do git).
+- **Os que andam no ritmo sujam.** Na zona do erro (bytes 19.050–19.250)
+  há 692 candidatos. Os 35 com ritmo ok têm corrida de 3 a 16 e sujam depois
+  dela (16/22, 16/21, 9/46...). O `77467682 6` (byte 19.170) passa no ritmo
+  (anda ~1,4× o 2355, acima do 0,6) e fica limpo só até o MB ~4.943. Os 10 que ficam limpos até
+  onde param são todos rápidos demais (19.151 e 19.061, r < 0,4) ou curtos
+  (8 que param antes de 240 MBs, entre os MBs 4.900 e 4.948).
+- **Veredito: o 2359 não se abre com um bit nessa faixa.** Nenhum
+  candidato fica limpo no ritmo do irmão por mais de 240 MBs. Duas leituras
+  continuam possíveis, e nenhuma ferramenta de hoje as separa:
+  - o erro precisa de mais de um bit;
+  - a verdade esbarra num segundo erro a menos de 240 MBs e fica entre os
+    590 curtos da zona, indistinguível dos falsos que param no mesmo lugar.
+- **Nada entra no `patches.txt`.** O 2359 continua sintetizado no vídeo
+  assistível (`data/reconstrucao/remontados.txt`).
+
+## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
+
+As duas listas do registro anterior (790 candidatos no travamento, 1.363 no
+início da fileira 54) foram rejulgadas no `borda` com o ritmo. Todos ficam
+**sem irmão**, e o veredito não muda: `184470 4` continua MELHOR com 15
+contra 14, e não é candidato a lote. Os irmãos íntegros do mesmo tipo no GOP
+0 são os P 1–11, de 0,9 a 3 KB (o começo do fade), contra 36,5 KB do 13. Nas
+960 MBs antes do bit, nenhum gasta os 0,5 B/MB que o juiz exige, e assim não
+há irmão que sirva de régua. O ritmo não ajuda na zona densa do GOP 0.
