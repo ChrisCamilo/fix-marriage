@@ -305,6 +305,14 @@ param no mesmo lugar.
   parede branca passaram por um juiz de degrau de borda: em área lisa esse
   lixo não cria degrau, e o pastel é croma, que o juiz não mede (só luma).
   Não foi medido no banco; num MELHOR sobre parede lisa, olhar a imagem.
+- **Ponto cego: o falso que anda rápido demais** (armadilha 69). Um caminho
+  errado do CABAC que decodifica corridas de skip/direct monta MBs copiados
+  da referência íntegra: limpos por construção, e a corrida os conta. No
+  2359 (`RASTREIO.md`, 2026-12-04), uma cadeia de quatro MELHOR seguidos
+  andou 2.500 MBs em 1.000 bytes, contra ~170 nos B irmãos íntegros, e
+  deixou ~14.000 bytes do NAL sem uso. Antes de levar um MELHOR adiante,
+  conferir o ritmo: a curva `corta` do candidato contra a de um irmão íntegro
+  do mesmo GOP e de tamanho parecido. O juiz não faz isso sozinho.
 - **A interpolação dos âncoras não ajuda em B** (`INVESTIGACOES.md`): o falso
   que copia conteúdo dos âncoras fica mais perto da média que a verdade.
 - **Custo.** Uma decodificação do GOP por candidato, no próprio processo:

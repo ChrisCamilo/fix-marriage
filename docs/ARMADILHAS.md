@@ -16,8 +16,8 @@ Várias são a mesma lição em outra roupa; quem cai numa deve ler a família
 | quadro bom sobre referência ruim | 12, 21, 56 |
 | cópia passa por quadro bom | 11, 26 |
 | detectar listra e borrão | 16, 18, 21, 38, 40 |
-| a métrica otimizada deixa de medir | 2, 8, 17, 19, 39, 46, 53, 65, 67 |
-| nota máxima para quadro que não existe ou é lixo | 32, 33, 41, 52 |
+| a métrica otimizada deixa de medir | 2, 8, 17, 19, 39, 46, 53, 65, 67, 69 |
+| nota máxima para quadro que não existe ou é lixo | 32, 33, 41, 52, 69 |
 | critério insatisfazível, e o zero falso | 13, 22, 23, 30, 35, 68 |
 | calibrar no lugar certo, contra o quadro bom | 4, 15, 25, 27, 36, 42, 43, 45, 65, 67, 68 |
 | onde está o bit | 9, 14, 20, 44, 60, 64, 66 |
@@ -1389,3 +1389,21 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     com dano depois do corte, os pisos que olham **abaixo** do alcance
     (`PISO_TARJA`, `TARJA_DESCE`) não valem; a imagem nova se julga no modo
     `borda`.
+
+69. **Imagem limpa por skip: o falso que anda rápido demais.** No 2359, um B
+    de um NAL só (34.398 bytes, a cauda já provada por recodificação), o
+    juiz de borda escolheu um MELHOR em quatro estágios seguidos, cada um a
+    partir do anterior: `77467445 0`, `77468017 0`, `77468340 3`,
+    `77468460 7`. A imagem estava limpa no juiz e no olho, e a cadeia levou
+    o quadro do MB 4.821 ao 7.402. Mas a curva `corta` mostrou o contrário.
+    Até o byte 19.000, o 2359 segue o irmão íntegro 2355 quase MB a MB
+    (4.710 nos dois). Daí em diante, os B íntegros do GOP andam ~170 MBs a
+    cada 1.000 bytes, e a cadeia andou 2.500 (já no estágio 1, ~650). Ela
+    chegou ao 7.402 tendo usado ~20.000 bytes, e sobraram ~14.000 para 38
+    MBs. Um caminho errado do CABAC que cai em corridas de skip/direct monta
+    MBs copiados da referência íntegra: limpos por construção. O juiz de
+    borda mede a limpeza da imagem, não se a sintaxe gasta o arquivo, e cada
+    estágio procurou o bit que fazia o estado errado andar mais um pouco
+    (armadilha 2 em escala de cadeia). Regra: em P e B, um candidato só segue
+    se a curva bytes → MB dele acompanha a de um irmão íntegro de tamanho
+    parecido. O quadro tem que acabar no fim do NAL, não antes.
