@@ -1407,3 +1407,10 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     (armadilha 2 em escala de cadeia). Regra: em P e B, um candidato só segue
     se a curva bytes → MB dele acompanha a de um irmão íntegro de tamanho
     parecido. O quadro tem que acabar no fim do NAL, não antes.
+
+    É a mesma lição da 38 (o IDR 29 atravessa 7.000 MBs com 2 KB, intra que
+    copia a linha de cima), da 52 (bytes por MB pegou a cadeia que fabricava
+    resíduo) e da 53 (consumo é sanidade, não nota), agora em B com o juiz de
+    borda. O consumo como juiz não está refutado em conteúdo real (correção
+    da 36). O plano para torná-lo automático, como veto, está em
+    `docs/planos/PLANO_JUIZ_RITMO.md`.
