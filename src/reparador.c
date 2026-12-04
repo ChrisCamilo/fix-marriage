@@ -33,6 +33,11 @@ static long arq_len = 0;
  * proprio contexto e o libavcodec (com thread_count=1) chama o callback na
  * mesma thread que decodifica. */
 static int traco = 0;           /* TRACO=1: mapa de tipos de macrobloco */
+/* Modo limpo (so o modo `borda` liga): sem deblocking e sem ocultacao, como o
+ * `-ec 0 -skip_loop_filter all` do ffmpeg. O juiz de borda mede degrau na grade
+ * dos MBs, e o filtro alisa justamente o degrau; a ocultacao mascara os MBs onde
+ * o falso erra (armadilha 65). */
+static int modo_limpo = 0;
 static _Thread_local int log_erros = 0;
 static int erros_base = 0;      /* erros que o caminho ja tem sem nenhum flip */
 static _Thread_local long log_bytestream = -1;
@@ -141,6 +146,7 @@ static void abre_decoder(void) {
      * truncada e o criterio visual, nao o err_recognition. */
     ctx->err_recognition = getenv("EF_RECOG") ? atoi(getenv("EF_RECOG")) : 0;
     if (traco) ctx->debug = FF_DEBUG_MB_TYPE;
+    if (modo_limpo) { ctx->skip_loop_filter = AVDISCARD_ALL; ctx->error_concealment = 0; }
     avcodec_open2(ctx, c, NULL);
 }
 
@@ -3456,6 +3462,269 @@ static int modo_trinca(int argc, char **argv) {
     return 0;
 }
 
+/* ---- juiz de borda: o modo `borda` (docs/CRITERIOS.md, "Juiz de borda") ----
+ *
+ * Segundo estagio sobre a saida do `avanco`: o trinca_ok aprova sem julgar as
+ * fileiras entre a linha intacta e a tarja, e 259 falsos do 2342 tinham ate a
+ * grade de tipos de MB igual a verdadeira (armadilha 65). As medidas sao puras,
+ * no juizes.c; aqui fica a politica: quem e a referencia, m_lo, a ordem, o
+ * empate. Porte do tools/medidas/juiz_borda.py (commit 11eea46, removido no
+ * porte), validado contra ele no banco: m_c e escore iguais candidato a
+ * candidato. */
+typedef struct {
+    long off; int bit; int mb;     /* da lista: o bit e onde o avanco disse que ele para */
+    int m_c;                        /* primeiro MB que o candidato muda no base */
+    int estado;                     /* -1 medido; BORDA_SEM_EFEITO; BORDA_SEM_QUADRO */
+    float *ex;                      /* excesso por MB, so dos medidos */
+    double escore; int v;
+    char nota[400];
+} BordaCand;
+static BordaCand *bcs = NULL;
+static int n_bcs = 0;
+static int borda_alvo = -1;
+static const uint8_t *borda_base = NULL;  /* so-leitura nos workers */
+
+/* Decodifica e mede cada candidato da lista: copia do NAL do alvo com o bit
+ * trocado, modo limpo, primeiro MB que muda contra o base e o excesso por MB.
+ *
+ *   p  ignorado; a tarefa vem de `prox_cand` e de `bcs`
+ *
+ * Devolve: NULL sempre. Preenche estado, m_c e ex de cada candidato. Bit fora
+ * do NAL do alvo vira SEM QUADRO com nota: a lista e de uma busca no alvo. */
+static void *worker_borda(void *p) {
+    (void)p;
+    cap_buf = malloc((size_t)1920 * 1088);
+    int t = borda_alvo, len = ix[t].size, nmb = 120 * 68;
+    for (;;) {
+        int k = atomic_fetch_add(&prox_cand, 1);
+        if (k >= n_bcs) break;
+        BordaCand *c = &bcs[k];
+        c->m_c = -1;
+        long rel = c->off - ix[t].off;
+        if (rel < 0 || rel >= len) {
+            c->estado = BORDA_SEM_QUADRO;
+            snprintf(c->nota, sizeof c->nota, "fora do NAL do alvo");
+            continue;
+        }
+        uint8_t *copia = malloc(len);
+        memcpy(copia, arq + ix[t].off, len);
+        copia[rel] ^= (uint8_t)(1 << c->bit);
+        decodifica(ancora_de(t), t, copia, len, NULL);
+        free(copia);
+        if (cap_w != 1920 || cap_h < 1080) { c->estado = BORDA_SEM_QUADRO; continue; }
+        c->m_c = borda_primeiro_mb(borda_base, cap_buf, 1920, 1080);
+        if (c->m_c >= nmb) { c->estado = BORDA_SEM_EFEITO; continue; }
+        c->ex = malloc(sizeof(float) * nmb);
+        borda_excesso(cap_buf, 1920, 1080, BORDA_TOPO, BORDA_FUNDO, c->ex);
+        c->estado = -1;
+    }
+    free(cap_buf); cap_buf = NULL;
+    if (ctx) { avcodec_free_context(&ctx); ctx = NULL; }
+    return NULL;
+}
+
+/* Imagem de um quadro, decodificado do seu IDR ate ele, com o NAL do alvo
+ * opcionalmente trocado.
+ *
+ *   t        indice do quadro
+ *   alt      NAL substituto do quadro t, ou NULL
+ *   alt_len  tamanho de alt
+ *
+ * Devolve: copia do plano Y (1920x1080, malloc), ou NULL se o quadro nao sai. */
+static uint8_t *borda_imagem(int t, const uint8_t *alt, int alt_len) {
+    if (!cap_buf) cap_buf = malloc((size_t)1920 * 1088);
+    decodifica(ancora_de(t), t, alt, alt_len, NULL);
+    if (cap_w != 1920 || cap_h < 1080) return NULL;
+    uint8_t *y = malloc((size_t)1920 * 1080);
+    memcpy(y, cap_buf, (size_t)1920 * 1080);
+    return y;
+}
+
+/* Ordem de impressao: veredito, depois escore, depois a ordem da lista.
+ *
+ *   a, b  ponteiros para indices em bcs
+ *
+ * Devolve: negativo, zero ou positivo, como o qsort quer. A ordem da lista
+ * desempata, para a saida nao depender das threads. */
+static int cmp_borda(const void *a, const void *b) {
+    const BordaCand *x = &bcs[*(const int *)a], *y = &bcs[*(const int *)b];
+    if (x->v != y->v) return x->v - y->v;
+    double ex = isnan(x->escore) ? 1e9 : x->escore, ey = isnan(y->escore) ? 1e9 : y->escore;
+    if (ex != ey) return ex < ey ? -1 : 1;
+    return *(const int *)a - *(const int *)b;
+}
+
+/* Percentil com interpolacao linear (o padrao do numpy, que calibrou o juiz).
+ *
+ *   v  valores, ORDENADOS
+ *   n  quantos
+ *   q  o percentil, de 0 a 100
+ *
+ * Devolve: o percentil; NAN se n == 0. */
+static double percentil(const double *v, int n, double q) {
+    if (n <= 0) return NAN;
+    double pos = q / 100.0 * (n - 1);
+    int i = (int)pos;
+    return i + 1 < n ? v[i] + (pos - i) * (v[i + 1] - v[i]) : v[n - 1];
+}
+
+static int modo_borda(int argc, char **argv) {
+    const double RAZAO = 1.25, FOLGA = 1.5;
+    const int MIN_ALCANCE = 120, NMB = 120 * 68, MAX_TOPO = 50, EMPATE_DIF = 2;
+    static const char *NOME[] = { "MELHOR", "EMPATE", "DUVIDA", "CURTO", "REPROVADO",
+                                  "SEM MEDIDA", "SEM EFEITO", "SEM QUADRO" };
+    int alvo = atoi(argv[5]);
+    const char *f_lista = argv[6], *saida = argc > 7 ? argv[7] : NULL;
+    if (alvo < 0 || alvo >= n_ix) { fprintf(stderr, "alvo fora do indice\n"); return 1; }
+    modo_limpo = 1;
+    int anc = ancora_de(alvo), ref = -1;
+    /* A referencia e o ultimo quadro de referencia (nal_ref_idc > 0: os P e o
+     * IDR; os B deste codificador nao sao referencia) antes do alvo no GOP. */
+    for (int k = alvo - 1; k >= anc; k--)
+        if ((arq[ix[k].off + 4] >> 5) & 3) { ref = k; break; }
+    if (ref < 0) { fprintf(stderr, "o quadro %d e o proprio IDR: nao ha referencia anterior\n", alvo); return 1; }
+    uint8_t *base = borda_imagem(alvo, NULL, 0);
+    if (!base) { fprintf(stderr, "o quadro %d nao sai do decodificador (GOP do IDR %d)\n", alvo, anc); return 1; }
+    uint8_t *yref = borda_imagem(ref, NULL, 0);
+    if (!yref) { fprintf(stderr, "a referencia %d nao sai do decodificador\n", ref); return 1; }
+    float *exb = malloc(sizeof(float) * NMB), *exr = malloc(sizeof(float) * NMB);
+    borda_excesso(base, 1920, 1080, BORDA_TOPO, BORDA_FUNDO, exb);
+    borda_excesso(yref, 1920, 1080, BORDA_TOPO, BORDA_FUNDO, exr);
+    free(yref);
+
+    FILE *f = fopen(f_lista, "r");
+    if (!f) { fprintf(stderr, "nao abriu %s\n", f_lista); return 1; }
+    int cap = 1024; bcs = calloc(cap, sizeof *bcs);
+    char linha[512];
+    while (fgets(linha, sizeof linha, f)) {
+        long o; int b;
+        if (sscanf(linha, "%ld %d", &o, &b) != 2) continue;
+        if (n_bcs == cap) { cap *= 2; bcs = realloc(bcs, cap * sizeof *bcs); memset(bcs + n_bcs, 0, (cap - n_bcs) * sizeof *bcs); }
+        BordaCand *c = &bcs[n_bcs++];
+        c->off = o; c->bit = b & 7; c->mb = NMB;
+        const char *m = strstr(linha, " mb ");
+        if (m) sscanf(m + 4, "%d", &c->mb);
+    }
+    fclose(f);
+    int nthr = quantas_threads();
+    printf("[+] quadro %d (IDR %d), referencia %d: %d candidatos, %d threads\n", alvo, anc, ref, n_bcs, nthr);
+
+    borda_alvo = alvo; borda_base = base;
+    atomic_store(&prox_cand, 0);
+    pthread_t *th = calloc(nthr, sizeof *th);
+    for (int i = 0; i < nthr; i++) pthread_create(&th[i], NULL, worker_borda, NULL);
+    for (int i = 0; i < nthr; i++) pthread_join(th[i], NULL);
+    free(th);
+
+    int m_lo = NMB;
+    for (int k = 0; k < n_bcs; k++) if (bcs[k].estado == -1 && bcs[k].m_c < m_lo) m_lo = bcs[k].m_c;
+    if (m_lo >= NMB) { fprintf(stderr, "nenhum candidato muda a imagem do quadro\n"); return 1; }
+
+    /* So aviso, nunca veto: como veto, reprovou a verdade em 2 dos 7 P novos. */
+    int ng = borda_blocos(exb, exr, BORDA_TOPO * 120, 120 * (m_lo / 120), BORDA_BLOCO, NULL);
+    double *gen = malloc(sizeof(double) * (ng + 1));
+    borda_blocos(exb, exr, BORDA_TOPO * 120, 120 * (m_lo / 120), BORDA_BLOCO, gen);
+    qsort(gen, ng, sizeof *gen, cmp_double);
+    double p99 = ng >= 100 ? percentil(gen, ng, 99) : NAN;
+    if (!isnan(p99))
+        printf("[+] m_lo %d (fileira %d) | genuino: p99 %.2f em %d blocos intactos (aviso acima de %.2f)\n",
+               m_lo, m_lo / 120, p99, ng, FOLGA * p99);
+    else
+        printf("[+] m_lo %d (fileira %d) | genuino: so %d blocos intactos, sem aviso absoluto\n", m_lo, m_lo / 120, ng);
+    free(gen);
+    if (!((arq[ix[alvo].off + 4] >> 5) & 3))
+        printf("[!] quadro B: no banco (2348) o juiz de borda NAO separou -- falsos de conteudo copiado plausivel "
+               "tiveram escore menor que a verdade. Usar so como veto grosso, nunca para escolher.\n");
+
+    /* Veredito pela ordem, entre os medidos. */
+    int *idx = malloc(sizeof(int) * n_bcs), nm = 0;
+    for (int k = 0; k < n_bcs; k++) if (bcs[k].estado == -1) idx[nm++] = k;
+    double *esc = malloc(sizeof(double) * (nm + 1));
+    int *alc = malloc(sizeof(int) * (nm + 1)), *ver = malloc(sizeof(int) * (nm + 1));
+    for (int j = 0; j < nm; j++) {
+        BordaCand *c = &bcs[idx[j]];
+        c->escore = borda_escore(c->ex, exr, m_lo, c->mb, BORDA_BLOCO);
+        esc[j] = c->escore; alc[j] = c->mb - c->m_c;
+    }
+    borda_veredito(nm, esc, alc, RAZAO, MIN_ALCANCE, ver);
+    for (int j = 0; j < nm; j++) bcs[idx[j]].v = ver[j];
+    for (int k = 0; k < n_bcs; k++) if (bcs[k].estado != -1) { bcs[k].v = bcs[k].estado; bcs[k].escore = NAN; }
+
+    /* Os MELHOR entre si: imagens a +-2 sao EMPATE (o bin bypass, armadilha
+     * 66); mais diferentes, DUVIDA. Os dois vao para o olho. */
+    int *topo = malloc(sizeof(int) * (nm + 1)), nt = 0;
+    for (int j = 0; j < nm; j++) if (ver[j] == BORDA_MELHOR) topo[nt++] = idx[j];
+    for (int a = 0; a < nt; a++)
+        for (int b = a + 1; b < nt; b++)
+            if (bcs[topo[b]].escore < bcs[topo[a]].escore) { int s = topo[a]; topo[a] = topo[b]; topo[b] = s; }
+    if (nt > MAX_TOPO) { printf("[!] %d melhores: o empate so e conferido entre os %d de menor escore\n", nt, MAX_TOPO); nt = MAX_TOPO; }
+    uint8_t **img = calloc(nt + 1, sizeof *img);
+    int len = ix[alvo].size;
+    for (int a = 0; a < nt; a++) {
+        BordaCand *c = &bcs[topo[a]];
+        uint8_t *copia = malloc(len);
+        memcpy(copia, arq + ix[alvo].off, len);
+        copia[c->off - ix[alvo].off] ^= (uint8_t)(1 << c->bit);
+        img[a] = borda_imagem(alvo, copia, len);
+        free(copia);
+    }
+    for (int a = 0; a < nt; a++)
+        for (int b = a + 1; b < nt; b++) {
+            if (!img[a] || !img[b]) continue;
+            int mx = 0; long ndif = 0;
+            for (size_t i = 0; i < (size_t)1920 * 1080; i++) {
+                int d = abs((int)img[a][i] - (int)img[b][i]);
+                if (d) { ndif++; if (d > mx) mx = d; }
+            }
+            int rot = mx <= EMPATE_DIF ? BORDA_EMPATE : BORDA_DUVIDA;
+            int par[2] = { topo[a], topo[b] };
+            for (int s = 0; s < 2; s++) {
+                BordaCand *x = &bcs[par[s]], *o = &bcs[par[1 - s]];
+                if (x->v != BORDA_DUVIDA) x->v = rot;
+                size_t u = strlen(x->nota);
+                snprintf(x->nota + u, sizeof x->nota - u, "%s%s com %ld %d: %ld pixels, max +-%d",
+                         u ? "; " : "", rot == BORDA_EMPATE ? "empate" : "duvida", o->off, o->bit, ndif, mx);
+            }
+        }
+    for (int a = 0; a < nt; a++) {
+        BordaCand *x = &bcs[topo[a]];
+        size_t u = strlen(x->nota);
+        if (!isnan(p99) && x->escore > FOLGA * p99)
+            snprintf(x->nota + u, sizeof x->nota - u, "%saviso: %.1fx o p99 genuino", u ? "; " : "", x->escore / p99);
+        free(img[a]);
+    }
+
+    int *ord = malloc(sizeof(int) * (n_bcs + 1)), cont[8] = { 0 };
+    for (int k = 0; k < n_bcs; k++) { ord[k] = k; cont[bcs[k].v]++; }
+    qsort(ord, n_bcs, sizeof *ord, cmp_borda);
+    printf("[+]");
+    for (int v = 0, pri = 1; v < 8; v++)
+        if (cont[v]) { printf("%s %s %d", pri ? "" : ",", NOME[v], cont[v]); pri = 0; }
+    printf("\n");
+    FILE *g = saida ? fopen(saida, "w") : NULL;
+    if (g) {
+        double melhor = NAN;
+        for (int j = 0; j < nm; j++) if (ver[j] == BORDA_MELHOR && (isnan(melhor) || esc[j] < melhor)) melhor = esc[j];
+        if (isnan(melhor)) fprintf(g, "# borda %d: melhor -, m_lo %d\n", alvo, m_lo);
+        else fprintf(g, "# borda %d: melhor %.2f, m_lo %d\n", alvo, melhor, m_lo);
+    }
+    for (int r = 0; r < n_bcs; r++) {
+        BordaCand *c = &bcs[ord[r]];
+        char e[32];
+        if (isnan(c->escore)) snprintf(e, sizeof e, "-"); else snprintf(e, sizeof e, "%.2f", c->escore);
+        char l[600];
+        snprintf(l, sizeof l, "%ld %d mb %d  m_c %d  escore %s  %s%s%s%s", c->off, c->bit, c->mb, c->m_c, e,
+                 NOME[c->v], c->nota[0] ? "  (" : "", c->nota, c->nota[0] ? ")" : "");
+        if (r < 40) printf("%s\n", l);
+        if (g) fprintf(g, "%s\n", l);
+    }
+    if (g) fclose(g);
+    for (int k = 0; k < n_bcs; k++) free(bcs[k].ex);
+    free(bcs); bcs = NULL; free(base); free(exb); free(exr); free(idx); free(esc); free(alc); free(ver);
+    free(topo); free(img); free(ord);
+    return 0;
+}
+
 static int modo_dumpyuv(int argc, char **argv) {
     (void)argc; (void)argv;
         /* Grava o quadro inteiro em I420 cru, para remontagem externa. O resto
@@ -3649,6 +3918,7 @@ static const Modo MODOS[] = {
     { "testa", 6, "<lista>", modo_testa },
     { "serie", 9, "<ini> <fim> <saida.yuv> <mapa.txt>", modo_serie },
     { "trinca", 7, "<alvo> <lista>", modo_trinca },
+    { "borda", 7, "<alvo> <lista> [saida]", modo_borda },
     { "dumpyuv", 7, "<alvo> <saida.yuv>", modo_dumpyuv },
     { "dump", 7, "<alvo> <saida.pgm>", modo_dump },
     { "report", 5, "", modo_report },
