@@ -305,18 +305,19 @@ param no mesmo lugar.
   parede branca passaram por um juiz de degrau de borda: em área lisa esse
   lixo não cria degrau, e o pastel é croma, que o juiz não mede (só luma).
   Não foi medido no banco; num MELHOR sobre parede lisa, olhar a imagem.
-- **Ponto cego: o falso que anda rápido demais** (armadilha 69). Um caminho
+- **O falso que anda rápido demais** (armadilha 69). Um caminho
   errado do CABAC que decodifica corridas de skip/direct monta MBs copiados
   da referência íntegra: limpos por construção, e a corrida os conta. No
   2359 (`RASTREIO.md`, 2026-12-04), uma cadeia de quatro MELHOR seguidos
   andou 2.500 MBs em 1.000 bytes, contra ~170 nos B irmãos íntegros, e
-  deixou ~14.000 bytes do NAL sem uso. Antes de levar um MELHOR adiante,
-  conferir o ritmo: a curva `corta` do candidato contra a de um irmão íntegro
-  do mesmo GOP e de tamanho parecido. O juiz não faz isso sozinho.
+  deixou ~14.000 bytes do NAL sem uso. A borda sozinha não vê isso; o juiz
+  de ritmo, logo abaixo, roda dentro do mesmo modo e veta esses antes do
+  veredito.
 - **A interpolação dos âncoras não ajuda em B** (`INVESTIGACOES.md`): o falso
   que copia conteúdo dos âncoras fica mais perto da média que a verdade.
 - **Custo.** Uma decodificação do GOP por candidato, no próprio processo:
-  879 candidatos em 5 s com 12 threads. A saída com `THREADS=1` é idêntica.
+  879 candidatos em 5 s com 12 threads, sem contar o ritmo, que tem o custo
+  dele (abaixo). A saída com `THREADS=1` é idêntica.
   O modo limpo (sem deblocking, `error_concealment = 0`) vale só dentro do
   modo `borda`; os outros modos decodificam como sempre.
 - **MBs depois do alcance.** Com a ocultação desligada, o que o decodificador
@@ -325,6 +326,72 @@ param no mesmo lugar.
   antes do fim, ela pode cair em DÚVIDA por causa desse resto.
 - **Recalibrar:** `BORDA_PERFIL=arquivo` grava o excesso por MB de cada
   candidato, em binário, para medir outro escore ou limiar fora do C.
+
+### Juiz de ritmo: bytes por MB contra um irmão íntegro (2026-12-04)
+
+Roda dentro do `borda`, antes do veredito (`docs/planos/PLANO_JUIZ_RITMO.md`).
+`BORDA_SEM_RITMO=1` devolve a saída do juiz de borda sozinho, byte a byte.
+As funções puras estão no `juizes.c` e são cobertas pelos testes sintéticos:
+`ritmo_bytes`, `ritmo_irmao`, `ritmo_medivel` e `ritmo_nivel`. Os cortes ficam
+no `reparador.c` e decodificam no modo **normal**, como o `corta`, porque o
+MB alcançado depende da ocultação.
+
+**A medida.** `r = (b1 − b0) / E`:
+- `b0` é o byte do bit no NAL;
+- `m0` é o MB que a base alcança cortada em `b0`;
+- `m1` é onde o candidato para;
+- `b1` é o menor corte em que o candidato chega a `m1 − 16`;
+- `E` são os bytes que o irmão gasta de `m0` a `m1`, pela curva bytes → MB
+  dele.
+
+A verdade anda no ritmo do conteúdo (r ≈ 1). O falso que copia a referência
+anda muito mais rápido (r ≪ 1).
+
+**O irmão que acompanha.** Os candidatos a irmão são os quadros do mesmo GOP
+com o mesmo `nal_ref_idc`, íntegros (8160 no corte do NAL inteiro), até 6 dos
+mais próximos do alvo. Para cada candidato, fica o que mais se parece com a
+base nas 960 MBs antes de `m0` (`|log r_pre|` mínimo, com o irmão gastando
+pelo menos 0,5 B/MB ali). Na fase 0, o irmão de tamanho parecido e o irmão
+mais barato erraram (banda de 0,01 a 78; o falso do 2359 a 2,4).
+
+**Sem medida**, em vez de um veredito:
+- trecho curto (`m1 − m0` < 240 MBs);
+- irmão liso (`E` abaixo de 1 B/MB no trecho: fade, quase tudo skip);
+- nenhum irmão acompanha (`r_pre` fora de [0,8; 1,25]);
+- nenhum irmão íntegro no GOP.
+
+**Dois níveis, sem teto:**
+- **r < 0,4: REPROVADO**, "ritmo: rapido demais". O candidato sai da
+  disputa antes da corrida decidir; se todos saem, a saída avisa, e o
+  "melhor dos rápidos" não é eleito.
+- **0,4 a 0,6:** o MELHOR vira DÚVIDA, "ritmo entre os dois limiares".
+- O C faz dois cortes por candidato, em `b0 + 0,4 E` e `b0 + 0,6 E`; um
+  corte além do NAL conta como alcançado. O `r` exato (busca em grade) sai só
+  para os 10 primeiros da saída.
+
+**Calibração (fase 0, 100 quadros íntegros e o banco de dois bits):**
+- as 13 verdades com medida ficam entre 0,81 e 1,52, e nenhuma cai;
+- a cadeia falsa do 2359 dá 0,275, 0,047, 0,028 e 0,035;
+- dos 45 falsos do banco, 18 ficam abaixo de 0,4. Dos 10 que passam do 0,6,
+  nenhum era MELHOR na borda: os dois juízes se completam;
+- **a cauda natural é a ressalva.** Trechos íntegros abaixo de 0,4 são
+  ~0,2% em P, 0% nos B do GOP 2333 e ~1% nos B em geral, sempre em região
+  barata (fileiras 52–58, B quase todo skip). Por isso há a faixa da DÚVIDA,
+  e o ritmo é veto, nunca nota (armadilha 53).
+
+**Os limites:**
+- **O trecho curto não é julgado.** A verdade que para logo depois do bit,
+  num quadro com outro erro perto, fica sem medida (armadilha 68).
+- **O bypass não se separa.** O irmão do mesmo byte tem o mesmo `r`
+  (armadilha 66).
+- **Custo.** As curvas dos irmãos são refeitas a cada corrida, sem cache, a
+  um decode por ponto de 250 bytes. No 2342 da regressão foram 1.160 cortes
+  de curva, em 83 s com `THREADS=1` e 12 s com 12 threads. No 2359, com
+  2.204 candidatos, o ritmo levou 53 s dos 87 s da corrida.
+
+**No 2359** (o estágio 1, rejulgado): `77467445 0`, o MELHOR antigo e o
+começo da cadeia falsa, sai REPROVADO com r 0,28. Os 6 seguintes pela corrida
+também caem, com r de 0,13 a 0,34.
 
 ## Geometria da tarja — medida, não estimada
 
