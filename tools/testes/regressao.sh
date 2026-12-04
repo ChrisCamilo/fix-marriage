@@ -49,8 +49,12 @@ PT="$tmp/patches.txt"
 printf '147697 5\n147699 4\n' > "$tmp/lista.txt"
 # O modo `testa` le outro formato: t gop pos campo visto esp off bit est.
 printf '11 0 11 x 0 0 147697 5 x\n11 0 11 x 0 0 147699 4 x\n' > "$tmp/testa.lst"
-# O modo `borda` le `offset bit [mb N]`. Sobre o 2342 integro, tres bits que o
-# estragam: os dois do bin bypass (armadilha 66) e um falso do banco.
+# O modo `borda` le `offset bit [mb N]`. O caso refaz o banco do 2342: a COPIA
+# do patches deste caso ganha o bit plantado `76757900 3` (abaixo, no laco), e a
+# lista traz a verdade (o mesmo bit, que desfaz), o irmao do bin bypass
+# (armadilha 66: EMPATE com ela) e um falso do banco (REPROVADO). Sem o bit
+# plantado os tres so estragavam o quadro integro e o caminho do MELHOR/EMPATE
+# nao era exercitado.
 printf '76757900 3 mb 8160\n76757900 4 mb 8160\n76757565 2 mb 4980\n' > "$tmp/borda.lst"
 
 # nome|argumentos|variaveis de ambiente
@@ -132,6 +136,7 @@ for caso in "${casos[@]}"; do
   # limite dos 300 s, uma regravacao gravou a saida cortada e a conferencia
   # seguinte acusaria mudanca sem mudanca nenhuma. Estouro de tempo e falha.
   cp "$PT_REAL" "$PT"                    # copia nova: o que o caso gravar se perde
+  [ "$nome" = borda ] && echo "76757900 3" >> "$PT"   # o bit plantado do banco, so na copia
   env THREADS=1 $env timeout 300 $EXE "$MP4" $IX $PT $args > "$tmp/$nome.out" 2>/dev/null
   if [ $? -eq 124 ]; then
     echo "  $nome: TEMPO ESGOTADO -- saida parcial, caso invalido"; falhas=$((falhas+1)); continue
