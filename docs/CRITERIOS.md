@@ -324,6 +324,11 @@ param no mesmo lugar.
   deixa depois do MB do erro não é definido, e a corrida não olha para lá. Mas
   a comparação EMPATE/DÚVIDA usa a imagem inteira: entre dois MELHOR que param
   antes do fim, ela pode cair em DÚVIDA por causa desse resto.
+- **A corrida depende da lista.** A grade de blocos começa em `m_lo`, o
+  menor `m_c` da lista, e então outra lista pode mover a grade e trocar o
+  MELHOR quando a folga é pequena. No 2359, os 60 primeiros sozinhos deram
+  `m_lo` 4.688 em vez de 4.687, e o primeiro passou de `77467500 2` (18) para
+  `77467632 0` (20). Julgar sempre a lista inteira do `avanco`.
 - **Recalibrar:** `BORDA_PERFIL=arquivo` grava o excesso por MB de cada
   candidato, em binário, para medir outro escore ou limiar fora do C.
 
