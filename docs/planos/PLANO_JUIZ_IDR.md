@@ -89,6 +89,22 @@ Ao todo, 15 a 20 casos. O `banco.py` do scratchpad faz isso com `SEGUNDO=` e
 QP diferente do slice (ou I_PCM) ajuda. Pela §10b, ele não erra, mas chega
 tarde; a pergunta é se corta falsos que a borda deixa passar.
 
+**Medir também o consumo** (armadilha 69, `PLANO_JUIZ_RITMO.md`). O juiz de
+ritmo do `borda` não serve aqui como está. Ele mede contra um irmão íntegro
+do mesmo GOP e tipo, e cada GOP tem um IDR só. Mas a regra que o sustenta vale
+em I: IDR de conteúdo real consome 100% do NAL (2333, 3319 e 3426, correção
+da armadilha 36), e o IDR 29 atravessou 7.000 MBs com 2 KB (armadilha 38).
+Duas réguas para testar no banco:
+- **o veto de fechar cedo** (`CONSUMO=n`): quem completa o quadro e deixa
+  bytes sem ler é atalho. Não vale em quadro liso: o IDR 0, fade preto,
+  fecha com 18% do NAL. O 3426, fade com imagem, consome 100% e serve de
+  controle;
+- **a curva da própria base**: os bytes por MB das fileiras certas, acima do
+  bit, contra os do candidato depois dele. É o plano B da fase 0 do ritmo e
+  ainda não foi medido em quadro nenhum.
+
+Como no ritmo, é veto, nunca nota (armadilha 53).
+
 **Critério para seguir:**
 - a verdade nunca REPROVADA com o limiar do próprio quadro;
 - MELHOR sozinha em pelo menos 80% dos casos;
