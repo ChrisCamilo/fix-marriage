@@ -1,4 +1,4 @@
-"""Confere o padrao de documentacao da secao 4c do docs/planos/REFATORACAO.md.
+"""Confere o padrao de documentacao da secao 4c do docs/planos/fechados/REFATORACAO.md.
 
 Toda funcao precisa de um bloco com UM parametro por linha e o valor de
 retorno. Os modo_* sao a excecao deliberada: o contrato deles vive na tabela

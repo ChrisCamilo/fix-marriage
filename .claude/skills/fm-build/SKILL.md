@@ -5,7 +5,7 @@ description: Compilar o reparador.c, os testes dos juízes e os ancora*.c no MSY
 
 # Compilar e provar
 
-`README.md` §3 (ambiente e comandos), `docs/planos/REFATORACAO.md` §4c (o bloco de
+`README.md` §3 (ambiente e comandos), `docs/planos/fechados/REFATORACAO.md` §4c (o bloco de
 documentação) e `AGENTS.md` §7 (validação da paralelização) são a fonte da
 verdade. Leia antes; esta skill é o procedimento.
 

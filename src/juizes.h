@@ -40,7 +40,7 @@ int borda_corrida(const float *ex, const float *exr, int ini, int fim, int bloco
 int borda_primeiro_mb(const uint8_t *A, const uint8_t *B, int w, int h);
 void borda_veredito(int n, const int *corrida, int piso, int *v);
 
-/* Juiz de ritmo (docs/planos/PLANO_JUIZ_RITMO.md, armadilha 69): os numeros
+/* Juiz de ritmo (docs/planos/fechados/PLANO_JUIZ_RITMO.md, armadilha 69): os numeros
  * vem da fase 0. */
 #define RITMO_PRE 960          /* MBs antes de m0 onde o irmao tem que acompanhar */
 #define RITMO_PRE_LO 0.8

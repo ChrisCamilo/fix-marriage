@@ -151,7 +151,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       regressao.sh      uma refatoração não mudou nada, modo a modo
                         (referência em data/regression/)
       confere_doc.py    o padrão de documentação das funções
-                        (docs/planos/REFATORACAO.md, seção 4c)
+                        (docs/planos/fechados/REFATORACAO.md, seção 4c)
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
@@ -223,9 +223,9 @@ conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 | | 1 | a linha 1378, `77528961 0` — o `frame_num` do reparo antigo do 2361, que ficou. Reclassificada como cabeçalho: está em `data/lotes/patches_cabecalho.txt` (por isso ele tem 783 linhas, não 782; e mais 8 desde 2026-09-29, os cabeçalhos do 14 e do 15 e o QP do 17 e do 19: 791; e mais 9 em 2026-09-30, os do GOP 29, e 12 do GOP 58: 812; os cabeçalhos do lote dos irmãos estão em `data/lotes/patches_irmaos.txt`) e o `verify` a pula |
 | 1803–2584 | 782 | **cabeçalhos de slice** consertados por coerência (2026-09-18), 570 quadros — linha a linha em `data/lotes/patches_cabecalho.txt`, que o `verify` também pula. Provam o cabeçalho; não trazem imagem nova (o dano segue no corpo). As imagens dos 167 quadros bons foram conferidas byte a byte antes de entrar |
 | 2585 | 1 | `77496469 0` — o `00 00 02` proibido do 2360 restaurado para `03` (armadilha 27, revista); também em `data/lotes/deterministicos.txt` |
-| 2586–2618 | 33 | **caudas de IDR** provadas pela tarja recodificada com CABAC (2026-09-24), 13 IDRs, todas com encaixe desde as fileiras 63–65 — linha a linha em `data/lotes/patches_cauda.txt`, que o `verify` também pula. Provam os bits do fim do NAL; o dano do meio continua. Entraram 65; as 32 de encaixe nas fileiras 66–67 saíram em 2026-09-25 (sintaxe variante na tarja, armadilha 61; `data/lotes/cauda_auditoria.txt`). `mapa` idêntico nas duas mudanças. Ver `docs/planos/PLANO_ANCORA_CAUDA.md` |
+| 2586–2618 | 33 | **caudas de IDR** provadas pela tarja recodificada com CABAC (2026-09-24), 13 IDRs, todas com encaixe desde as fileiras 63–65 — linha a linha em `data/lotes/patches_cauda.txt`, que o `verify` também pula. Provam os bits do fim do NAL; o dano do meio continua. Entraram 65; as 32 de encaixe nas fileiras 66–67 saíram em 2026-09-25 (sintaxe variante na tarja, armadilha 61; `data/lotes/cauda_auditoria.txt`). `mapa` idêntico nas duas mudanças. Ver `docs/planos/fechados/PLANO_ANCORA_CAUDA.md` |
 | 2619–3093 | 475 | **caudas de P/B** provadas pela tarja de skips recodificada (2026-09-24), 325 quadros — linha a linha em `data/lotes/patches_cauda_pb.txt`, que o `verify` também pula. Nível A (dist 0–1): 189 quadros, 196 bits; nível B (dist 2): 136 quadros, 279 bits. `mapa` muda só no 2189 (erro do MB 7356 para o 7358, quadro que já era lixo antes da tarja) |
-| 3094–3966 | 873 | **o frame 11 recodificado inteiro** (plano 5, 2026-09-28): a sintaxe do quadro reconstruída pela física do fade e recodificada com CABAC; 818 bits no slice, 55 no enchimento, 3,87% uniforme; o NAL corrigido fecha no tamanho exato — linha a linha em `data/lotes/patches_f11.txt`, que o `verify` também pula (só as 873 juntas fecham o quadro). `mapa` muda só no 11 (MB 1 → 8.160 inteiro); `serie` do filme de 163 para **165** (o 11 e o 12). Ver `docs/planos/PLANO_RECODIFICA_F11.md` |
+| 3094–3966 | 873 | **o frame 11 recodificado inteiro** (plano 5, 2026-09-28): a sintaxe do quadro reconstruída pela física do fade e recodificada com CABAC; 818 bits no slice, 55 no enchimento, 3,87% uniforme; o NAL corrigido fecha no tamanho exato — linha a linha em `data/lotes/patches_f11.txt`, que o `verify` também pula (só as 873 juntas fecham o quadro). `mapa` muda só no 11 (MB 1 → 8.160 inteiro); `serie` do filme de 163 para **165** (o 11 e o 12). Ver `docs/planos/fechados/PLANO_RECODIFICA_F11.md` |
 | 3967–4909 | 943 | **a tarja de cima recodificada** (censo da cabeça, 2026-09-28): os 960 MBs das fileiras 0–7 recodificados com CABAC a partir do estado exato do começo do slice e comparados com o arquivo byte a byte no NAL; 232 quadros — nível A, 197 P/B com 243 bits (distância 1–3, 16+ bits iguais depois da última troca), e nível I, 35 IDRs com 700 bits (dano uniforme de 1,5–6,6%). Linha a linha em `data/lotes/patches_cabeca.txt`, que o `verify` também pula. `mapa` muda só nesses 232, todos para a frente (184 passam da tarja, 45 avançam; parados na tarja de cima: 789 → 602; os 3 que pareciam fechar — 263, 1638, 2459 — eram o NAL cortado num `00 00 02` logo depois da janela, corrigido em 2026-09-29, linhas 5316–5322); `serie` igual (165). O nível B (362 quadros) ficou de fora. Ver `docs/CENSO_CABECA.md` |
 | 4910–5315 | 406 | **os B 10 e 12 recodificados pelos gêmeos** (2026-09-29): o 10 todo pulado como o 6 (81 bits, 3,9%), o 12 com a sintaxe do 8 (325 bits nos 1.135 bytes de dados, 3,6%; enchimento limpo); os dois NALs fecham no tamanho exato e o JM decodifica o GOP 0 do 0 ao 12 sem erro nem aviso. Linha a linha em `data/lotes/patches_gemeos.txt`, que o `verify` também pula. `mapa`, `panorama` e `serie` idênticos — a imagem já era a interpolação, agora vem dos dados. Ver `tools/anchor/gemeos.py` |
 | 5316–5322 | 7 | **escapes restaurados** (2026-09-29): o `03` onde um `00 00 02` (59, 263, 407, 1610, 1638, 2459) ou `00 00 01` (2971, criado pela linha 4.808 do lote da cabeça) cortava o NAL — o quadro parecia inteiro no `mapa` sem ler os dados. Com o escape, os 6 falsos inteiros param no dano real (MB 805–1.278) e o 2971 vai de 960 a 998; `serie` igual. Também em `data/lotes/deterministicos.txt`. Guarda: `tools/escapes/proibidas.py` (armadilha 62) |
@@ -331,13 +331,20 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | [`PARALELIZACAO.md`](docs/PARALELIZACAO.md) | por que `thread_count` fica em 1 e como a varredura paralela preserva determinismo |
 | [`MODOS.md`](docs/MODOS.md) | **os 26 modos do `reparador.c`** e as variáveis de ambiente: o que cada um responde, quem grava |
 | [`BIBLIOTECAS.md`](docs/BIBLIOTECAS.md) | **o que vem de fora** — FFmpeg, JM, gcc/OpenMP, Python — com versão e o comportamento que engana; como remontar o JM |
-| [`REFATORACAO.md`](docs/planos/REFATORACAO.md) | **plano de refatoração do `reparador.c`** — o que separar, o que unificar e por que quicksort não se aplica |
+| [`REFATORACAO.md`](docs/planos/fechados/REFATORACAO.md) | **plano de refatoração do `reparador.c`** — o que separar, o que unificar e por que quicksort não se aplica |
 | [`CENSO_CABECA.md`](docs/CENSO_CABECA.md) | a tarja de cima recodificada com CABAC: o censo e os lotes que entraram |
-| [`PLANO_JUIZ_ENCODER.md`](docs/planos/PLANO_JUIZ_ENCODER.md) | plano 1 — juiz de escolha ótima do encoder (refutado) |
-| [`PLANO_ANCORA_CAUDA.md`](docs/planos/PLANO_ANCORA_CAUDA.md) | plano 2 — a tarja de baixo recodificada: as caudas de IDR e de P/B |
-| [`PLANO_SUBSTITUICAO_REFERENCIA.md`](docs/planos/PLANO_SUBSTITUICAO_REFERENCIA.md) | plano 3 — reconstrução visual para assistir (não é reparo); amostra do 1773 |
-| [`PLANO_ESCAPES_1773.md`](docs/planos/PLANO_ESCAPES_1773.md) | plano 4 — o IDR 1773: escapes, a frente no MB 6.940, buscas locais |
-| [`PLANO_RECODIFICA_F11.md`](docs/planos/PLANO_RECODIFICA_F11.md) | plano 5 — o frame 11 recodificado inteiro pela física do fade |
+| [`PLANO_JUIZ_ENCODER.md`](docs/planos/fechados/PLANO_JUIZ_ENCODER.md) | plano 1 — juiz de escolha ótima do encoder (refutado) |
+| [`PLANO_ANCORA_CAUDA.md`](docs/planos/fechados/PLANO_ANCORA_CAUDA.md) | plano 2 — a tarja de baixo recodificada: as caudas de IDR e de P/B |
+| [`PLANO_SUBSTITUICAO_REFERENCIA.md`](docs/planos/fechados/PLANO_SUBSTITUICAO_REFERENCIA.md) | plano 3 — reconstrução visual para assistir (não é reparo); amostra do 1773 |
+| [`PLANO_ESCAPES_1773.md`](docs/planos/fechados/PLANO_ESCAPES_1773.md) | plano 4 — o IDR 1773: escapes, a frente no MB 6.940, buscas locais |
+| [`PLANO_RECODIFICA_F11.md`](docs/planos/fechados/PLANO_RECODIFICA_F11.md) | plano 5 — o frame 11 recodificado inteiro pela física do fade |
+| [`PLANO_JUIZ_RITMO.md`](docs/planos/fechados/PLANO_JUIZ_RITMO.md) | o juiz de ritmo do `borda`: bytes por MB contra o irmão íntegro que acompanha (armadilha 69); fases 0 a 3 feitas |
+| [`PLANO_JUIZ_IDR.md`](docs/planos/PLANO_JUIZ_IDR.md) | **aberto** — o juiz de borda em quadro I, com as réguas de consumo |
+
+Os planos ficam em `docs/planos/`: na raiz, os abertos; em
+`docs/planos/fechados/`, os feitos, refutados ou encerrados por decisão (o
+cabeçalho de cada um diz qual). Quando um plano fecha, ele vai para lá com
+`git mv` no mesmo commit que o fecha, e as referências a ele são atualizadas.
 
 Os procedimentos (commitar, aplicar um lote, varrer, medir, compilar,
 relatar, usar o FFmpeg, o JM e o CABAC) estão nas skills de

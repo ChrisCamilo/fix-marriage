@@ -163,7 +163,7 @@ git (só números, mas derivado): quem precisa dele numa máquina nova o refaz.
 ### A documentação da função muda junto com a função
 
 **Toda mudança numa função atualiza, no mesmo commit, o bloco de documentação
-acima dela** (padrão do `docs/planos/REFATORACAO.md`, seção 4c): o que faz, os
+acima dela** (padrão do `docs/planos/fechados/REFATORACAO.md`, seção 4c): o que faz, os
 parâmetros, as variáveis de ambiente que mudam o comportamento, a saída e o
 valor de retorno com o caso de falha. Parâmetro, variável de ambiente, escala
 de nota ou formato de saída novo que não esteja no bloco é mudança incompleta.

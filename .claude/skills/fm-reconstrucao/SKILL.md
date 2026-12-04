@@ -5,7 +5,7 @@ description: Montar o vídeo assistível e reconstruir visualmente quadros quebr
 
 # Reconstrução para assistir — não é reparo
 
-`docs/planos/PLANO_SUBSTITUICAO_REFERENCIA.md` (plano 3) é a fonte da verdade. Leia
+`docs/planos/fechados/PLANO_SUBSTITUICAO_REFERENCIA.md` (plano 3) é a fonte da verdade. Leia
 antes; esta skill é o procedimento.
 
 **Reconstrução nunca vai para o `patches.txt`**: não afirma nada sobre bits.

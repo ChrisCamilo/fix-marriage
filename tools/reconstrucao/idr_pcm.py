@@ -1,6 +1,6 @@
 """idr_pcm.py - o IDR reconstruido recodificado em I_PCM, e o GOP decodificado sobre ele.
 
-ISTO NAO E REPARO (docs/planos/PLANO_SUBSTITUICAO_REFERENCIA.md): produz um FLUXO
+ISTO NAO E REPARO (docs/planos/fechados/PLANO_SUBSTITUICAO_REFERENCIA.md): produz um FLUXO
 DERIVADO para assistir. Nao toca no MP4 nem no patches.txt; se for para o
 video, entra no data/reconstrucao/remontados.txt como reconstrucao.
 

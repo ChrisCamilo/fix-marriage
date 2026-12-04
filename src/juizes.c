@@ -39,7 +39,7 @@ void juizes_tolerancia(int t) { tol_copia = t; }
  * devolve 99,0 no caso de falha -- o veredicto OPOSTO. As duas convivem de
  * proposito: cada uma tem calibracao propria e unifica-las invalidaria as duas.
  * Aqui a calibracao e do quadro inteiro, com os valores 0,80 / 1,04 / 1,429
- * registrados no docs/CRITERIOS.md. Ver docs/planos/REFATORACAO.md, secao 2.
+ * registrados no docs/CRITERIOS.md. Ver docs/planos/fechados/REFATORACAO.md, secao 2.
  *
  * Amostragem: TODO pixel, nos dois eixos. Borda e x%16==0 e y%16==0; interior e
  * so x%16==8 e y%16==8. */
@@ -567,7 +567,7 @@ void borda_veredito(int n, const int *corrida, int piso, int *v) {
              : corrida[k] == melhor && melhor >= piso ? BORDA_MELHOR : BORDA_REPROVADO;
 }
 
-/* ---- juiz de ritmo (docs/planos/PLANO_JUIZ_RITMO.md, armadilha 69) ----
+/* ---- juiz de ritmo (docs/planos/fechados/PLANO_JUIZ_RITMO.md, armadilha 69) ----
  *
  * O falso que decodifica corridas de skip/direct anda rapido demais: monta MBs
  * copiados da referencia integra, limpos por construcao, e deixa o NAL sem uso.

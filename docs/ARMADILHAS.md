@@ -1414,7 +1414,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     resíduo) e da 53 (consumo é sanidade, não nota), agora em B com o juiz de
     borda. O consumo como juiz não está refutado em conteúdo real (correção
     da 36). O plano para torná-lo automático, como veto, está em
-    `docs/planos/PLANO_JUIZ_RITMO.md`.
+    `docs/planos/fechados/PLANO_JUIZ_RITMO.md`.
 
     **O que a medida ensinou antes do C** (fase 0, 2026-12-04). As duas
     escolhas óbvias de irmão erraram:
