@@ -1,6 +1,6 @@
 ---
 name: fm-medida
-description: Medir ou julgar qualquer coisa no vídeo do fix-marriage sem cair nas 68 armadilhas — hierarquia dos juízes, controle num quadro bom, buffer remendado, ffmpeg determinístico, modo limpo e olhar a imagem. Use antes de inventar uma métrica, escrever um juiz novo, comparar candidatos ou concluir que algo "funcionou" ou "não tem solução".
+description: Medir ou julgar qualquer coisa no vídeo do fix-marriage sem cair nas 69 armadilhas — hierarquia dos juízes, controle num quadro bom, buffer remendado, ffmpeg determinístico, modo limpo e olhar a imagem. Use antes de inventar uma métrica, escrever um juiz novo, comparar candidatos ou concluir que algo "funcionou" ou "não tem solução".
 ---
 
 # Medir sem se enganar
@@ -19,7 +19,7 @@ se repetem:
 | quantos quadros saem | contar quadros emitidos (1, 3, 48) |
 | se o quadro "decodifica" | "sem erro" não é quadro inteiro (6, 7, 55, 59, 62) |
 | onde está o bit | 9, 14, 20, 44, 60, 64, 66 |
-| um juiz novo numa busca | a métrica otimizada deixa de medir (2, 8, 17, 19, 39, 46, 53, 65, 67) |
+| um juiz novo numa busca | a métrica otimizada deixa de medir (2, 8, 17, 19, 39, 46, 53, 65, 67, 69) |
 | um campo por invariante | invariante e o campo errado (24, 28, 57, 61, 63) |
 
 ## 2. A régua certa
