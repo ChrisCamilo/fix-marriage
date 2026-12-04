@@ -358,7 +358,11 @@ mais barato erraram (banda de 0,01 a 78; o falso do 2359 a 2,4).
 - trecho curto (`m1 − m0` < 240 MBs);
 - irmão liso (`E` abaixo de 1 B/MB no trecho: fade, quase tudo skip);
 - nenhum irmão acompanha (`r_pre` fora de [0,8; 1,25]);
-- nenhum irmão íntegro no GOP.
+- sem irmão: não há íntegro do mesmo tipo no GOP, ou nenhum gasta 0,5 B/MB
+  nas 960 MBs antes de `m0`. No 13, os irmãos são os P do começo do fade
+  (0,9 a 3 KB contra 36,5 KB), e todos os candidatos ficam sem medida. Também
+  cai aqui o corte da base que, perto do fim da decodificação, passa do MB
+  que a base inteira alcança (16 candidatos do 2359, bytes 19.415 e 19.420).
 
 **Dois níveis, sem teto:**
 - **r < 0,4: REPROVADO**, "ritmo: rapido demais". O candidato sai da
@@ -391,7 +395,9 @@ mais barato erraram (banda de 0,01 a 78; o falso do 2359 a 2,4).
 
 **No 2359** (o estágio 1, rejulgado): `77467445 0`, o MELHOR antigo e o
 começo da cadeia falsa, sai REPROVADO com r 0,28. Os 6 seguintes pela corrida
-também caem, com r de 0,13 a 0,34.
+também caem, com r de 0,13 a 0,34. O primeiro que sobra, `77467500 2`, fica
+na DÚVIDA (r 0,41), e nenhum candidato fica limpo no ritmo do irmão por mais
+de 240 MBs: o 2359 não se abre com um bit (`RASTREIO.md`).
 
 ## Geometria da tarja — medida, não estimada
 

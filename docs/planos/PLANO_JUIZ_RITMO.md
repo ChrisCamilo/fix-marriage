@@ -2,8 +2,8 @@
 
 Rascunho de 2026-12-04. A fase 0 foi medida no mesmo dia e passou com
 ressalva (seção "Resultado da fase 0"). Ela mudou a escolha do irmão e o
-limiar, e o texto abaixo já está corrigido por ela. A fase 1 (o C) também
-foi feita no mesmo dia.
+limiar, e o texto abaixo já está corrigido por ela. As fases 1 (o C) e 2
+(o 2359 rejulgado) também foram feitas no mesmo dia.
 
 ## Por que
 
@@ -248,7 +248,20 @@ O MELHOR passa a ser `77467500 2`, com corrida 18 (a seguinte é 17) e r
   - `THREADS=1` igual ao padrão;
   - `confere_doc` (o bloco de cada função mudada).
 
-### Fase 2: o 2359 de novo
+### Fase 2: o 2359 de novo — FEITA em 2026-12-04: nenhum sobra
+
+Resultado (`RASTREIO.md`, "Rejulgado pelo juiz de ritmo"):
+- os 7 primeiros da corrida antiga caem pelo ritmo;
+- o novo primeiro, `77467500 2`, é DÚVIDA (r 0,41, fora da banda dos B do
+  GOP 2333; folga 1,06×), e não vai a lote;
+- os que andam no ritmo do irmão sujam cedo, e os limpos são rápidos ou
+  curtos. O 2359 não se abre com um bit no byte 18.800–19.436.
+
+A curva da própria base pôs o erro perto do byte ~19.150, onde ela deixa o
+ritmo do 2355. No 13 o ritmo fica sem medida: os irmãos são os P do começo
+do fade, lisos demais antes do bit.
+
+O desenho original da fase:
 
 Rejulgar o `av.txt` do estágio 1 (sem rodar o `avanco` de novo). A base
 segue o irmão até onde para, nos bytes ~19.700–20.000, então o bit
