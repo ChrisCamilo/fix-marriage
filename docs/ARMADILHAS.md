@@ -1339,7 +1339,7 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     deslocada) e o deblocking espalha ±1 para a fileira de cima (o primeiro MB
     "diferente" sai 88 MBs antes do certo). Regra: candidato se compara no
     modo limpo (`-ec 0 -skip_loop_filter all`), por pixel, e o juiz da região
-    nova é a emenda com os vizinhos (`tools/medidas/juiz_borda.py`,
+    nova é a emenda com os vizinhos (modo `borda` do `reparador.c`,
     `CRITERIOS.md` §"Juiz de borda"). Contar tipos por fileira também não
     serve de juiz: entre um P bom e o P anterior a distância de tipos por
     fileira tem p90 de 224 em 240 (não discrimina nada), e contra as fileiras

@@ -67,7 +67,7 @@ PREFIXO=$SB/prefixo.txt ./reparador.exe "$MP4" index.txt patches.txt \
   (`fm-medida`): nota alta de MB não é bit certo (armadilha 2); o `mapa` com o
   bit aplicado numa cópia; `tools/escapes/proibidas.py`.
 - **Saída do `avanco` em quadro P passa pelo juiz de borda**:
-  `python tools/medidas/juiz_borda.py <alvo> $SB/av.txt --saida $SB/juiz.txt`.
+  `./reparador.exe "$MP4" index.txt patches.txt borda <alvo> $SB/av.txt $SB/borda.txt`.
   O `trinca_ok` aprova sem julgar as fileiras entre a linha intacta e a tarja,
   e o juiz de borda é o que pega o falso de defeito quase invisível
   (`CRITERIOS.md` §"Juiz de borda", armadilha 65). O veredito sai pela ordem:
