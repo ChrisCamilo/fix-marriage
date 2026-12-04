@@ -49,6 +49,9 @@ PT="$tmp/patches.txt"
 printf '147697 5\n147699 4\n' > "$tmp/lista.txt"
 # O modo `testa` le outro formato: t gop pos campo visto esp off bit est.
 printf '11 0 11 x 0 0 147697 5 x\n11 0 11 x 0 0 147699 4 x\n' > "$tmp/testa.lst"
+# O modo `borda` le `offset bit [mb N]`. Sobre o 2342 integro, tres bits que o
+# estragam: os dois do bin bypass (armadilha 66) e um falso do banco.
+printf '76757900 3 mb 8160\n76757900 4 mb 8160\n76757565 2 mb 4980\n' > "$tmp/borda.lst"
 
 # nome|argumentos|variaveis de ambiente
 casos=(
@@ -85,6 +88,7 @@ casos=(
   # outro arquivo e esquecer de ligar o ajustador passaria despercebido: o
   # caso acima usa 1, que e o default, e a saida fica igual de qualquer jeito.
   "trinca_tol0|trinca 3047 LISTA|TOL_COPIA=0"
+  "borda|borda 2342 BORDALST SAIDA.txt|"
   "testa|testa TESTALST|"
   "mapa|mapa|"
   "panorama|panorama|"
@@ -106,6 +110,7 @@ for caso in "${casos[@]}"; do
   nome=${caso%%|*}; resto=${caso#*|}
   args=${resto%%|*}; env=${resto#*|}
   args=${args//TESTALST/$tmp/testa.lst}
+  args=${args//BORDALST/$tmp/borda.lst}
   args=${args//LISTA/$tmp/lista.txt}
   args=${args//SAIDA/$tmp/$nome}
   # shellcheck disable=SC2086
