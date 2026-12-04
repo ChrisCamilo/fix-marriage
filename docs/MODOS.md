@@ -1,6 +1,6 @@
 # Os modos do `reparador.c`
 
-Referência rápida dos 25 modos e das variáveis de ambiente. **O contrato de
+Referência rápida dos 26 modos e das variáveis de ambiente. **O contrato de
 cada modo** (nome, argumentos obrigatórios, texto de uso) mora na tabela
 `MODOS` do `src/reparador.c`, que valida o `argc` antes de chamar; o detalhe
 de cada um está no bloco de documentação dele. Este arquivo é o mapa: o que
@@ -38,6 +38,7 @@ de 4 bytes; o byte 4 é o cabeçalho do NAL e o 5 o primeiro depois dele). Os bi
 | `dump` | `<alvo> <saida.pgm>` | o plano Y em PGM, para olhar |
 | `dumpyuv` | `<alvo> <saida.yuv>` | o quadro em I420, com tarja e campo; com `VISUAL=0` diz se o decode é limpo (armadilha 25) |
 | `trinca` | `<alvo> <lista>` | as cinco medidas do juiz de três partes para cada candidato, em vez do veredito |
+| `borda` | `<alvo> <lista> [saida]` | **o juiz de borda** sobre a saída do `avanco` em quadro P: decodifica cada candidato em modo limpo, mede a emenda dos MBs novos com os vizinhos contra a referência e dá MELHOR / EMPATE / DÚVIDA / CURTO / REPROVADO pela ordem (`CRITERIOS.md` §"Juiz de borda"). Em quadro B não escolhe |
 | `campo` | `<alvo> <lista> [ref.pgm]` | campo, tarja, croma e blocagem de cada candidato de uma lista; o despejo traz o hash da cadeia (vale enquanto ela não mudar) |
 
 ## Buscas — não gravam nada

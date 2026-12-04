@@ -172,7 +172,19 @@ dizendo o que foi visto.
 
 ### Juiz de borda: os MBs que o candidato destrava (2026-12-03)
 
-`tools/medidas/juiz_borda.py`, segundo estágio sobre a saída do `avanco`.
+Modo `borda` do `reparador.c`, segundo estágio sobre a saída do `avanco`:
+
+```bash
+./reparador.exe "$MP4" index.txt patches.txt borda <alvo> av.txt [saida.txt]
+```
+
+As medidas são funções puras no `juizes.c`, cobertas pelos testes sintéticos:
+`borda_excesso`, `borda_blocos`, `borda_escore`, `borda_primeiro_mb` e
+`borda_veredito`. A política fica no `reparador.c`: a referência, `m_lo` e o
+empate. O juiz nasceu em Python (`tools/medidas/juiz_borda.py`, commit
+`11eea46`) e foi portado no mesmo dia. Nos 7 casos do banco comparados,
+`m_c` e escore bateram candidato a candidato, e 879 candidatos passaram de
+cerca de 3 minutos para 5 segundos.
 
 **O buraco que ele tapa.** No `reparador.c`, `trinca_ok` com `INTACTO_ATE` +
 `TARJA_DESCE` aprova sem julgar as fileiras entre a linha intacta e a tarja
@@ -246,9 +258,14 @@ antigo (fileiras de cima intactas e tarja perfeita).
 - **A referência tem que estar certa.** Na cadeia, ela é o quadro anterior já
   reparado. Com a referência também estragada (3393 sobre 3389), o próprio
   `avanco` não achou candidato, e o juiz ficou sem o que julgar.
-- **Custo.** Uma decodificação do GOP por candidato: 879 candidatos em cerca de
-  3 minutos com 10 threads. Em C, dentro do `avanco`, sairia quase de graça,
-  mas pede um segundo contexto do decodificador em modo limpo.
+- **Custo.** Uma decodificação do GOP por candidato, no próprio processo:
+  879 candidatos em 5 s com 12 threads. A saída com `THREADS=1` é idêntica.
+  O modo limpo (sem deblocking, `error_concealment = 0`) vale só dentro do
+  modo `borda`; os outros modos decodificam como sempre.
+- **MBs depois do alcance.** Com a ocultação desligada, o que o decodificador
+  deixa depois do MB do erro não é definido, e o escore não olha para lá. Mas
+  a comparação EMPATE/DÚVIDA usa a imagem inteira: entre dois MELHOR que param
+  antes do fim, ela pode cair em DÚVIDA por causa desse resto.
 
 ## Geometria da tarja — medida, não estimada
 
