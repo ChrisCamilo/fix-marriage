@@ -2411,3 +2411,29 @@ blocos genuínos.
   1,16× e 1,04×, abaixo de tudo o que o banco validou. Um terceiro erro perto
   do MB ~6.100 (onde os de cima param) faria um estágio 3, com a mesma
   incerteza multiplicada.
+
+### Estágio 3 a partir do MELHOR do estágio 2 (2026-12-04)
+
+Com `77467445 0` e `77468017 0` numa cópia, o `corta` trava entre os bytes
+19.800 e 19.900 (MB 6.133). `avanco 2359 1 19500 21000`, sem `PISO_TARJA`:
+12.000 combinações em 177 s, só 338 passam da base, a mais longe chega ao
+7.603. `borda`: m_lo 5.128, limiar 0,55 de 233 blocos genuínos.
+
+| | |
+|---|---|
+| MELHOR | `77468340 3`: 102 de 102, para no MB 6.751 |
+| seguinte | `77468348 2`: 101 de 101 (folga 1,01×) |
+| depois | 101 (de 155), 100, 99, 98, 98, 97... |
+
+- Os de cima ficam todos entre os bytes 77.468.309 e 77.468.349 (40
+  bytes, logo antes do travamento) e param perto do MB 6.750: um quarto
+  erro ali. As corridas contam desde o m_lo, então ~60 blocos são comuns a
+  todos; depois do bit, 42 contra 41.
+- O `77468345 3` passa do 6.751 e chega ao 7.603, mas suja a partir dali
+  (101 de 155): na imagem, lixo na última fileira da cena e pontos na tarja
+  preta de baixo. O juiz acerta em reprová-lo.
+- **Sem escolha.** Três estágios com folga 1,16×, 1,04× e 1,01×. O MB 6.751
+  é a fileira 56; a cena acaba perto da fileira 59, e dali para baixo é a
+  tarja preta, conteúdo conhecido. Uma cadeia que chegue à tarja pode ser
+  provada pela recodificação dela (`fm-cabac`, `cauda_pb.py`), o que o juiz
+  de borda não consegue fazer.
