@@ -2,8 +2,9 @@
 
 Rascunho de 2026-12-04. A fase 0 foi medida no mesmo dia e passou com
 ressalva (seção "Resultado da fase 0"). Ela mudou a escolha do irmão e o
-limiar, e o texto abaixo já está corrigido por ela. As fases 1 (o C) e 2
-(o 2359 rejulgado) também foram feitas no mesmo dia.
+limiar, e o texto abaixo já está corrigido por ela. As fases 1 (o C), 2
+(o 2359 rejulgado) e 3 (os documentos) também foram feitas no mesmo dia: o
+plano está fechado.
 
 ## Por que
 
@@ -277,7 +278,21 @@ passou no ritmo. Os 2.184 restantes ainda não foram medidos.
 Rejulgar também o 13 (zona densa), só para ver se o ritmo muda o quadro de
 lá.
 
-### Fase 3: documentos
+### Fase 3: documentos — FEITA em 2026-12-04
+
+Feita, item por item:
+- o `CRITERIOS.md` e a `fm-varredura` já vieram com a fase 1;
+- o `MODOS.md` separa as duas linhas. O `PONTUA_CONSUMO` (nota) continua
+  refutado, pela 53. O `CONSUMO` (veto) vale em conteúdo real, pela correção
+  da 36;
+- o comentário do `CONSUMO` no `reparador.c` foi reescrito. O executável
+  compilado é idêntico byte a byte;
+- a armadilha 69 ganhou a regra do irmão que acompanha e o resultado das
+  fases 0 a 2;
+- o `PLANO_JUIZ_IDR.md` ganhou as duas réguas de consumo para a fase 1 de
+  lá: o veto de fechar cedo e a curva da própria base.
+
+O desenho original da fase:
 
 - `CRITERIOS.md`: o juiz de ritmo junto do de borda; o ponto cego da 69 passa
   a ter defesa automática.
