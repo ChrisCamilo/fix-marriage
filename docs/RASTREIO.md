@@ -2437,3 +2437,38 @@ Com `77467445 0` e `77468017 0` numa cópia, o `corta` trava entre os bytes
   tarja preta, conteúdo conhecido. Uma cadeia que chegue à tarja pode ser
   provada pela recodificação dela (`fm-cabac`, `cauda_pb.py`), o que o juiz
   de borda não consegue fazer.
+
+### Estágio 4, e a cadeia cai pelo ritmo de bytes (2026-12-04)
+
+Com os três bits numa cópia, o `corta` trava entre os bytes 19.900 e 20.000
+(MB 6.751). `avanco 2359 1 19800 21300`, sem `PISO_TARJA`: 12.000 em 175 s,
+122 passam da base, a mais longe chega ao 7.402. `borda`: m_lo 6.012,
+limiar 0,56 de 293 genuínos. MELHOR `77468460 7` (87/87, para no 7.402)
+contra `77468444 4` (77/77), folga 1,13×.
+
+**A cadeia inteira é falsa** (armadilha 69). O NAL do 2359 é um só, de
+34.398 bytes, e a cauda já está provada por recodificação (`77482910 0/1`,
+lote da cauda de P/B). A curva `corta` (MB alcançado a cada 1.000 bytes):
+
+| byte | 2355 íntegro | 2357 íntegro | 2359 base | 2359 + 4 bits |
+|---|---|---|---|---|
+| 18.000 | 4.518 | 3.999 | 4.517 | 4.517 |
+| 19.000 | 4.710 | 4.206 | 4.710 | 4.729 |
+| 20.000 | 4.874 | 4.388 | 4.821 (para) | **7.225** |
+| 21.000 | 5.044 | 4.567 | | 7.402 (para) |
+| 33.000 | 6.999 | 6.274 | | |
+
+- O 2359 segue o 2355 quase MB a MB até o byte 19.000; o dano real está
+  perto de onde a base para (byte ~19.700–20.000), não centenas de MBs
+  antes.
+- Os B íntegros andam ~170 MBs por 1.000 bytes nessas fileiras; o estágio 1
+  já andava ~650 (do byte 18.933 ao 19.700, MB 4.703 → 5.142), e a cadeia
+  de quatro, 2.500. Ela chega ao 7.402 com ~20.000 bytes e deixa ~14.000
+  sem uso. A verdade gasta o NAL até o fim.
+- Por que o juiz e o olho aprovaram: o caminho errado decodifica corridas de
+  skip/direct, que copiam a referência íntegra (2354/2358) e saem limpas por
+  construção. Cada estágio achou o bit que fazia o estado errado andar mais.
+- **Descartados os quatro bits.** O que fica para o 2359: o bit verdadeiro é
+  o que mantém a curva do irmão; o `avanco` ordena por MB alcançado e premia
+  justamente o rápido demais. Um juiz de ritmo (MB por byte contra o irmão)
+  é a próxima ferramenta, antes de qualquer outro estágio.
