@@ -1,6 +1,6 @@
 ---
 name: fm-medida
-description: Medir ou julgar qualquer coisa no vídeo do fix-marriage sem cair nas 66 armadilhas — hierarquia dos juízes, controle num quadro bom, buffer remendado, ffmpeg determinístico, modo limpo e olhar a imagem. Use antes de inventar uma métrica, escrever um juiz novo, comparar candidatos ou concluir que algo "funcionou" ou "não tem solução".
+description: Medir ou julgar qualquer coisa no vídeo do fix-marriage sem cair nas 68 armadilhas — hierarquia dos juízes, controle num quadro bom, buffer remendado, ffmpeg determinístico, modo limpo e olhar a imagem. Use antes de inventar uma métrica, escrever um juiz novo, comparar candidatos ou concluir que algo "funcionou" ou "não tem solução".
 ---
 
 # Medir sem se enganar
@@ -19,7 +19,7 @@ se repetem:
 | quantos quadros saem | contar quadros emitidos (1, 3, 48) |
 | se o quadro "decodifica" | "sem erro" não é quadro inteiro (6, 7, 55, 59, 62) |
 | onde está o bit | 9, 14, 20, 44, 60, 64, 66 |
-| um juiz novo numa busca | a métrica otimizada deixa de medir (2, 8, 17, 19, 39, 46, 53, 65) |
+| um juiz novo numa busca | a métrica otimizada deixa de medir (2, 8, 17, 19, 39, 46, 53, 65, 67) |
 | um campo por invariante | invariante e o campo errado (24, 28, 57, 61, 63) |
 
 ## 2. A régua certa
@@ -45,7 +45,10 @@ Toda medida roda primeiro num caso de resposta conhecida:
 - o juiz num **quadro bom** (os 6 IDRs íntegros: 2333, 3319, 3348, 3368, 3397,
   3426; as ilhas 0–12, 2333–2361, 3319–3444) — tem que passar;
 - um **bit plantado** num quadro íntegro — tem que ser achado, e quantos
-  errados passam junto é a taxa de falso (`sincronia_valida.py` fez isso);
+  errados passam junto é a taxa de falso (`sincronia_valida.py` fez isso).
+  Juiz de candidatos se valida também com **um segundo bit adiante**: com um
+  bit só, a verdade é a única que decodifica o quadro inteiro, e qualquer
+  juiz que puna o rabo de lixo acerta sem medir nada (armadilha 67);
 - recodificação: o irmão íntegro recodificado bate em **0 bits**.
 
 Juiz que reprova o quadro bom dá zero falso; juiz que aprova o bit errado é

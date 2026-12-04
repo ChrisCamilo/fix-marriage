@@ -66,14 +66,18 @@ PREFIXO=$SB/prefixo.txt ./reparador.exe "$MP4" index.txt patches.txt \
 - Conferir os melhores candidatos com a hierarquia do `docs/CRITERIOS.md`
   (`fm-medida`): nota alta de MB não é bit certo (armadilha 2); o `mapa` com o
   bit aplicado numa cópia; `tools/escapes/proibidas.py`.
-- **Saída do `avanco` em quadro P passa pelo juiz de borda**:
+- **Saída do `avanco` passa pelo juiz de borda**, em quadro P e B:
   `./reparador.exe "$MP4" index.txt patches.txt borda <alvo> $SB/av.txt $SB/borda.txt`.
   O `trinca_ok` aprova sem julgar as fileiras entre a linha intacta e a tarja,
   e o juiz de borda é o que pega o falso de defeito quase invisível
-  (`CRITERIOS.md` §"Juiz de borda", armadilha 65). O veredito sai pela ordem:
-  - **MELHOR** sozinho é o candidato;
-  - **EMPATE** ou **DÚVIDA** vão para o olho do usuário;
-  - **CURTO** não é aprovação.
-  Em quadro B ele não escolhe (2348).
+  (`CRITERIOS.md` §"Juiz de borda", armadilhas 65 e 67). O veredito é pela
+  maior corrida limpa:
+  - **MELHOR** sozinho é o candidato; a folga para a seguinte sai no resumo;
+  - **EMPATE** ou **DÚVIDA** vão para o olho do usuário, e também todo
+    veredito com limiar **emprestado** (dano no topo do quadro).
+  Nas primeiras vezes em quadro real, conferir o MELHOR no olho: o juiz foi
+  validado em bits plantados.
+- Quadro com dano **depois** do corte: rodar o `avanco` sem `PISO_TARJA` e
+  `TARJA_DESCE`, que vetam a verdade (armadilha 68), e deixar o `borda` julgar.
 - Registrar no `docs/RASTREIO.md` uma seção datada: alvo, modo, faixa, k,
   variáveis, tempo, candidatos, veredito. Commit `docs:` (`fm-commit`).
