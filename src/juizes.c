@@ -566,3 +566,94 @@ void borda_veredito(int n, const int *corrida, int piso, int *v) {
         v[k] = corrida[k] < 0 ? BORDA_SEM_MEDIDA
              : corrida[k] == melhor && melhor >= piso ? BORDA_MELHOR : BORDA_REPROVADO;
 }
+
+/* ---- juiz de ritmo (docs/planos/PLANO_JUIZ_RITMO.md, armadilha 69) ----
+ *
+ * O falso que decodifica corridas de skip/direct anda rapido demais: monta MBs
+ * copiados da referencia integra, limpos por construcao, e deixa o NAL sem uso.
+ * A regua e a curva bytes -> MB de um irmao integro que acompanha o alvo antes
+ * do bit. E veto, nunca nota (armadilha 53): quem decide a ordem e a corrida.
+ * A fase 0 (2026-12-04) calibrou os numeros abaixo. */
+
+/* Menor byte em que uma curva bytes -> MB alcanca o MB m, interpolado entre os
+ * pontos. Porte da `inversa` da fase 0: o ponto anterior ao primeiro e (0, 0),
+ * e um patamar devolve o byte onde ele comeca.
+ *
+ *   b   bytes de corte, crescentes
+ *   m   MB alcancado em cada corte
+ *   n   quantos pontos
+ *   mb  o MB procurado
+ *
+ * Devolve: o byte (fracionario); NAN se a curva vazia ou se o ultimo ponto nao
+ * alcanca mb. */
+double ritmo_bytes(const int *b, const int *m, int n, double mb) {
+    if (n <= 0 || m[n - 1] < mb) return NAN;
+    double ab = 0, am = 0;
+    for (int i = 0; i < n; i++) {
+        if (m[i] >= mb) {
+            if (m[i] == am) return b[i];
+            return ab + (b[i] - ab) * (mb - am) / (m[i] - am);
+        }
+        ab = b[i]; am = m[i];
+    }
+    return NAN;
+}
+
+/* O irmao que acompanha: entre os candidatos a irmao, o que gastou nas MBs antes
+ * de m0 o mais parecido com o proprio alvo (|log r_pre| minimo). Na fase 0, o de
+ * tamanho parecido deu banda de 0,01 a 78 nos B, e o mais barato do GOP deixava
+ * o falso do 2359 passar; o que acompanha deu a verdade de 0,81 a 1,52.
+ *
+ *   n          quantos irmaos
+ *   pre_irmao  bytes que cada irmao gasta no trecho antes de m0 (NAN se nao tem)
+ *   pre_alvo   bytes que a base do alvo gasta no mesmo trecho
+ *   piso       irmao que gasta menos que isto no trecho nao conta (liso)
+ *   r_pre      saida: pre_alvo / pre_irmao do escolhido; NAN se nenhum
+ *
+ * Devolve: o indice do escolhido, ou -1. */
+int ritmo_irmao(int n, const double *pre_irmao, double pre_alvo, double piso, double *r_pre) {
+    int melhor = -1;
+    double dm = 0;
+    *r_pre = NAN;
+    if (!(pre_alvo > 0)) return -1;
+    for (int k = 0; k < n; k++) {
+        if (isnan(pre_irmao[k]) || pre_irmao[k] < piso) continue;
+        double r = pre_alvo / pre_irmao[k], d = fabs(log(r));
+        if (melhor < 0 || d < dm) { melhor = k; dm = d; *r_pre = r; }
+    }
+    return melhor;
+}
+
+/* Da para julgar o ritmo deste candidato? Fora destas condicoes a banda natural
+ * da fase 0 nao garante nada e o juiz fica sem medida, sem veto.
+ *
+ *   L      MBs do trecho, m1 - m0
+ *   E      bytes que o irmao gasta no trecho (NAN se nao alcanca)
+ *   r_pre  razao antes do bit contra o irmao escolhido (NAN se nenhum)
+ *
+ * Devolve: RITMO_OK (medivel) ou o motivo -- RITMO_SEM_IRMAO, RITMO_NAO_ACOMPANHA
+ * (r_pre fora de [0,8; 1,25]), RITMO_CURTO (< 240 MBs, duas fileiras) ou
+ * RITMO_LISO (irmao com < 1 byte por MB: fade, tarja, skip puro; ali a escolha
+ * de skip varia de quadro para quadro). */
+int ritmo_medivel(int L, double E, double r_pre) {
+    if (isnan(r_pre)) return RITMO_SEM_IRMAO;
+    if (r_pre < RITMO_PRE_LO || r_pre > RITMO_PRE_HI) return RITMO_NAO_ACOMPANHA;
+    if (L < RITMO_CURTO_MBS) return RITMO_CURTO;
+    if (isnan(E) || E < RITMO_LISO_BPM * L) return RITMO_LISO;
+    return RITMO_OK;
+}
+
+/* O nivel pelos dois cortes. O candidato cortado em b0 + 0,4 E (e 0,6 E) ainda
+ * alcanca m1 - 16? A verdade precisa de ~E bytes e, cortada antes, para antes.
+ * Dois niveis porque ~1% dos trechos de B integros ficou abaixo de 0,4 na fase 0
+ * (regioes baratas): abaixo de 0,4 reprova, de 0,4 a 0,6 vai para o olho.
+ *
+ *   chega_reprova  1 se alcancou com o corte em 0,4 E
+ *   chega_duvida   1 se alcancou com o corte em 0,6 E
+ *
+ * Devolve: RITMO_REPROVA, RITMO_DUVIDA ou RITMO_OK. */
+int ritmo_nivel(int chega_reprova, int chega_duvida) {
+    if (chega_reprova) return RITMO_REPROVA;
+    if (chega_duvida) return RITMO_DUVIDA;
+    return RITMO_OK;
+}

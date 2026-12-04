@@ -38,7 +38,7 @@ de 4 bytes; o byte 4 é o cabeçalho do NAL e o 5 o primeiro depois dele). Os bi
 | `dump` | `<alvo> <saida.pgm>` | o plano Y em PGM, para olhar |
 | `dumpyuv` | `<alvo> <saida.yuv>` | o quadro em I420, com tarja e campo; com `VISUAL=0` diz se o decode é limpo (armadilha 25) |
 | `trinca` | `<alvo> <lista>` | as cinco medidas do juiz de três partes para cada candidato, em vez do veredito |
-| `borda` | `<alvo> <lista> [saida]` | **o juiz de borda** sobre a saída do `avanco`, em quadro P e B: decodifica cada candidato em modo limpo, mede a emenda dos MBs novos com os vizinhos contra a referência e dá a corrida limpa de cada um. A maior é MELHOR (EMPATE / DÚVIDA se mais de uma), o resto REPROVADO (`CRITERIOS.md` §"Juiz de borda") |
+| `borda` | `<alvo> <lista> [saida]` | **o juiz de borda** sobre a saída do `avanco`, em quadro P e B: decodifica cada candidato em modo limpo, mede a emenda dos MBs novos com os vizinhos contra a referência e dá a corrida limpa de cada um. A maior é MELHOR (EMPATE / DÚVIDA se mais de uma), o resto REPROVADO (`CRITERIOS.md` §"Juiz de borda"). Antes do veredito, **o juiz de ritmo** compara os bytes que cada candidato gasta com os de um irmão íntegro do mesmo GOP e tipo: quem anda rápido demais (r < 0,4) sai da disputa como REPROVADO, "ritmo: rapido demais"; entre 0,4 e 0,6, o MELHOR vira DÚVIDA. Coluna `ritmo <nivel> [r X.XX] [irmao N]`, com o r exato só para os 10 primeiros (`CRITERIOS.md` §"Juiz de ritmo") |
 | `campo` | `<alvo> <lista> [ref.pgm]` | campo, tarja, croma e blocagem de cada candidato de uma lista; o despejo traz o hash da cadeia (vale enquanto ela não mudar) |
 
 ## Buscas — não gravam nada
@@ -102,6 +102,10 @@ conferências do topo dele; skill `fm-varredura`.
 | `PONTUA_CONSUMO=1`, `CONSUMO=n` | consumo como nota / juiz de consumo — **refutados** (armadilhas 36, 53) |
 | `BORDA_PERFIL=arquivo` | o `borda` grava o excesso por MB de cada candidato, em binário, para recalibrar fora |
 | `BORDA_GENUINO_REF=1` | o `borda` usa o limiar emprestado (referência contra a referência dela) mesmo com genuínos no quadro: só para validar |
+| `BORDA_SEM_RITMO=1` | o `borda` sem o juiz de ritmo: a saída do juiz antigo, byte a byte |
+| `RITMO_REPROVA=x`, `RITMO_DUVIDA=x` | os dois limiares do ritmo (0,4 e 0,6, da fase 0 do `PLANO_JUIZ_RITMO.md`) |
+| `RITMO_IRMAO=n` | um irmão só, em vez dos até 6 íntegros mais próximos do mesmo tipo no GOP |
+| `RITMO_PASSO=n` | o passo, em bytes, das curvas bytes → MB (250 abaixo de 60 KB, 500 acima) |
 | `TOL_COPIA`, `TETO_RESPINGO`, `JANELA_RESP`, `CROMA_FAIXA`, `SEM_CROMA`, `CROMA_DEBUG`, `FOLGA`, `IMAGEM` | ajustes e depuração dos juízes do IDR 3047 e do `varrek` (`CRITERIOS.md`) |
 
 ## Testar o próprio programa
