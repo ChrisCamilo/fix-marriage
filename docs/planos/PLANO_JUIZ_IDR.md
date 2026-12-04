@@ -48,7 +48,7 @@ juiz de P/B. É a única alavanca que mexe nos 99%.
 
 O 1773 é o caso mais favorável: para na fileira 58, então tem ~47 fileiras
 genuínas acima (limiar do próprio quadro, sem empréstimo), e já foi muito
-estudado (`docs/planos/PLANO_ESCAPES_1773.md`). Rodar o `avanco` de 1 bit na
+estudado (`docs/planos/fechados/PLANO_ESCAPES_1773.md`). Rodar o `avanco` de 1 bit na
 janela antes do corte e o juiz com a referência zerada (R0, abaixo) e
 `BORDA_PERFIL`.
 

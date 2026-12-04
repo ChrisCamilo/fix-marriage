@@ -2,7 +2,7 @@
 # regressao.sh -- prova que uma refatoracao nao mudou nada.
 #
 # Roda um caso representativo de cada modo do reparador e grava o SHA-256 da
-# saida. O criterio de aceitacao do docs/planos/REFATORACAO.md e saida BYTE A BYTE
+# saida. O criterio de aceitacao do docs/planos/fechados/REFATORACAO.md e saida BYTE A BYTE
 # identica, modo a modo, e e isto que mede.
 #
 #   bash tools/testes/regressao.sh grava <dir>    captura a referencia

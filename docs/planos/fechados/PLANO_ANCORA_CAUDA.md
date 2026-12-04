@@ -1,5 +1,9 @@
 # Plano 2 — Âncora pela cauda
 
+**Fechado em 2026-12-04** (ao separar os planos): os passos 1–3 foram feitos, e o
+que ficou em aberto no fim, a âncora de trás do 1773, seguiu no plano 4, que
+concluiu dano denso ali.
+
 **Estado: passos 1–3 feitos** (proposto em 2026-09-23; executado em
 2026-09-24 — ver "Resultados" no fim). Ferramentas em `tools/anchor/`. Um dos três planos para o
 dano denso dos IDRs quebrados; os outros são

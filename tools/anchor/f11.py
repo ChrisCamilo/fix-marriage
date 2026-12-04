@@ -1,4 +1,4 @@
-# f11.py -- ferramentas do plano 5 (docs/planos/PLANO_RECODIFICA_F11.md) para o frame 11.
+# f11.py -- ferramentas do plano 5 (docs/planos/fechados/PLANO_RECODIFICA_F11.md) para o frame 11.
 #
 # Tudo roda da raiz do projeto e le o MP4 so para leitura, com o patches.txt
 # aplicado (buffer remendado, armadilha 49). A sintaxe de referencia dos

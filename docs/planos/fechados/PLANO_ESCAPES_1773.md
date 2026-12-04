@@ -1,5 +1,9 @@
 # Plano 4 — IDR 1773: encadear pelas violações de escape
 
+**Fechado em 2026-12-04** (ao separar os planos): a conclusão do fim vale. Há
+dano denso desde o byte ~32.721, e a imagem do 1773 vai pela reconstrução
+visual (plano 3).
+
 **Estado: etapas 0b e 1 feitas em 2026-09-30; a busca da etapa 1b com a âncora de posição foi validada no 3368 e o teste reduzido no 1773 (2 bits próximos) deu zero em 2026-10-01** (ver "Andamento" no fim). Proposto em 2026-09-25. Continua o trabalho no 1773
 depois dos planos [`PLANO_ANCORA_CAUDA.md`](PLANO_ANCORA_CAUDA.md) (a tarja e a
 auditoria das caudas) e [`PLANO_JUIZ_ENCODER.md`](PLANO_JUIZ_ENCODER.md)

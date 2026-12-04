@@ -1854,7 +1854,7 @@ primeiros macroblocos do frame 11.
 
 ### Frame 11 — o molde dos irmãos no trace do JM (2026-09-25)
 
-Passo 1 do `docs/planos/PLANO_RECODIFICA_F11.md`. Nos quadros P do fade com o tamanho
+Passo 1 do `docs/planos/fechados/PLANO_RECODIFICA_F11.md`. Nos quadros P do fade com o tamanho
 do 11 (1, 7, 9), **7.919 dos 8.160 MBs são o mesmo MB**: I16x16 DC, croma DC,
 sem resíduo — na tarja e no campo. Fogem só o MB 0 (inter com resíduo) e as
 fileiras 8 e 59 (coluna 0 inter com resíduo, o resto I16x16 horizontal). Os
@@ -2251,7 +2251,7 @@ sincronizava no lugar da tarja (`59363224 5` + `59363619 6`) cai por ela: lê a
 fileira 60 como cena. As listas de setembro não eram as melhores (gravadas
 antes da correção do `TETO`), então a busca de 2 bits foi preparada de novo
 com `CORTE_ALVO` e interrompida a pedido do usuário. Detalhes, números e os
-comandos para retomar: `docs/planos/PLANO_ESCAPES_1773.md`, "Andamento".
+comandos para retomar: `docs/planos/fechados/PLANO_ESCAPES_1773.md`, "Andamento".
 
 ### IDR 1773 — 2 bits próximos na frente: zero (2026-10-01)
 
@@ -2260,7 +2260,7 @@ deles), o teste reduzido no 1773 — 1º bit nos 160 bytes da frente, 2º até
 32.800 — dá **0** em 1,64 M: quase todos perdem a sincronia já nas fileiras
 57–58. Fica excluído o cenário de 2 bits próximos; o de 2 bits distantes
 (busca de ~5,5 h) tem pouca chance pela geometria do dano. Detalhes em
-`docs/planos/PLANO_ESCAPES_1773.md`, "Andamento".
+`docs/planos/fechados/PLANO_ESCAPES_1773.md`, "Andamento".
 
 ## Os irmãos de GOP no filme inteiro: 675 bits em 305 quadros (2026-10-01)
 
@@ -2306,7 +2306,7 @@ A tarja recodificada pelo fim (`ancora2.c`, pura) fecha a fileira 67 em 0 só
 com o `21` → `01` do byte 34.315, o único das 23 consertos de 1 bit da
 violação final que faz isso; aplicado com aprovação do usuário. Acima da 67 o
 modelo puro não encaixa (3, 9, 22, 26 diferenças nas entradas 66–63, na coluna
-0) e não separa dano de variante. Detalhes em `docs/planos/PLANO_ESCAPES_1773.md`.
+0) e não separa dano de variante. Detalhes em `docs/planos/fechados/PLANO_ESCAPES_1773.md`.
 
 ### IDR 1773 — a tarja com uma coluna variante (colunas 0–3): nenhuma explica (2026-10-01)
 
@@ -2314,7 +2314,7 @@ modelo puro não encaixa (3, 9, 22, 26 diferenças nas entradas 66–63, na colu
 dá 0) nas colunas 0–3, desde a fileira 63: o melhor deixa 21 diferenças em
 191 bits (a pura, 26). Pesa para dano denso nos últimos ~21 bytes, não para
 sintaxe variante. Colunas 4–119 (~15 h) não rodadas. Ver
-`docs/planos/PLANO_ESCAPES_1773.md`.
+`docs/planos/fechados/PLANO_ESCAPES_1773.md`.
 
 ### IDR 1773 — a frente no MB 6.940, e a amostra reconstruída (2026-10-02)
 
@@ -2324,7 +2324,7 @@ e 3 bits ali: o byte 32.723 limpa a coluna 100 em parte, mas sempre sobra
 defeito e o dano segue; com 3 bits, centenas de variantes plausíveis — nada
 provado. A imagem: amostra do quadro completo até a tarja pela direção local
 da estrutura (`tools/reconstrucao/reconstroi_faixa.py`, plano 3); não estendida ao filme.
-Detalhes em `docs/planos/PLANO_ESCAPES_1773.md` e `docs/planos/PLANO_SUBSTITUICAO_REFERENCIA.md`.
+Detalhes em `docs/planos/fechados/PLANO_ESCAPES_1773.md` e `docs/planos/fechados/PLANO_SUBSTITUICAO_REFERENCIA.md`.
 
 ## Frame 13 — o juiz de borda na zona densa: não escolhe, e mostra por quê (2026-12-04)
 
@@ -2475,7 +2475,7 @@ lote da cauda de P/B). A curva `corta` (MB alcançado a cada 1.000 bytes):
 
 ### Rejulgado pelo juiz de ritmo: nenhum bit sobra (2026-12-04)
 
-Fase 2 do `docs/planos/PLANO_JUIZ_RITMO.md`. O `av.txt` do estágio 1 (2.204
+Fase 2 do `docs/planos/fechados/PLANO_JUIZ_RITMO.md`. O `av.txt` do estágio 1 (2.204
 candidatos, sem pisos) foi rejulgado no `borda` com o ritmo, sem rodar o
 `avanco` de novo. Os irmãos íntegros foram 2351–2357, e o que acompanha foi
 sempre o 2355. A corrida levou 87 s, 53 deles no ritmo.

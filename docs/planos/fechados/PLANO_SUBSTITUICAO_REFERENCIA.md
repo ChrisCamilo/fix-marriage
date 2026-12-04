@@ -1,5 +1,9 @@
 # Plano 3 — Substituir a referência para assistir
 
+**Fechado em 2026-12-04** (ao separar os planos): as ferramentas existem
+(`tools/reconstrucao/`, skill `fm-reconstrucao`), e aplicar ao filme ficou de
+fora por decisão do usuário.
+
 **Estado: uma amostra feita (IDR 1773, 2026-10-02); não aplicado ao filme, por decisão do usuário** (proposto em 2026-09-23). Um dos três planos para o
 dano denso dos IDRs quebrados; os outros são
 [`PLANO_JUIZ_ENCODER.md`](PLANO_JUIZ_ENCODER.md) e

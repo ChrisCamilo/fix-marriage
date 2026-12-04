@@ -1,6 +1,6 @@
 """reconstroi_faixa.py - completa a faixa quebrada de um IDR ate a tarja de baixo.
 
-ISTO NAO E REPARO (ver remontar.py e docs/planos/PLANO_SUBSTITUICAO_REFERENCIA.md):
+ISTO NAO E REPARO (ver remontar.py e docs/planos/fechados/PLANO_SUBSTITUICAO_REFERENCIA.md):
 nao afirma nada sobre bits, nao toca no MP4 nem no patches.txt. Produz uma
 imagem plausivel para ASSISTIR, e o quadro, se for para o video, vai para o
 data/reconstrucao/remontados.txt como reconstrucao.
