@@ -2533,8 +2533,10 @@ sempre o 2355. A corrida levou 87 s, 53 deles no ritmo.
   No laboratório (`LABORATORIO.md`), com o segundo erro a 300 ou 1.000 bytes,
   isso aconteceu em 7 de 16 casos. O veredito fica "nenhum candidato **da
   lista** abre o 2359"; a segunda leitura acima ganha um terceiro caminho:
-  a verdade nem está entre os 2.204. Falta um modo do `avanco` que grave
-  abaixo da base.
+  a verdade nem está entre os 2.204. O `BASE=0` grava abaixo da base; no
+  laboratório, a 300 bytes do segundo erro a verdade volta à lista mas se
+  perde entre centenas com a mesma corrida, e a 1.000 bytes fica entre os
+  primeiros (`LABORATORIO.md` §2e).
 
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 

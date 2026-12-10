@@ -1452,7 +1452,8 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     verdade ficou fora da lista em 7 de 16 casos; a 3.000 bytes ou mais, em
     nenhum. É a 68 em outra roupa: um filtro que só é satisfazível quando o
     quadro tem um erro só. Regra: com dois erros perto, "nenhum candidato
-    sobra" não fecha nada se a lista veio do filtro da base. Hoje o
-    `avanco` não tem como gravar quem fica abaixo da base: o `IGUAIS=1` só
-    acrescenta os empates, e a `PORTA` só sobe o piso (`max(base, porta)`).
-    Falta um modo que grave abaixo da base, julgado pela borda e pelo ritmo.
+    sobra" não fecha nada se a lista veio do filtro da base. O `IGUAIS=1`
+    só acrescenta os empates, e a `PORTA` só sobe o piso (`max(base,
+    porta)`); quem grava abaixo da base é o `BASE=0`, que eu tinha esquecido
+    que existia. No banco ele trouxe de volta as 7 verdades, nenhuma eleita
+    pela borda (`LABORATORIO.md` §2e).
