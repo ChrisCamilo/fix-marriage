@@ -12,7 +12,9 @@
 # decodifica em ~1 ms. O MB onde o alvo para e o mesmo; a imagem do alvo nao.
 # Por isso o prefixo so serve para nota de progresso (mb_alcancado), nunca para
 # os pisos de imagem nem para aprovar reparo -- o `reparador` recusa as duas
-# coisas com PREFIXO ligado.
+# coisas com PREFIXO ligado. No `borda`, ele vale so nos cortes do juiz de
+# ritmo, que leem o MB alcancado e nunca a imagem; ali o alvo do prefixo e o
+# ultimo quadro do GOP, porque ha irmaos depois do quadro julgado.
 #
 # A faixa da busca comeca nos DADOS do slice: troca no cabecalho do alvo mexe no
 # POC e no DPB, que e o que o prefixo simplifica. Conferido nas seis buscas de 1
