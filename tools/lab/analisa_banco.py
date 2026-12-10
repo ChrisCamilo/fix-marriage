@@ -38,7 +38,8 @@ for d in sorted(os.listdir(B), key=lambda s: (int(s.split('_')[0]), s.split('_')
     pos = cs.index(v) + 1 if v else None
     top = cs[0] if cs else None
     # o melhor falso que NAO foi vetado pelo ritmo, e o melhor falso de todos
-    falsos = [c for c in cs if c is not v]
+    # SEM EFEITO (limpo -, o bit nao muda a nota) so aparece com BASE=0 e nao corre
+    falsos = [c for c in cs if c is not v and c['cor'] is not None]
     f_todos = max(falsos, key=lambda c: c['cor'], default=None)
     f_vivos = max((c for c in falsos if c['ritmo'] != 'reprova'), key=lambda c: c['cor'], default=None)
     vetados_acima = sum(1 for c in falsos if c['ritmo'] == 'reprova' and v and c['cor'] > v['cor'])
