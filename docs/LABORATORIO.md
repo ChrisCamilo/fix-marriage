@@ -126,17 +126,46 @@ irmãos e os cortes de cada candidato.
 - O `reparador.c` em Rust chamaria o mesmo libavcodec pelo FFI: o mesmo tempo
   de decodificação.
 
-**O que acelera é o desenho, nesta ordem:**
-1. **Prefixo sintético nos cortes do ritmo.** Os cortes só leem o MB alcançado, e
-   a leitura CABAC do alvo só depende da estrutura do DPB, não dos pixels: é
-   o `PREFIXO=` que já existe no `avanco` e no `corta` (~5× no fim do GOP).
-   Falta levá-lo aos cortes do ritmo no `borda` e generalizar o
-   `tools/buscas/prefixo.py`, hoje preso ao perfil Main do filme.
-2. **Cache das curvas dos irmãos** por quadro, entre corridas. No banco, os 4
-   casos de cada quadro refizeram as mesmas 6 curvas.
-3. **Pular os bits que a base nunca lê.** Depois do byte em que a base
-   encerra o slice, o candidato é idêntico à base (no 2359, tudo depois do
-   19.436).
+**O que acelera é o desenho.** Feito em 2026-12-10, com saída idêntica byte
+a byte (no 2359, no caso 102_1000 do banco, em `THREADS=1` e na regressão):
+
+1. **Um corte da base por byte, e não por candidato.** O m0 de cada candidato
+   vem de um corte da base no byte do bit. Os candidatos do mesmo byte (até 8
+   bits) repetiam o corte: no 102_1000 eram 4.558 candidatos em 893 bytes.
+   Os cortes de curva caíram de 5.585 para 1.920.
+2. **Prefixo sintético nos cortes do ritmo.** Os cortes só leem o MB
+   alcançado, e a leitura CABAC só depende da estrutura do DPB, não dos
+   pixels: o `PREFIXO=` do `avanco` agora vale no `borda`, só nos cortes. A
+   borda continua na imagem real. Ele é gerado para o último quadro do GOP,
+   porque há irmãos depois do quadro julgado.
+
+| | `borda` inteiro | ritmo |
+|---|---|---|
+| 2359, antes | 83 s | 51 s |
+| 2359, corte por byte | 61 s | 29 s |
+| 2359, corte por byte + prefixo | **36 s** | **6 s** |
+| banco 102_1000, antes | 222 s | 186 s |
+| banco 102_1000, corte por byte | 96 s | 51 s |
+
+O que sobra no 2359 é o juiz de borda, que precisa da imagem. O cache das
+curvas dos irmãos entre corridas ficou sem razão: com o prefixo, o ritmo
+inteiro custa 6 s. E pular os bits que a base nunca lê é tarefa do `avanco`,
+não do `borda`.
+
+**O prefixo no laboratório:** o `tools/buscas/prefixo.py` lê os cabeçalhos
+com as constantes do filme (`log2` do frame_num e do POC, POC tipo 0, tabela
+de pesos nos P). O vídeo do laboratório tem POC tipo 2 e não tem pesos. Para
+usá-lo aqui, o leitor de cabeçalho precisa ler o SPS e o PPS, e esse custo é o
+mesmo em Python ou em C.
+
+**C em vez de Python para gerar o prefixo?** A memória não pesa: o
+`prefixo.py` usa 239 MB de pico (o filme remendado inteiro) por 0,9 s, uma vez
+por GOP, antes da corrida; o `reparador.exe` usa 375 MB no `borda` com 12
+threads (132 MB do vídeo, o resto dos 12 decodificadores). Em C, dentro do
+`reparador`, o ganho seria outro: o prefixo gerado sozinho, sem o passo
+manual e sem arquivo velho. O custo: o leitor de cabeçalho e o codificador
+CABAC dos pulados em C (as tabelas já estão em `tools/anchor/tabelas_cabac.h`).
+Vale quando o laboratório precisar do prefixo, não antes.
 
 **Se fosse tudo em Rust,** um workspace assim:
 
@@ -161,8 +190,7 @@ crates/
   em Python (`tools/anchor/`, `tools/cabecalho/`), quando voltarem a ser o
   gargalo. Hoje não estão em nenhuma bateria.
 
-Recomendação: não reescrever. Fazer os itens 1 e 2 antes da próxima bateria
-grande.
+Recomendação: não reescrever. As duas acelerações do `borda` estão feitas.
 
 ## O que falta
 
