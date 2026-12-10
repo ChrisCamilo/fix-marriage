@@ -306,6 +306,11 @@ static void difere(const uint8_t *A, const uint8_t *B, int w, int h,
 static uint8_t *pre_nal[MAXS];
 static int pre_len[MAXS];
 static int prefixo_ligado = 0;
+/* No `borda` o prefixo vale so nos cortes do juiz de ritmo, que leem o MB
+ * alcancado e nunca a imagem: prefixo_ritmo diz que ele foi carregado, e
+ * prefixo_agora o liga na thread so durante o corte (ritmo_corte_mb). */
+static int prefixo_ritmo = 0;
+static _Thread_local int prefixo_agora = 0;
 
 /* Le o arquivo do PREFIXO: uma linha `indice hexa` por quadro trocado, o hexa
  * com o prefixo de 4 bytes do tamanho, como no MP4; `indice -` tira o quadro da
@@ -358,8 +363,8 @@ static int decodifica(int ancora, int alvo, const uint8_t *alt, int alt_len,
     for (int i = ancora; i <= ate; i++) {
         const uint8_t *src; int len;
         if (i == alvo && alt) { src = alt; len = alt_len; }
-        else if (prefixo_ligado && i < alvo && pre_len[i] < 0) continue;
-        else if (prefixo_ligado && i < alvo && pre_nal[i]) { src = pre_nal[i]; len = pre_len[i]; }
+        else if ((prefixo_ligado || prefixo_agora) && i < alvo && pre_len[i] < 0) continue;
+        else if ((prefixo_ligado || prefixo_agora) && i < alvo && pre_nal[i]) { src = pre_nal[i]; len = pre_len[i]; }
         else { src = arq + ix[i].off; len = ix[i].size; }
         /* O log guarda o ULTIMO erro visto. Zerando aqui, o que sobrar depois
          * de mandar o alvo e o erro DO ALVO -- e -1 quer dizer que ele nao
@@ -3598,7 +3603,8 @@ static int rc_n = 0;
 
 /* Decodifica o quadro t com o NAL truncado em k bytes (e um bit trocado), em
  * modo NORMAL mesmo dentro do `borda`, como o modo `corta` -- foi assim que a
- * fase 0 mediu.
+ * fase 0 mediu. Com PREFIXO=, os quadros anteriores a t vem do prefixo
+ * sintetico (o MB alcancado e o mesmo, a imagem nao, e aqui so o MB conta).
  *
  *   t    indice do quadro
  *   k    bytes do NAL que ficam (com o prefixo de 4); acima do tamanho, o NAL todo
@@ -3616,7 +3622,9 @@ static int ritmo_corte_mb(int t, int k, long rel, int bit) {
     buf[0] = n >> 24; buf[1] = n >> 16; buf[2] = n >> 8; buf[3] = n;
     int salvo = limpo_suspenso;
     limpo_suspenso = 1;
+    prefixo_agora = prefixo_ritmo;
     decodifica(ancora_de(t), t, buf, k, NULL);
+    prefixo_agora = 0;
     limpo_suspenso = salvo;
     free(buf);
     return mb_alcancado();
@@ -3778,7 +3786,9 @@ static void *worker_ritmo_exato(void *p) {
  * cortes de cada um. BORDA_SEM_RITMO=1 desliga tudo (a saida volta a do juiz
  * de borda sozinho). RITMO_IRMAO=n forca o irmao; RITMO_REPROVA e RITMO_DUVIDA
  * mudam os limiares (0,4 e 0,6); RITMO_PASSO muda o passo das curvas (250 em
- * quadro de ate 60 KB, 500 acima).
+ * quadro de ate 60 KB, 500 acima). PREFIXO=arquivo (tools/buscas/prefixo.py,
+ * gerado para o ultimo quadro do GOP) poe os quadros sinteticos so nos cortes:
+ * mesmo MB alcancado, sem decodificar o GOP inteiro a cada corte.
  *
  *   alvo  o quadro julgado
  *   anc   o IDR do GOP
@@ -4425,9 +4435,15 @@ static const int N_MODOS = sizeof MODOS / sizeof MODOS[0];
         return 1;
     }
     /* O prefixo sintetico preserva onde o alvo para, nao a imagem dele. */
-    if (getenv("PREFIXO")) {
+    if (getenv("PREFIXO") && !strcmp(m->nome, "borda")) {
+        /* No `borda`, so nos cortes do ritmo: a borda continua na imagem real. */
+        int n = carrega_prefixo(getenv("PREFIXO"));
+        if (n < 0) { fprintf(stderr, "PREFIXO: nao li %s\n", getenv("PREFIXO")); return 1; }
+        prefixo_ritmo = 1;
+        fprintf(stderr, "[+] prefixo sintetico nos cortes do ritmo: %d quadros de %s\n", n, getenv("PREFIXO"));
+    } else if (getenv("PREFIXO")) {
         if (strcmp(m->nome, "avanco") && strcmp(m->nome, "corta")) {
-            fprintf(stderr, "PREFIXO so vale nos modos avanco e corta\n");
+            fprintf(stderr, "PREFIXO so vale nos modos avanco, corta e borda (nos cortes do ritmo)\n");
             return 1;
         }
         if (piso_tarja || piso_topo || piso_base || piso_croma || piso_trinca

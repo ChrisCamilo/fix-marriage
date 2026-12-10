@@ -96,7 +96,7 @@ conferências do topo dele; skill `fm-varredura`.
 | `PORTA=n`, `IGUAIS=1`, `TETO=n` | quais combinações entram no arquivo de saída |
 | `JANELA2=ini:fim` | com k = 2, o 2º bit noutra faixa |
 | `SEM_CLAMP=1` | não corta o enchimento final da faixa |
-| `PREFIXO=arquivo` | quadros antes do alvo trocados pelos sintéticos do `tools/buscas/prefixo.py`: mesma nota, ~5× mais rápido no fim do GOP |
+| `PREFIXO=arquivo` | quadros antes do alvo trocados pelos sintéticos do `tools/buscas/prefixo.py`: mesma nota, ~5× mais rápido no fim do GOP. No `borda`, vale só nos cortes do juiz de ritmo (a borda continua na imagem real), com o prefixo gerado para o último quadro do GOP: no 2359, ritmo de 29 s para 6 s, saída idêntica |
 | `CORTE_ALVO=n` | o alvo cortado no byte n: a nota vira âncora de posição |
 | `PERMITE_PROIBIDA=1` | deixa passar combinação que cria `00 00 0x` (armadilha 62) — não usar |
 | `PONTUA_CONSUMO=1` | consumo como nota — **refutado**: a busca fabrica consumo (armadilha 53) |
