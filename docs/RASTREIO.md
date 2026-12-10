@@ -2488,7 +2488,8 @@ sempre o 2355. A corrida levou 87 s, 53 deles no ritmo.
 | sem medida | 1.878: 1.862 curtos, 16 sem irmão |
 | primeiro | `77467500 2`: limpo 18/18, r 0,41, **DÚVIDA**; o seguinte tem 17 |
 
-- **A lista está completa para um bit só.** Os candidatos vão do byte
+- **A lista está completa para um bit só** (errado: ver a correção de
+  2026-12-10 no fim desta seção). Os candidatos vão do byte
   18.800 ao 19.436 do NAL. Nenhum bit depois do 19.436 passa da base, porque
   a base encerra o slice ali (MB 4.821, armadilha 59) e não lê o resto.
 - **A curva da base mostra onde o erro começa.** MB alcançado por corte,
@@ -2526,6 +2527,14 @@ sempre o 2355. A corrida levou 87 s, 53 deles no ritmo.
     590 curtos da zona, indistinguível dos falsos que param no mesmo lugar.
 - **Nada entra no `patches.txt`.** O 2359 continua sintetizado no vídeo
   assistível (`data/reconstrucao/remontados.txt`).
+- **Correção (2026-12-10, armadilha 70).** A lista só tem quem passa do MB
+  4.821 da base. Se o bit do ~19.150 for a verdade e houver um segundo erro
+  antes do MB ~4.821, a verdade para antes da base e nunca entrou na lista.
+  No laboratório (`LABORATORIO.md`), com o segundo erro a 300 ou 1.000 bytes,
+  isso aconteceu em 7 de 16 casos. O veredito fica "nenhum candidato **da
+  lista** abre o 2359"; a segunda leitura acima ganha um terceiro caminho:
+  a verdade nem está entre os 2.204. Falta um modo do `avanco` que grave
+  abaixo da base.
 
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 

@@ -402,7 +402,9 @@ mais barato erraram (banda de 0,01 a 78; o falso do 2359 a 2,4).
 começo da cadeia falsa, sai REPROVADO com r 0,28. Os 6 seguintes pela corrida
 também caem, com r de 0,13 a 0,34. O primeiro que sobra, `77467500 2`, fica
 na DÚVIDA (r 0,41), e nenhum candidato fica limpo no ritmo do irmão por mais
-de 240 MBs: o 2359 não se abre com um bit (`RASTREIO.md`).
+de 240 MBs: nenhum candidato da lista abre o 2359 (`RASTREIO.md`). A lista
+só tem quem passa da base, e com um segundo erro perto a verdade pode ter
+ficado fora dela (armadilha 70).
 
 ## Geometria da tarja — medida, não estimada
 

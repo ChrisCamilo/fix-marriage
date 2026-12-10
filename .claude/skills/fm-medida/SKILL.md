@@ -1,6 +1,6 @@
 ---
 name: fm-medida
-description: Medir ou julgar qualquer coisa no vídeo do fix-marriage sem cair nas 69 armadilhas — hierarquia dos juízes, controle num quadro bom, buffer remendado, ffmpeg determinístico, modo limpo e olhar a imagem. Use antes de inventar uma métrica, escrever um juiz novo, comparar candidatos ou concluir que algo "funcionou" ou "não tem solução".
+description: Medir ou julgar qualquer coisa no vídeo do fix-marriage sem cair nas 70 armadilhas — hierarquia dos juízes, controle num quadro bom, buffer remendado, ffmpeg determinístico, modo limpo e olhar a imagem. Use antes de inventar uma métrica, escrever um juiz novo, comparar candidatos ou concluir que algo "funcionou" ou "não tem solução".
 ---
 
 # Medir sem se enganar

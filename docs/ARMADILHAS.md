@@ -18,7 +18,7 @@ Várias são a mesma lição em outra roupa; quem cai numa deve ler a família
 | detectar listra e borrão | 16, 18, 21, 38, 40 |
 | a métrica otimizada deixa de medir | 2, 8, 17, 19, 39, 46, 53, 65, 67, 69 |
 | nota máxima para quadro que não existe ou é lixo | 32, 33, 41, 52, 69 |
-| critério insatisfazível, e o zero falso | 13, 22, 23, 30, 35, 68 |
+| critério insatisfazível, e o zero falso | 13, 22, 23, 30, 35, 68, 70 |
 | calibrar no lugar certo, contra o quadro bom | 4, 15, 25, 27, 36, 42, 43, 45, 65, 67, 68 |
 | onde está o bit | 9, 14, 20, 44, 60, 64, 66 |
 | medir a coisa errada | 10, 34, 47, 49 |
@@ -1437,3 +1437,22 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     base pôs o erro perto do byte ~19.150, e não no 19.700–20.000 que o
     estágio 4 tinha estimado. O ritmo não decide sem régua: no 13, os irmãos são
     os P do começo do fade, e tudo fica sem medida.
+
+70. **A lista do `avanco` não tem a verdade quando o segundo erro está perto.**
+    No rejulgamento do 2359 (2026-12-04) eu escrevi que a lista do estágio 1
+    estava "completa para um bit só": os candidatos iam até o byte 19.436, e
+    depois dele a base nem lê. Mas o `avanco` só grava quem passa do MB da
+    base, e a base, desviada pelo bit errado, anda o quanto o caminho errado
+    deixar. A verdade conserta o bit e para no erro seguinte. Se ele estiver
+    perto, ela para **antes** da base e fica fora da lista. A conclusão "o
+    2359 não se abre com um bit" esqueceu essa leitura.
+
+    Medido no laboratório (`LABORATORIO.md`, 2026-12-10), com a resposta
+    conhecida: com o segundo erro a 300 ou 1.000 bytes do primeiro, a
+    verdade ficou fora da lista em 7 de 16 casos; a 3.000 bytes ou mais, em
+    nenhum. É a 68 em outra roupa: um filtro que só é satisfazível quando o
+    quadro tem um erro só. Regra: com dois erros perto, "nenhum candidato
+    sobra" não fecha nada se a lista veio do filtro da base. Hoje o
+    `avanco` não tem como gravar quem fica abaixo da base: o `IGUAIS=1` só
+    acrescenta os empates, e a `PORTA` só sobe o piso (`max(base, porta)`).
+    Falta um modo que grave abaixo da base, julgado pela borda e pelo ritmo.
