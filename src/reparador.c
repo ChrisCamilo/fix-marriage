@@ -3843,17 +3843,30 @@ static int ritmo_borda(int alvo, int anc, char *resumo, int nres) {
     int passo_a = getenv("RITMO_PASSO") ? atoi(getenv("RITMO_PASSO")) : len < 60000 ? 250 : 500;
     ini_b = ritmo_pontos(&l, &n, &cap, alvo, max_b0 > 5 + passo_a ? max_b0 : 5 + passo_a, passo_a);
     fim_b = n;
+    /* O corte da base em b0 so depende do byte: os candidatos do mesmo byte (ate
+     * 8 bits) dividem um corte. No banco do laboratorio, 4.558 candidatos em 893
+     * bytes (docs/LABORATORIO.md). A curva continua com um ponto por candidato. */
     ini_m0 = n;
+    int nm0 = 0, *qual = malloc(sizeof(int) * (n_bcs + 1)), *corte_de = malloc(sizeof(int) * (len + 1));
+    for (int i = 0; i <= len; i++) corte_de[i] = -1;
     for (int k = 0; k < n_bcs; k++) {
         if (bcs[k].estado != -1) continue;
-        if (n == cap) { cap = cap ? 2 * cap : 1024; l = realloc(l, cap * sizeof *l); }
-        l[n++] = (RitmoCorte){ alvo, (int)(bcs[k].off - ix[alvo].off), -1, 0, -1 };
+        long rel = bcs[k].off - ix[alvo].off;
+        int *ja = rel >= 0 && rel <= len ? &corte_de[rel] : NULL;
+        if (!ja || *ja < 0) {
+            if (n == cap) { cap = cap ? 2 * cap : 1024; l = realloc(l, cap * sizeof *l); }
+            if (ja) *ja = n;
+            l[n++] = (RitmoCorte){ alvo, (int)rel, -1, 0, -1 };
+        }
+        qual[nm0++] = ja ? *ja : n - 1;
     }
+    free(corte_de);
     ritmo_roda(l, n);
     RitmoCurva cv[8], base;
     for (int i = 0; i < ni; i++) { cv[i].t = irm[i]; ritmo_curva(&cv[i], l, ini_i[i], fim_i[i], NULL, NULL, 0); }
-    int nm0 = n - ini_m0, *xb = malloc(sizeof(int) * (nm0 + 1)), *xm = malloc(sizeof(int) * (nm0 + 1));
-    for (int i = 0; i < nm0; i++) { xb[i] = l[ini_m0 + i].k; xm[i] = l[ini_m0 + i].mb; }
+    int *xb = malloc(sizeof(int) * (nm0 + 1)), *xm = malloc(sizeof(int) * (nm0 + 1));
+    for (int i = 0; i < nm0; i++) { xb[i] = l[qual[i]].k; xm[i] = l[qual[i]].mb; }
+    free(qual);
     base.t = alvo;
     ritmo_curva(&base, l, ini_b, fim_b, xb, xm, nm0);
     for (int k = 0, j = 0; k < n_bcs; k++) if (bcs[k].estado == -1) bcs[k].m0 = xm[j++];
