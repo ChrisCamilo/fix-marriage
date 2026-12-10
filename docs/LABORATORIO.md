@@ -1,0 +1,179 @@
+# Laboratório: os juízes num vídeo íntegro de outra câmera
+
+O método dos juízes (borda, ritmo, o banco de bits plantados) é geral para
+H.264 com CABAC. Os números (limiares, bandas), não: saem deste filme, com
+poucos quadros íntegros e quase uma cena só. O laboratório é um vídeo íntegro e
+longo, em que a resposta é conhecida por construção. Ali se mede o que o filme
+não tem amostra para medir.
+
+**Regra:** número medido no laboratório não se transfere para o filme. Ele
+mostra qual medida separa a verdade; o limiar final é recalibrado e validado
+no banco do filme (`CRITERIOS.md`, "Limiar não se transfere entre quadros").
+
+## O vídeo
+
+`data/20261204_180623.mp4`, um vídeo de celular gravado para isso. Fica fora
+do git pela regra `*.mp4` do `.gitignore`. Nada dele entra no repositório, nem
+imagem.
+
+| | laboratório | o filme |
+|---|---|---|
+| codificador | H.264 High 4.0 (transformada 8×8) | H.264 Main 4.1 |
+| entropia | CABAC | CABAC |
+| resolução | 1920×1080 (8.160 MBs) | 1920×1080 (8.160 MBs) |
+| quadros | 1.945, ~30 fps, 65 s | 3.445, 29,97 fps |
+| tipos | só I e P: 66 IDRs, GOP de 30 | I, P e B (B ~75%) |
+| quadros de referência | 1 | mais de um |
+| predição ponderada | desligada | ligada nos P |
+| slices e NALs | 1 slice por quadro, 1 NAL por amostra, prefixo de 4 bytes | o mesmo |
+| taxa | ~16,8 Mb/s, ~70 KB por quadro | ~8 Mb/s |
+
+```
+SPS=67640028acb403c0113f2cd40404041e285540
+PPS=68ee0d8b
+```
+
+Um primeiro vídeo (`data/20260216_183632.mp4`) foi descartado: HEVC em 4K,
+outro codificador, sem quadros B.
+
+**Preparação (2026-12-10):**
+- `python tools/lab/mp4idx.py <video> <index.txt>`: o índice no formato do
+  `index.txt`, lido do moov de verdade. O `ferramentas.py index` tem os
+  offsets do moov do filme escritos à mão e não serve.
+- O `reparador.c` roda sem mudança, com `SPS=` e `PPS=` e um `patches` vazio.
+  O `mapa` dá os 1.945 quadros inteiros (8.160) em 16 s. A imagem do `dumpyuv`
+  é idêntica byte a byte à do `ffmpeg -threads 1` nos quadros 45 e 1000.
+
+## 1. A banda natural do ritmo em P
+
+`python tools/lab/banda_p.py <video> <index.txt> <SPS> <PPS> logs/lab/banda 6 1000`:
+as curvas bytes → MB de 319 quadros P íntegros (11 GOPs, um a cada seis, um
+ponto a cada 1.000 bytes; 6 min). Mesma regra do C: o irmão que acompanha entre
+os 6 P mais próximos do GOP, `r_pre` em [0,8; 1,25], irmão com ≥ 1 B/MB no
+trecho.
+
+| trecho | medidos | < 0,4 | < 0,5 | < 0,6 | mínimo | p1 | p50 | p99 | máximo |
+|---|---|---|---|---|---|---|---|---|---|
+| 240 MBs | 9.281 | **0%** | 0,03% | 0,12% | 0,42 | 0,71 | 1,00 | 1,40 | 2,36 |
+| 960 MBs | 8.336 | **0%** | 0,02% | 0,14% | 0,46 | 0,73 | 1,00 | 1,36 | 2,19 |
+
+Sem medida: só "não acompanha" (3%). Nenhum irmão liso.
+
+**Leitura:** o limiar de 0,4 é seguro em P, com outra câmera e outro
+codificador. No filme a banda dos P tinha ~0,2% abaixo de 0,4 em 515 trechos;
+aqui, 0 em 9.281. A ressalva dos quadros B continua sem resposta, porque este
+vídeo não tem B.
+
+## 2. O banco de pares: dois erros a uma distância controlada
+
+`python tools/lab/banco_par.py <video> <index.txt> <SPS> <PPS> logs/lab/banco 102,282,436,607,787,967,1147,1327 300,1000,3000,longe`,
+e o resumo pelo `tools/lab/analisa_banco.py logs/lab/banco`.
+
+Em cada caso:
+- o bit 1 (a verdade) a 40% do NAL;
+- o bit 2, que fica, a 300, 1.000 ou 3.000 bytes depois, ou "longe" (25% do
+  NAL). A ~8,6 bytes por MB, 300 bytes são umas 35 MBs, e 3.000 umas 350;
+- o `avanco` de 1 bit em [b1 − 600, b1 + 300), sem pisos;
+- o `borda`, com o ritmo.
+
+São 8 quadros P no 12º lugar do GOP, 32 casos e 1,8 h.
+
+| distância | MELHOR sozinha | para o olho | REPROVADA | fora da lista do `avanco` |
+|---|---|---|---|---|
+| 300 bytes | 0 | 1 | 3 | **4** |
+| 1.000 bytes | 1 | 1 | 3 | **3** |
+| 3.000 bytes | 5 | 1 | 2 | 0 |
+| longe | 5 | 2 | 1 | 0 |
+
+No banco do filme, com o segundo erro a 20–30% do NAL, a verdade foi MELHOR
+sozinha em 28 de 33 casos e nunca foi REPROVADA.
+
+**a. O ritmo nunca vetou a verdade.** Das 25 verdades que entraram na lista,
+21 deram ok (r exato de 0,77 a 1,15, nas 17 em que ele saiu) e 4 deram trecho
+curto. Em 4 casos ele tirou da frente falsos que tinham corrida maior que a
+da verdade (436_300: 7, 436_1000: 3, 1147_300: 2, 282_1000: 1), mas nesses
+casos a borda já perdia a verdade por outro motivo.
+
+**b. Com o segundo erro perto, a verdade nem entra na lista** (armadilha 70).
+O `avanco` só grava quem passa do MB da base. A base, desviada pelo bit 1,
+costuma andar mais que a verdade, que para no bit 2. Fora da lista em 7 dos
+16 casos a 300 ou 1.000 bytes; em nenhum a 3.000 ou longe. Isso muda a
+leitura do 2359 (`RASTREIO.md`, a correção do rejulgamento).
+
+**c. A borda tem um teto neste vídeo.** No 436, no 787 e no 1327, todos os
+candidatos param no mesmo bloco, a verdade junto, mesmo com o segundo erro
+longe: 31, 15 e 18 blocos. No 1327 longe, a verdade (imagem idêntica à
+original até o bit 2) fica com 18, e um falso com 23: REPROVADA. É um bloco
+**genuíno** da imagem acima do limiar. O limiar sai de 2× o p99 dos blocos
+das fileiras de cima (98 blocos no 1327, fileiras 11–24), e a parte de baixo
+do quadro tem outra textura. A subtração da referência não resolve com a
+câmera na mão. No filme, com a cena parada, isso só apareceu no 3323.
+
+**d. Longe, a borda funciona como no filme, menos o teto:** nos 5 quadros
+sem o bloco genuíno alto, a verdade é MELHOR sozinha em todos os casos de
+3.000 bytes e longe, com corrida de 19 a 146 contra 7 a 46 do melhor falso.
+
+## 3. Tempo: C, Rust ou o desenho
+
+Medido no banco: dos 3.028 s do `avanco`, o `reparador.exe` mediu 3.024 s
+por dentro. O Python que orquestra gastou 4 s, 0,1%. O resto é o libavcodec
+decodificando: cada candidato decodifica o GOP desde o IDR (13 quadros aqui,
+~11 ms por quadro). No `borda` (3.370 s), 71% foi o ritmo: as curvas dos
+irmãos e os cortes de cada candidato.
+
+**Reescrever em C ou Rust não acelera.**
+- Os scripts Python não estão no laço quente; o ganho máximo é 0,1%.
+- O `reparador.c` em Rust chamaria o mesmo libavcodec pelo FFI: o mesmo tempo
+  de decodificação.
+
+**O que acelera é o desenho, nesta ordem:**
+1. **Prefixo sintético nos cortes do ritmo.** Os cortes só leem o MB alcançado, e
+   a leitura CABAC do alvo só depende da estrutura do DPB, não dos pixels: é
+   o `PREFIXO=` que já existe no `avanco` e no `corta` (~5× no fim do GOP).
+   Falta levá-lo aos cortes do ritmo no `borda` e generalizar o
+   `tools/buscas/prefixo.py`, hoje preso ao perfil Main do filme.
+2. **Cache das curvas dos irmãos** por quadro, entre corridas. No banco, os 4
+   casos de cada quadro refizeram as mesmas 6 curvas.
+3. **Pular os bits que a base nunca lê.** Depois do byte em que a base
+   encerra o slice, o candidato é idêntico à base (no 2359, tudo depois do
+   19.436).
+
+**Se fosse tudo em Rust,** um workspace assim:
+
+```
+crates/
+  fm-mp4     índice (stsz, stco/co64, stsc, avcC), patches, escapes, RBSP
+  fm-ffi     libavcodec por ffmpeg-sys-next, mais um shim em C de ~30 linhas
+             para o callback de log (va_list não se define em Rust estável)
+  fm-decode  decodificar o GOP, cortar, mb_alcancado, modo limpo, prefixo
+  fm-juizes  o juizes.c e os testes sintéticos
+  fm-cabac   o CABAC dos ancora*.c, cabac_p.py e cabeca.py
+  reparador  o binário com os 28 modos (clap), paralelo com rayon
+```
+
+- **Custo:** portar ~5.100 linhas de C e o que valer das ~5.700 de Python,
+  e provar de novo os 28 modos byte a byte no arnês de regressão. O Rust não
+  está instalado (seria pelo `pacman` do MSYS2 ou pelo rustup, alvo
+  `x86_64-pc-windows-gnu`, para linkar com o FFmpeg do UCRT64).
+- **Ganho:** segurança de memória, testes e paralelismo mais simples, ou seja,
+  manutenção. Velocidade, não.
+- **Onde Rust ou C rápido valeria:** as ferramentas de recodificação CABAC
+  em Python (`tools/anchor/`, `tools/cabecalho/`), quando voltarem a ser o
+  gargalo. Hoje não estão em nenhuma bateria.
+
+Recomendação: não reescrever. Fazer os itens 1 e 2 antes da próxima bateria
+grande.
+
+## O que falta
+
+- **Quadros B:** este vídeo não tem. O caminho é reconverter este mesmo vídeo
+  com o x264 imitando o filme (Main, quadros B, predição ponderada). Os P de
+  câmera daqui servem de comparação para ver quanto os hábitos do x264 se
+  afastam.
+- **O teto da borda (2c):** procurar uma referência que aguente
+  movimento, como compensar o movimento antes de subtrair, ou um limiar por
+  fileira. Validar aqui e no banco do filme.
+- **A verdade fora da lista (2b):** o `avanco` não grava quem fica abaixo
+  da base (`IGUAIS=1` só soma os empates; a `PORTA` só sobe o piso). Um modo
+  que grave abaixo da base, julgado pela borda e pelo ritmo, medido aqui:
+  quantas verdades ele traz de volta, e a que custo em candidatos.

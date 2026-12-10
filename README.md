@@ -152,6 +152,12 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         (referência em data/regression/)
       confere_doc.py    o padrão de documentação das funções
                         (docs/planos/fechados/REFATORACAO.md, seção 4c)
+    lab/                os juízes num vídeo íntegro de outra câmera
+                        (docs/LABORATORIO.md); a saída vai para logs/lab/
+      mp4idx.py         índice e SPS/PPS de um MP4 qualquer, lidos do moov
+      banda_p.py        a banda natural do ritmo nos P íntegros
+      banco_par.py      dois bits plantados a uma distância: avanco + borda
+      analisa_banco.py  o resumo do banco por distância
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
@@ -324,6 +330,7 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | [`CABAC.md`](docs/CABAC.md) | **por que não existe ressincronização dentro do slice**, e o que dá para explorar |
 | [`INVESTIGACOES.md`](docs/INVESTIGACOES.md) | hipóteses testadas, o que foi resolvido e o que segue aberto |
 | [`IDRS.md`](docs/IDRS.md) | **tudo sobre os quadros-chave** — censo, molde do cabecalho, o que ja foi tentado |
+| [`LABORATORIO.md`](docs/LABORATORIO.md) | **os juízes num vídeo íntegro de outra câmera**: banda do ritmo em P, banco de dois erros perto, tempo (C, Rust ou o desenho) |
 | [`RASTREIO.md`](docs/RASTREIO.md) | **toda varredura já feita**, por alvo — consultar antes de disparar qualquer corrida |
 | [`ALVOS.md`](docs/ALVOS.md) | mapa dos alvos: em que macrobloco cada quadro para, medido pelo modo `mapa` |
 | [`PREFIXOS.md`](docs/PREFIXOS.md) | registro de um erro: os 702 prefixos AVCC "corrompidos" já estavam consertados no `patches.txt` |
