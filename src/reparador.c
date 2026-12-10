@@ -2596,7 +2596,8 @@ static int modo_corta(int argc, char **argv) {
  *   SEM_CLAMP=1      nao corta o enchimento (00 00 03 / 00 finais) da faixa;
  *                    o corte vale para as duas janelas
  *   PORTA=n          so conta e grava nota >= n
- *   BASE=n           substitui a nota medida sem flip (a linha de corte)
+ *   BASE=n           substitui a nota medida sem flip (a linha de corte);
+ *                    BASE=0 grava todo candidato (armadilha 70)
  *   IGUAIS=1         grava tambem as que EMPATAM com a base
  *   TETO=n           linhas do arquivo, 40.000 por padrao; 0 = sem limite
  *   PONTUA_CONSUMO=1 nota em bytes consumidos antes do erro, nao em MB
@@ -2771,8 +2772,14 @@ static int modo_avanco(int argc, char **argv) {
          * pisos: no IDR 29 ela vale 8160 -- o quadro "completa" disparando --
          * e com isso nada abaixo dela e gravado, mesmo os 361.434 candidatos
          * que PARAM de disparar e decodificam de verdade ate o macrobloco
-         * 1.700. Sem isto a varredura mede certo e nao guarda nada. */
-        if (getenv("BASE")) base = atoi(getenv("BASE"));
+         * 1.700. Sem isto a varredura mede certo e nao guarda nada. BASE=0
+         * grava todo candidato, inclusive quem para antes da base -- onde fica
+         * a verdade quando o erro seguinte esta perto (armadilha 70). A base
+         * medida continua no log. */
+        if (getenv("BASE")) {
+            printf("[+] base medida: macrobloco %d; BASE=%s no lugar dela\n", base, getenv("BASE"));
+            base = atoi(getenv("BASE"));
+        }
         /* Histograma das notas. Sem ele a corrida do frame 13 devolveu "150.794
          * passam da base" e eu so descobri que eram todas 8160 -- e todas lixo
          * -- depois de abrir os candidatos um a um. Ver armadilha 33. */

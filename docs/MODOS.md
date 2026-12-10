@@ -92,7 +92,7 @@ conferências do topo dele; skill `fm-varredura`.
 | variável | efeito |
 |---|---|
 | `PISO_TARJA`, `PISO_TOPO`, `PISO_BASE`, `PISO_CROMA`, `PISO_TRINCA`, `INTACTO_ATE`, `TARJA_DESCE` | pisos de imagem: reprovado vira nota −1. Conferir que o piso é satisfazível num quadro bom antes de ler um zero (armadilhas 33 e 45). Com outro erro adiante no quadro, `PISO_TARJA` e `TARJA_DESCE` vetam a verdade (armadilha 68): rodar sem eles e julgar no `borda` |
-| `BASE=n` | troca a nota da base (`BASE=-1` tira o MB do filtro, armadilha 41) |
+| `BASE=n` | troca a nota da base (`BASE=-1` tira o MB do filtro, armadilha 41); no `avanco`, `BASE=0` grava todo candidato, inclusive quem para antes da base (armadilha 70), e a base medida fica no log |
 | `PORTA=n`, `IGUAIS=1`, `TETO=n` | quais combinações entram no arquivo de saída |
 | `JANELA2=ini:fim` | com k = 2, o 2º bit noutra faixa |
 | `SEM_CLAMP=1` | não corta o enchimento final da faixa |
