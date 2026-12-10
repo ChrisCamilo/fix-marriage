@@ -6,9 +6,11 @@ Para cada caso (quadro P integro, distancia em bytes ou 'longe' = 25% do NAL):
   - roda o `borda` (com o juiz de ritmo) sobre a lista;
   - registra se a verdade passou da base, a posicao dela, o veredito, a corrida, o ritmo e a folga.
 
-uso (da raiz do repo): python tools/lab/banco_par.py <video.mp4> <index.txt> <SPS> <PPS> <saida_dir> <quadros> <distancias>
+uso (da raiz do repo): python tools/lab/banco_par.py <video.mp4> <index.txt> <SPS> <PPS> <saida_dir> <quadros> <distancias> [base]
   quadros: lista separada por virgula; distancias: ex. 300,1000,3000,longe
   saida_dir fora do git (ex.: logs/lab/banco); o resumo e o tools/lab/analisa_banco.py.
+  base: passa BASE=<base> ao avanco; 0 grava todo candidato, inclusive quem para antes da base
+  (armadilha 70). A base medida sai do log do mesmo jeito.
 """
 import json, os, random, re, subprocess, sys, time
 
@@ -18,6 +20,7 @@ if len(sys.argv) < 6: sys.exit(__doc__)
 MP4, IXF, SPS, PPS, OUT = sys.argv[1:6]
 QS = [int(x) for x in sys.argv[6].split(',')]
 DS = sys.argv[7].split(',')
+BASE = sys.argv[8] if len(sys.argv) > 8 else None
 os.makedirs(OUT, exist_ok=True)
 ENV = dict(os.environ, SPS=SPS, PPS=PPS)
 ENV['PATH'] = r'C:\msys64\ucrt64\bin' + os.pathsep + ENV['PATH']
@@ -37,9 +40,11 @@ def roda(q, dist):
     t0 = time.time()
     av = os.path.join(W, 'av.txt')
     lg = subprocess.run([EXE, MP4, IXF, pt, 'avanco', str(q), '1', str(rel1 - 600), str(rel1 + 300), av],
-                        capture_output=True, text=True, errors='replace', env=ENV, cwd=R)
+                        capture_output=True, text=True, errors='replace', cwd=R,
+                        env=dict(ENV, BASE=BASE) if BASE is not None else ENV)
     open(os.path.join(W, 'av.log'), 'w').write(lg.stdout + lg.stderr)
-    base = re.search(r'base sem flip: macrobloco (\d+)', lg.stdout + lg.stderr)
+    base = (re.search(r'base medida: macrobloco (\d+)', lg.stdout + lg.stderr)
+            or re.search(r'base sem flip: macrobloco (\d+)', lg.stdout + lg.stderr))
     base = int(base.group(1)) if base else None
     lista = [l.split() for l in open(av)] if os.path.exists(av) else []
     verdade_av = next((int(x[-1]) for x in lista if int(x[0]) == off + rel1 and int(x[1]) == b1), None)
