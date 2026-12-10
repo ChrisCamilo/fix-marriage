@@ -113,6 +113,40 @@ câmera na mão. No filme, com a cena parada, isso só apareceu no 3323.
 sem o bloco genuíno alto, a verdade é MELHOR sozinha em todos os casos de
 3.000 bytes e longe, com corrida de 19 a 146 contra 7 a 46 do melhor falso.
 
+**e. Com `BASE=0`, a verdade entra na lista, mas a borda não a acha.** O
+`avanco` já tinha o `BASE=n`, que troca a base medida; com `BASE=0` ele
+grava todo candidato da faixa. Mesmo banco, com o 8º argumento `0` do
+`banco_par.py` (`logs/lab/banco_base0`, 32 casos, 7.200 candidatos em cada,
+contra 117 a 5.305 antes):
+
+| distância | MELHOR sozinha | para o olho | REPROVADA | fora da lista |
+|---|---|---|---|---|
+| 300 bytes | 0 | 0 | 8 | 0 |
+| 1.000 bytes | 1 | 1 | 6 | 0 |
+| 3.000 bytes | 5 | 1 | 2 | 0 |
+| longe | 5 | 1 | 2 | 0 |
+
+- As 7 verdades que estavam fora voltaram, e todas saem REPROVADAS, com
+  ritmo curto: a corrida delas (7 a 23 blocos) perde para falsos com 13 a
+  44.
+- Com o segundo erro a 300 bytes, a verdade não se distingue: de 20 a 2.450
+  candidatos têm corrida maior ou igual à dela (282_300: 849; 436_300:
+  2.450; 607_300: 653). A 1.000 bytes, de 1 a 166 (7 em 8 casos com 48 ou
+  menos), uma lista que o olho percorre.
+- Custo: dois casos que antes iam para o olho caíram para REPROVADO
+  (102_300 e 436_longe), porque os candidatos novos mudam o `m_lo` e o
+  limiar. Os outros 23 casos que já tinham a verdade na lista ficaram com o
+  mesmo veredito.
+- O `borda` lê `limpo -  SEM EFEITO` nos candidatos que não mudam a nota da
+  base; só aparecem com `BASE=0` e não correm.
+
+**Leitura:** com dois erros a ~35 MBs um do outro, um bit sozinho não se
+decide pela borda: o caminho certo é parar no segundo erro, e centenas de
+caminhos errados param ali também. O que separa a verdade é consertar os
+dois, uma busca de 2 bits. A ~120 MBs (1.000 bytes), a lista com `BASE=0`
+ordenada pela corrida já serve ao olho. Para o 2359, isso diz rodar com
+`BASE=0` e olhar os primeiros, sem esperar MELHOR sozinha.
+
 ## 3. Tempo: C, Rust ou o desenho
 
 Medido no banco: dos 3.028 s do `avanco`, o `reparador.exe` mediu 3.024 s
@@ -201,7 +235,7 @@ Recomendação: não reescrever. As duas acelerações do `borda` estão feitas.
 - **O teto da borda (2c):** procurar uma referência que aguente
   movimento, como compensar o movimento antes de subtrair, ou um limiar por
   fileira. Validar aqui e no banco do filme.
-- **A verdade fora da lista (2b):** o `avanco` não grava quem fica abaixo
-  da base (`IGUAIS=1` só soma os empates; a `PORTA` só sobe o piso). Um modo
-  que grave abaixo da base, julgado pela borda e pelo ritmo, medido aqui:
-  quantas verdades ele traz de volta, e a que custo em candidatos.
+- **Dois erros perto (2e):** o `BASE=0` traz a verdade para a lista, mas a
+  300 bytes ela se perde entre centenas de falsos com a mesma corrida. O
+  próximo passo é uma busca de 2 bits nesses casos, e o 2359 com `BASE=0`
+  julgado pelo olho nos primeiros da lista.
