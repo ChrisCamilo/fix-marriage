@@ -2538,6 +2538,36 @@ sempre o 2355. A corrida levou 87 s, 53 deles no ritmo.
   perde entre centenas com a mesma corrida, e a 1.000 bytes fica entre os
   primeiros (`LABORATORIO.md` §2e).
 
+### Com `BASE=0`: a lista inteira, e o veredito não muda (2026-12-10)
+
+`BASE=0 avanco 2359 1 18800 20300` (a faixa do estágio 1): 12.000
+candidatos gravados em 167 s; a base medida continua no MB 4.821. `borda`
+com o prefixo do GOP (`prefixo.py 2361`, 27 quadros) só nos cortes do
+ritmo: 162 s. m_lo 4.687, limiar 0,50, igual ao rejulgamento.
+
+| | |
+|---|---|
+| candidatos | 12.000: os 2.204 de antes, 2.885 novos com efeito e 6.911 SEM EFEITO |
+| SEM EFEITO | bits que a base não lê (do byte 19.436 em diante) ou que não mudam a nota |
+| novos | bytes 18.800–19.434, param entre os MBs 4.689 e 4.821 |
+| corrida dos novos | no máximo 9; 2.139 param antes do MB 4.800 e correm no máximo 7 |
+| primeiro | `77467500 2`, 18/18, r 0,41, **DÚVIDA**: o mesmo de antes |
+
+- **Nenhum novo chega perto do topo.** Dos 211 candidatos com corrida 9 ou
+  mais, 187 são os da lista antiga. Os novos limpos até onde param (corrida
+  8 ou 9) são 138, 104 deles na zona do erro (bytes 19.050–19.250), todos
+  com ritmo curto. É o quadro do laboratório com o segundo erro a 300 bytes:
+  se a verdade está entre eles, a corrida não a separa de uma centena de
+  falsos que param no mesmo lugar.
+- **O olho não decide aqui.** Os novos param antes do MB 4.821 da base, e
+  abaixo deles a ocultação de B copia a referência íntegra (armadilha 59): a
+  imagem fica igual à da base.
+- **Veredito: o 2359 não se abre com um bit nem com a lista inteira.** O que
+  resta é a busca de 2 bits, um na zona do erro e outro logo depois de onde
+  cada um para, ou um ritmo para trechos curtos validado antes no
+  laboratório (`LABORATORIO.md` §2e).
+- **Nada entra no `patches.txt`.**
+
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 
 As duas listas do registro anterior (790 candidatos no travamento, 1.363 no
