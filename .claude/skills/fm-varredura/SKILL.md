@@ -45,6 +45,12 @@ certo sem `JANELA2`. Velocidade medida: 90–150 combinações/s no fim do GOP 0
 nota. `CORTE_ALVO=n` corta o alvo no byte n e ancora a posição. Estimar antes e
 dizer ao usuário quando passar de ~30 min.
 
+No `borda`, o mesmo `PREFIXO` acelera só os cortes do ritmo (8,5× no 2359,
+saída idêntica). O alvo do `prefixo.py` é o **último quadro do GOP**, e não o
+quadro julgado, porque há irmãos depois dele:
+`python tools/buscas/prefixo.py <IDR seguinte - 1> $SB/prefixo_gop.txt`.
+O `prefixo.py` só lê cabeçalhos do filme, não os do vídeo do laboratório.
+
 ## 4. Disparar
 
 ```bash
