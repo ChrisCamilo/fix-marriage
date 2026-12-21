@@ -13,6 +13,10 @@ pares que partem de um 1o bit falso?
 uso (da raiz): python tools/lab/banco_2bits.py <video.mp4> <index.txt> <SPS> <PPS> <banco_dir> <saida_dir> <casos> [K_top K_rand W]
   casos: ex. 102_300,282_300 (pastas do banco_dir); padrao K_top 10, K_rand 10, W 500.
   saida_dir fora do git (ex.: logs/lab/banco_2bits).
+
+Pode parar a qualquer hora e retomar com o MESMO comando: o <saida_dir>/<caso>/res2.json e regravado
+depois de cada 1o bit, e o que ja esta nele nao roda de novo. So se perde o bit em andamento. W, o piso
+e os bits plantados ficam no arquivo; se mudarem, o script para em vez de misturar (use outra saida_dir).
 """
 import json, os, random, re, subprocess, sys, time
 
@@ -47,16 +51,33 @@ def le_borda(fn):
     return cs
 
 
+def roda(args):
+    """Roda o reparador; se ele falhar ou for morto, sai sem salvar nada desse bit."""
+    p = subprocess.run([EXE, MP4, IXF] + args, capture_output=True, text=True, errors='replace', env=ENV, cwd=R)
+    if p.returncode != 0:
+        sys.exit('reparador %s saiu com %d; este bit nao foi salvo\n%s' % (args[1], p.returncode, p.stderr[-500:]))
+    return p.stdout + p.stderr
+
+
+def grava(fn, d):
+    """Troca atomica: parar no meio da escrita deixa o arquivo anterior inteiro."""
+    with open(fn + '.tmp', 'w') as f:
+        json.dump(d, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(fn + '.tmp', fn)
+
+
 def estagio2(q, pt_base, c, Wd, tag):
     off, sz = IX[q]
     rel = c['off'] - off
     pt = os.path.join(Wd, 'pt_%d_%d.txt' % (c['off'], c['bit']))
     open(pt, 'w', newline='\n').write(open(pt_base).read() + '%d %d\n' % (c['off'], c['bit']))
     av = os.path.join(Wd, 'av_%d_%d.txt' % (c['off'], c['bit']))
+    if os.path.exists(av):
+        os.remove(av)               # resto de corrida interrompida
     t0 = time.time()
-    lg = subprocess.run([EXE, MP4, IXF, pt, 'avanco', str(q), '1', str(rel + 1), str(min(rel + 1 + W, sz)), av],
-                        capture_output=True, text=True, errors='replace', env=ENV, cwd=R)
-    out = lg.stdout + lg.stderr
+    out = roda([pt, 'avanco', str(q), '1', str(rel + 1), str(min(rel + 1 + W, sz)), av])
     base = re.search(r'base sem flip: macrobloco (-?\d+)', out)
     lista = [l.split() for l in open(av)] if os.path.exists(av) else []
     lista = [(int(x[0]), int(x[1]), int(x[-1])) for x in lista]
@@ -72,8 +93,7 @@ def estagio2(q, pt_base, c, Wd, tag):
         sl = os.path.join(Wd, 'sel_%d_%d.txt' % (c['off'], c['bit']))
         open(sl, 'w', newline='\n').write(''.join('%d %d   mb %d\n' % t for t in sel))
         bt = os.path.join(Wd, 'borda_%d_%d.txt' % (c['off'], c['bit']))
-        subprocess.run([EXE, MP4, IXF, pt, 'borda', str(q), sl, bt], capture_output=True, text=True,
-                       errors='replace', env=ENV, cwd=R)
+        roda([pt, 'borda', str(q), sl, bt])
         b = le_borda(bt) if os.path.exists(bt) else []
         if b:
             r['borda'] = dict(off=b[0]['off'], bit=b[0]['bit'], mb=b[0]['mb'], cor=b[0]['cor'], tot=b[0]['tot'],
@@ -100,11 +120,28 @@ for caso in CASOS:
     sorteio = rnd.sample(resto, min(K_RAND, len(resto)))
     Wd = os.path.join(OUT, caso); os.makedirs(Wd, exist_ok=True)
     pt_base = os.path.join(BANCO, caso, 'patches_plantado.txt')
-    rs = [estagio2(q, pt_base, v, Wd, 'VERDADE')]
-    rs += [estagio2(q, pt_base, c, Wd, 'top') for c in top]
-    rs += [estagio2(q, pt_base, c, Wd, 'sorteio') for c in sorteio]
-    json.dump(dict(caso=caso, bit2_verdade=v2, competidores=len(resto) + len(top), estagio2=rs),
-              open(os.path.join(Wd, 'res2.json'), 'w'))
+    par = dict(W=W, piso_mb=PISO_MB, plantado=open(pt_base).read().split())
+    fr = os.path.join(Wd, 'res2.json')
+    feitos = {}
+    if os.path.exists(fr):
+        d = json.load(open(fr))
+        if d.get('par') != par:
+            sys.exit('%s: o res2.json e de outra corrida (%s, agora %s); use outra saida_dir' % (caso, d.get('par'), par))
+        feitos = {(r['off'], r['bit']): r for r in d['estagio2']}
+    fila = [('VERDADE', v)] + [('top', c) for c in top] + [('sorteio', c) for c in sorteio]
+    ja = sum((c['off'], c['bit']) in feitos for _, c in fila)
+    if ja:
+        print('%-10s retomado: %d de %d ja salvos' % (caso, ja, len(fila)), flush=True)
+    for n, (tag, c) in enumerate(fila, 1):
+        k = (c['off'], c['bit'])
+        if k in feitos:
+            continue
+        r = feitos[k] = estagio2(q, pt_base, c, Wd, tag)
+        grava(fr, dict(caso=caso, par=par, bit2_verdade=v2, competidores=len(resto) + len(top),
+                       estagio2=list(feitos.values())))
+        print('%-10s %2d/%d %-7s %d %d -> mb %s [%ds] salvo' % (
+            caso, n, len(fila), tag, c['off'], c['bit'], r['best2'], r['t']), flush=True)
+    rs = [feitos[(c['off'], c['bit'])] for _, c in fila]
     rv = rs[0]
     achou2 = rv['par'] == list(v2)
     fal = [r for r in rs[1:] if r['best2'] is not None]
