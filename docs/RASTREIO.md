@@ -2573,7 +2573,42 @@ ritmo: 162 s. m_lo 4.687, limiar 0,50, igual ao rejulgamento.
   qualquer um da zona (bytes 19.050–19.250, 1.600 bits). O `avanco` aceita o
   prefixo do 2359 (`prefixo.py 2359`, 25 quadros): 4.000 candidatos em 13 s,
   contra 56 s sem ele, com o arquivo idêntico. A zona inteira com o 2º bit
-  nos 500 bytes seguintes dá 6,4 milhões de pares, ~6 h. Ainda não rodou.
+  nos 500 bytes seguintes dá 6,4 milhões de pares, ~6 h. Rodou em
+  2026-12-22, sem o teto de 500 bytes: abaixo.
+
+### A busca de 2 bits: 5,3 milhões de pares, nenhum fecha o quadro (2026-12-22)
+
+`python tools/buscas/busca_2bits.py 2359 19050 19250 5500 logs/busca_2bits/2359`:
+o 1º bit é qualquer um dos 1.600 da zona; o 2º, qualquer um dali até o byte em
+que aquele caminho para (mediana de 296 bytes, no máximo 4.704). ~5h20 de
+máquina, em duas partes. Controle antes: no 2355 íntegro com dois erros
+plantados a 1.000 bytes, 48.640 pares, só o plantado fecha.
+
+| o par chega ao MB | pares |
+|---|---|
+| 5.500 ou mais | 39.072 |
+| 6.000 ou mais | 3.843 |
+| 6.500 ou mais | 55 |
+| 7.000 ou mais | 4 |
+| 7.500 ou mais | 0 |
+| 8.160 (fecha) | **0** |
+
+- **Os que vão mais longe são ruído.** O recorde, `77467653 1` + `77468286 4`,
+  para no MB 7.406 e ganha 2.310 MBs com o 2º bit; no laboratório um par falso
+  já ganhou 2.450 (`LABORATORIO.md` §2f). 24.506 dos 39.072 saem de um único
+  1º bit, `77467574 2`, que sozinho já chega ao MB 5.943.
+- **O `borda` não elege nenhum.** Os 8 melhores 1ºs bits, cada um com os até
+  1.500 melhores 2ºs bits da sua lista: nenhum MELHOR. O par mais longe de
+  cada um sai REPROVADO, com corrida limpa de 0 a 5 blocos em mais de 100; o
+  recorde tem 5 em 167 e ritmo rápido demais.
+- **Veredito: o 2359 não se abre com dois bits, com o 1º nessa zona.** No
+  laboratório o par certo fechou o quadro em 8 de 8. O que resta é um
+  terceiro erro (nem o par certo fecha, e ele some no ruído) ou o 1º erro
+  fora dos bytes 19.050–19.250.
+- **Nada entra no `patches.txt`.** O 2359 continua sintetizado no vídeo
+  assistível, com o 2360 e o 2361.
+- **Não repetir:** a zona inteira está coberta. Três bits às cegas seriam
+  bilhões de triplas.
 
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 
