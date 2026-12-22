@@ -158,6 +158,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       banda_p.py        a banda natural do ritmo nos P íntegros
       banco_par.py      dois bits plantados a uma distância: avanco + borda
       analisa_banco.py  o resumo do banco por distância
+      sem_verdade.py    quem o borda elege quando a verdade não está na lista
       banco_2bits.py    a busca de 2 bits nos casos do banco; retoma de onde parou
 
   docs/                 os documentos que crescem (mapa na seção 4)
