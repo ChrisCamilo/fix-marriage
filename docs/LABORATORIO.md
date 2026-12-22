@@ -178,6 +178,18 @@ até 10 sorteados entre os que correm tanto quanto ela (159 falsos ao todo).
   do 607_300 passa nesse filtro com corrida 8 ou mais (15/15); as outras 7
   sujam antes de parar (9/23, 8/10, 9/12, 8/10, 7/11, 6/18, 10/12).
 
+**g. Um caminho errado morre cedo, e isso virou juiz** (2026-12-22). Com
+o segundo erro longe, a verdade avança de 1.993 a 2.937 MBs nos 8 casos, e o
+melhor falso, 1.538. O alcance a põe em 1º até onde a corrida bate no teto do
+item c (436, 787, 1327). Com o erro perto, ele não ajuda: a corrida continua a
+melhor ordem. O juiz, a validação no filme e os limites estão no
+`CRITERIOS.md`, "Juiz do acaso".
+
+**h. O limite de DÚVIDA do ritmo parece baixo.** Dos 9 MELHOR falsos, 5
+tinham r de 0,62 a 0,68, e nenhuma das 17 verdades com r exato ficou abaixo de
+0,77. No filme, porém, há verdades com r 0,63 (2342) e 0,66 (3337): subir de
+0,6 para 0,7 as mandaria para o olho. Não mudou.
+
 ## 3. Tempo: C, Rust ou o desenho
 
 Medido no banco: dos 3.028 s do `avanco`, o `reparador.exe` mediu 3.024 s

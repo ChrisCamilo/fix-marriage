@@ -83,6 +83,10 @@ PREFIXO=$SB/prefixo.txt ./reparador.exe "$MP4" index.txt patches.txt \
     veredito com limiar **emprestado** (dano no topo do quadro).
   Nas primeiras vezes em quadro real, conferir o MELHOR no olho: o juiz foi
   validado em bits plantados.
+- **MELHOR agora pede avanço que o acaso não explica** (`CRITERIOS.md` §"Juiz
+  do acaso"). Com 100 candidatos ou menos não há régua, e MELHOR volta a ser só
+  o melhor da lista. Com `BASE=0`, conferir se ele não para no mesmo MB da
+  base: esse não consertou nada.
 - **Ler a coluna `ritmo` do MELHOR antes de seguir** (armadilha 69;
   `CRITERIOS.md` §"Juiz de ritmo"). O `borda` já veta quem anda rápido demais
   contra o irmão íntegro que acompanha (r < 0,4), e o MELHOR entre 0,4 e 0,6
