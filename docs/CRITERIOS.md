@@ -335,7 +335,8 @@ param no mesmo lugar.
 ### Juiz de ritmo: bytes por MB contra um irmão íntegro (2026-12-04)
 
 Roda dentro do `borda`, antes do veredito (`docs/planos/fechados/PLANO_JUIZ_RITMO.md`).
-`BORDA_SEM_RITMO=1` devolve a saída do juiz de borda sozinho, byte a byte.
+`BORDA_SEM_RITMO=1` com `BORDA_SEM_ACASO=1` devolve a saída do juiz de borda
+sozinho, byte a byte.
 As funções puras estão no `juizes.c` e são cobertas pelos testes sintéticos:
 `ritmo_bytes`, `ritmo_irmao`, `ritmo_medivel` e `ritmo_nivel`. Os cortes ficam
 no `reparador.c` e decodificam no modo **normal**, como o `corta`, porque o
@@ -405,6 +406,60 @@ na DÚVIDA (r 0,41), e nenhum candidato fica limpo no ritmo do irmão por mais
 de 240 MBs: nenhum candidato da lista abre o 2359 (`RASTREIO.md`). A lista
 só tem quem passa da base, e com um segundo erro perto a verdade pode ter
 ficado fora dela (armadilha 70).
+
+### Juiz do acaso: o MELHOR anda mais que um caminho errado? (2026-12-22)
+
+Roda dentro do `borda`, depois da corrida e do ritmo. `BORDA_SEM_ACASO=1`
+devolve a saída de antes, byte a byte. A conta pura é o `acaso_esperados`, no
+`juizes.c`.
+
+**Por que.** MELHOR era só "o melhor da lista", e numa lista em que todos
+estão errados alguém é o primeiro. Um caminho errado do CABAC morre cedo:
+mediana de 84 MBs em 153.600 erros do laboratório (o maior, 2.051), e de
+cerca de 60 em 23.966 plantados em 6 B íntegros do GOP 2333 (o maior, 1.358).
+
+**A medida.** Dois avanços, contados desde `m_c`, o primeiro MB que o
+candidato muda (a corrida conta desde `m_lo`, e o trecho antes do bit é comum
+a todos):
+- **limpo:** até onde a corrida limpa vai;
+- **alcance:** até onde o candidato para.
+
+A régua é a própria lista, quase toda de caminhos errados: uma cauda
+exponencial ajustada aos 10% maiores, sem o julgado. Ela dá quantos errados
+chegariam ali por acaso. Não há número trazido de outro quadro.
+
+**O veredito.** O MELHOR se mantém com menos de 0,001 esperado no limpo **ou**
+menos de 0,01 no alcance; senão vira DÚVIDA, "avanço que o acaso explica". O
+alcance vale quando um bloco genuíno de borda alta corta a corrida de todos.
+Um REPROVADO pela corrida que passa no alcance gera só um aviso.
+
+**Validação.** Os limites saíram do laboratório e foram fixados antes de
+rodar o filme (`tools/lab/banco_par.py --filme`: dois erros plantados em 11 B e
+5 P íntegros, listas de 7.200):
+
+| | laboratório (32) | filme (32) |
+|---|---|---|
+| verdade MELHOR antes → depois | 11 → 8 | 21 → 16 |
+| MELHOR falso antes → depois | 9 → 0 | 1 → 0 |
+| MELHOR falso **sem a verdade na lista** (`sem_verdade.py`) | 13 → 0 | 10 → 0 |
+
+As verdades que saíram do MELHOR foram para a DÚVIDA; nenhuma foi reprovada
+por este juiz.
+
+**Os limites:**
+- **É um índice, não uma probabilidade.** A cauda real é um pouco mais pesada
+  que a exponencial. Na lista sem a verdade, o falso mais perto do limite deu
+  0,001 no laboratório (1147) e 0,05 no filme.
+- **Lista curta não tem régua.** Com 100 candidatos medidos ou menos, o
+  veredito fica como antes, com um aviso.
+- **O bit inofensivo antes do dano passa na régua.** Ele segue o caminho certo
+  e para no mesmo MB da base, sem consertar nada: 8 candidatos do 3378. Só
+  entra em lista com `BASE=0` ou `IGUAIS=1`. MELHOR que para onde a base para
+  não é candidato.
+- **Precisa do ritmo.** O falso rápido demais também anda muito.
+- **Fechar o quadro não prova o bit.** 34 dos 24.000 erros plantados (0,14%)
+  ainda fecham o quadro. Nos dois olhados mudam 12 e 30 pixels de um único
+  MB: é o bypass da armadilha 66.
 
 ## Geometria da tarja — medida, não estimada
 
