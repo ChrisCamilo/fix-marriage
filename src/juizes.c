@@ -657,3 +657,37 @@ int ritmo_nivel(int chega_reprova, int chega_duvida) {
     if (chega_duvida) return RITMO_DUVIDA;
     return RITMO_OK;
 }
+
+/* ---- juiz do acaso (docs/LABORATORIO.md 2g) ----
+ *
+ * MELHOR so quer dizer "o melhor da lista", e numa lista em que todos estao
+ * errados alguem e o primeiro. Caminho errado do CABAC morre cedo, com cauda
+ * quase exponencial, e a propria lista do `avanco`, que e quase toda de
+ * caminhos errados, mede essa cauda no quadro julgado. Por isso nao ha numero
+ * trazido de outro quadro. */
+
+/* Quantos dos outros candidatos chegariam por acaso ao avanco deste: a cauda
+ * exponencial ajustada aos 10% maiores da lista, sem o julgado. E um indice, nao
+ * uma probabilidade calibrada: a cauda real e um pouco mais pesada, e no
+ * laboratorio o melhor falso deu menos de 0,01 em 4 de 32 listas.
+ *
+ *   x  o avanco de cada candidato, em ordem DECRESCENTE
+ *   n  quantos
+ *   j  qual e o julgado
+ *
+ * Devolve: os esperados com avanco >= x[j], no maximo n; NAN com menos de
+ * ACASO_MIN_LISTA candidatos alem do julgado. */
+double acaso_esperados(const double *x, int n, int j) {
+    int m = n - 1;
+    if (m < ACASO_MIN_LISTA) return NAN;
+    int k = m / 10 > 20 ? m / 10 : 20;
+    double u = x[k < j ? k : k + 1], soma = 0;   /* o k-esimo dos outros */
+    for (int i = 0, c = 0; c < k; i++) {
+        if (i == j) continue;
+        soma += x[i] - u; c++;
+    }
+    double b = soma / k;
+    if (b <= 0) return x[j] > u ? 0 : n;         /* cauda sem espalhamento */
+    double e = k * exp(-(x[j] - u) / b);
+    return e < n ? e : n;
+}

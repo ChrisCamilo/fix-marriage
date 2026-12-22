@@ -3501,6 +3501,8 @@ typedef struct {
     int ritmo;                      /* RITMO_*: o nivel, ou o motivo de nao haver medida */
     int irmao, m0;                  /* o irmao que acompanha; o MB da base no byte do bit */
     double r_pre, E, r;             /* razao antes do bit; bytes do irmao de m0 a m1; r exato (NAN) */
+    int limpo, alcance;             /* MBs limpos desde m_c; MBs de m_c ate parar */
+    double e_limpo, e_alcance;      /* quantos errados chegariam ali por acaso (NAN: sem regua) */
     char nota[400];
 } BordaCand;
 static BordaCand *bcs = NULL;
@@ -3576,6 +3578,57 @@ static int cmp_borda(const void *a, const void *b) {
     if (x->v != y->v) return x->v - y->v;
     if (x->corrida != y->corrida) return y->corrida - x->corrida;
     return *(const int *)a - *(const int *)b;
+}
+
+/* Ordem decrescente de avanco, para a regua do acaso.
+ *
+ *   a, b  ponteiros para indices em bcs
+ *
+ * Devolve: como o qsort quer; empate pela ordem da lista. cmp_limpo compara o
+ * avanco limpo e cmp_alcance o total. */
+static int cmp_limpo(const void *a, const void *b) {
+    int i = *(const int *)a, j = *(const int *)b;
+    return bcs[i].limpo != bcs[j].limpo ? bcs[j].limpo - bcs[i].limpo : i - j;
+}
+/* Ver cmp_limpo: o mesmo, pelo avanco total.
+ *
+ *   a, b  ponteiros para indices em bcs
+ *
+ * Devolve: como o qsort quer. */
+static int cmp_alcance(const void *a, const void *b) {
+    int i = *(const int *)a, j = *(const int *)b;
+    return bcs[i].alcance != bcs[j].alcance ? bcs[j].alcance - bcs[i].alcance : i - j;
+}
+
+/* O juiz do acaso (LABORATORIO.md 2g): preenche e_limpo e e_alcance de cada
+ * medido, com a cauda da propria lista como regua. O avanco conta desde m_c, o
+ * primeiro MB que o candidato muda, e nao desde m_lo como a corrida: o trecho
+ * antes do bit e comum a todos e nao e merito de ninguem.
+ *
+ *   idx   os medidos, indices em bcs, com corrida e total ja preenchidos
+ *   nm    quantos
+ *   m_lo  onde a corrida comeca a contar
+ *
+ * Devolve: 1 se ha regua; 0 se a lista e curta (os e_* ficam NAN). */
+static int acaso_borda(const int *idx, int nm, int m_lo) {
+    int *o = malloc(sizeof(int) * (nm + 1));
+    double *x = malloc(sizeof(double) * (nm + 1));
+    memcpy(o, idx, sizeof(int) * nm);
+    for (int j = 0; j < nm; j++) {
+        BordaCand *c = &bcs[idx[j]];
+        int fim = m_lo + BORDA_BLOCO * c->corrida;
+        if (fim > c->mb) fim = c->mb;
+        c->limpo = c->corrida >= 0 && fim > c->m_c ? fim - c->m_c : 0;
+        c->alcance = c->mb > c->m_c ? c->mb - c->m_c : 0;
+    }
+    qsort(o, nm, sizeof *o, cmp_limpo);
+    for (int j = 0; j < nm; j++) x[j] = bcs[o[j]].limpo;
+    for (int j = 0; j < nm; j++) bcs[o[j]].e_limpo = acaso_esperados(x, nm, j);
+    qsort(o, nm, sizeof *o, cmp_alcance);
+    for (int j = 0; j < nm; j++) x[j] = bcs[o[j]].alcance;
+    for (int j = 0; j < nm; j++) bcs[o[j]].e_alcance = acaso_esperados(x, nm, j);
+    free(o); free(x);
+    return nm > ACASO_MIN_LISTA;
 }
 
 /* Percentil com interpolacao linear (o padrao do numpy, que calibrou o juiz).
@@ -4172,6 +4225,32 @@ static int modo_borda(int argc, char **argv) {
         snprintf(x->nota + u, sizeof x->nota - u, "%sritmo entre os dois limiares", u ? "; " : "");
     }
 
+    /* O acaso: MELHOR que nao anda mais do que um caminho errado andaria vai para
+     * o olho. Basta uma das duas medidas: o avanco limpo separa melhor, e o total
+     * vale quando um bloco genuino de borda alta corta a corrida de todos.
+     * BORDA_SEM_ACASO=1 desliga (a saida volta a de antes). */
+    int com_acaso = 0;
+    if (!isnan(limiar) && !(getenv("BORDA_SEM_ACASO") && atoi(getenv("BORDA_SEM_ACASO")))) {
+        com_acaso = acaso_borda(idx, nm, m_lo);
+        int longe = 0, pr = -1;
+        for (int j = 0; com_acaso && j < nm; j++) {
+            BordaCand *x = &bcs[idx[j]];
+            if (x->v == BORDA_REPROVADO && x->ritmo != RITMO_REPROVA && x->e_alcance < ACASO_LIM_ALCANCE) {
+                longe++;
+                if (pr < 0 || x->alcance > bcs[pr].alcance) pr = idx[j];
+            }
+            if (x->v != BORDA_MELHOR || x->e_limpo < ACASO_LIM_LIMPO || x->e_alcance < ACASO_LIM_ALCANCE) continue;
+            x->v = BORDA_DUVIDA;
+            size_t u = strlen(x->nota);
+            snprintf(x->nota + u, sizeof x->nota - u, "%savanco que o acaso explica", u ? "; " : "");
+        }
+        if (longe)
+            printf("[!] %d reprovado(s) pela corrida andam mais do que o acaso explica; o que vai mais longe e "
+                   "%ld %d (%d MBs): conferir\n", longe, bcs[pr].off, bcs[pr].bit, bcs[pr].alcance);
+        if (!com_acaso)
+            printf("[!] %d candidatos medidos: lista curta, sem regua do acaso; MELHOR aqui e so o melhor da lista\n", nm);
+    }
+
     /* A folga: a maior corrida e a maior dos que nao a alcancam. */
     int melhor = -1, segundo = -1;
     for (int j = 0; j < nm; j++) if (cor[j] > melhor) melhor = cor[j];
@@ -4204,6 +4283,9 @@ static int modo_borda(int argc, char **argv) {
         else fprintf(g, "# borda %d: melhor %d blocos limpos, seguinte %d, m_lo %d, limiar %.2f\n",
                      alvo, melhor, segundo, m_lo, limiar);
         if (com_ritmo) fputs(resumo_ritmo, g);
+        if (com_acaso)
+            fprintf(g, "# acaso: regua de %d candidatos; MELHOR pede limpo < %.0e ou alcance < %.0e\n",
+                    nm, ACASO_LIM_LIMPO, ACASO_LIM_ALCANCE);
     }
     static const char *RNOME[] = { "ok", "duvida", "reprova", "curto", "irmao liso", "nao acompanha",
                                    "sem irmao", "-" };
@@ -4219,9 +4301,12 @@ static int modo_borda(int argc, char **argv) {
             if (med && c->irmao >= 0) snprintf(iv, sizeof iv, " irmao %d", c->irmao);
             snprintf(rt, sizeof rt, "  ritmo %s%s%s", RNOME[c->ritmo], rv, iv);
         }
-        char l[700];
-        snprintf(l, sizeof l, "%ld %d mb %d  m_c %d  limpo %s  %s%s%s%s%s", c->off, c->bit, c->mb, c->m_c, e,
-                 NOME[c->v], rt, c->nota[0] ? "  (" : "", c->nota, c->nota[0] ? ")" : "");
+        char ac[96] = "";
+        if (com_acaso && c->estado == -1)
+            snprintf(ac, sizeof ac, "  acaso limpo %d %.1e alcance %d %.1e", c->limpo, c->e_limpo, c->alcance, c->e_alcance);
+        char l[800];
+        snprintf(l, sizeof l, "%ld %d mb %d  m_c %d  limpo %s  %s%s%s%s%s%s", c->off, c->bit, c->mb, c->m_c, e,
+                 NOME[c->v], rt, ac, c->nota[0] ? "  (" : "", c->nota, c->nota[0] ? ")" : "");
         if (r < 40) printf("%s\n", l);
         if (g) fprintf(g, "%s\n", l);
     }

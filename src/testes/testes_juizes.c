@@ -163,6 +163,19 @@ int main(void) {
     confere("so com 0,6 E: DUVIDA", ritmo_nivel(0, 1), RITMO_DUVIDA);
     confere("precisa de mais de 0,6 E: OK", ritmo_nivel(0, 0), RITMO_OK);
 
+    puts("\njuiz do acaso: a cauda da propria lista");
+    double av[1001];                        /* 1000 errados exponenciais de escala 100, e a verdade */
+    for (int i = 0; i < 1000; i++) av[i + 1] = -100 * log((i + 0.5) / 1000);
+    av[0] = 3000;
+    confere("longe da cauda: abaixo do limite", acaso_esperados(av, 1001, 0) < ACASO_LIM_LIMPO, 1);
+    confere("o maior dos errados: ~1 por acaso", acaso_esperados(av + 1, 1000, 0) > 0.2
+            && acaso_esperados(av + 1, 1000, 0) < 2, 1);
+    confere("o da mediana: centenas", acaso_esperados(av + 1, 1000, 500) > 300, 1);
+    confere("101 candidatos: tem regua", !!isnan(acaso_esperados(av, 101, 0)), 0);
+    confere("100 candidatos: sem regua (NAN)", !!isnan(acaso_esperados(av, 100, 0)), 1);
+    for (int i = 0; i < 1001; i++) av[i] = 5;
+    confere("todos iguais: nada se destaca", acaso_esperados(av, 1001, 0) >= 1001, 1);
+
     free(Y);
     printf("\n%s\n", falhas ? "HOUVE FALHA" : "todos passaram");
     return falhas != 0;
