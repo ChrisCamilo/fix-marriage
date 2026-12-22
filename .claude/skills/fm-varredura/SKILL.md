@@ -35,6 +35,7 @@ que ele passa, antes de ler um zero (armadilhas 33 e 45).
 | pergunta | modo |
 |---|---|
 | que bit faz o quadro andar mais (k = 1 ou 2) | `avanco`, em etapas pelo `tools/buscas/encadeia.py` |
+| dois erros perto num quadro, nenhum bit sozinho se decide | `tools/buscas/busca_2bits.py` (~300 pares/s com `PREFIXO`; salva e retoma) |
 | as melhores combinações por MB alcançado | `varrek` |
 | quantos MBs cabem em k bytes | `corta` |
 | IDRs quebrados: 1 bit no corte / no início / 2 bits | `idr`; todas as soluções de 1 bit: `unico` |
