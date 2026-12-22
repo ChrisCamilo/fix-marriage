@@ -2567,6 +2567,13 @@ ritmo: 162 s. m_lo 4.687, limiar 0,50, igual ao rejulgamento.
   cada um para, ou um ritmo para trechos curtos validado antes no
   laboratório (`LABORATORIO.md` §2e).
 - **Nada entra no `patches.txt`.**
+- **Correção (2026-12-21).** A lista para o 1º bit da busca de 2 bits não
+  são os 104 limpos até onde param: no laboratório esse filtro perde a
+  verdade em 7 de 8 casos (`LABORATORIO.md` §2f). O 1º bit tem que ser
+  qualquer um da zona (bytes 19.050–19.250, 1.600 bits). O `avanco` aceita o
+  prefixo do 2359 (`prefixo.py 2359`, 25 quadros): 4.000 candidatos em 13 s,
+  contra 56 s sem ele, com o arquivo idêntico. A zona inteira com o 2º bit
+  nos 500 bytes seguintes dá 6,4 milhões de pares, ~6 h. Ainda não rodou.
 
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 

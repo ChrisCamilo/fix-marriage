@@ -147,6 +147,37 @@ dois, uma busca de 2 bits. A ~120 MBs (1.000 bytes), a lista com `BASE=0`
 ordenada pela corrida já serve ao olho. Para o 2359, isso diz rodar com
 `BASE=0` e olhar os primeiros, sem esperar MELHOR sozinha.
 
+**f. A busca de 2 bits separa a verdade nos 8 casos de 300 bytes**
+(2026-12-21, `tools/lab/banco_2bits.py`, `logs/lab/banco_2bits`). Cada 1º
+bit é aplicado numa cópia, e o `avanco` de 1 bit varre os 500 bytes
+seguintes. Os 1ºs bits testados: a verdade, os 10 falsos de maior corrida e
+até 10 sorteados entre os que correm tanto quanto ela (159 falsos ao todo).
+
+| caso | corrida do 1º bit certo | par certo: MB, `borda` | melhor par falso: MB |
+|---|---|---|---|
+| 102_300 | 9 | 8.160, MELHOR 287/287 | 5.560 |
+| 282_300 | 8 | 8.160, MELHOR 234/322 | 4.858 |
+| 436_300 | 9 | 8.160, MELHOR 23/313 | 5.584 |
+| 607_300 | 15 | 8.160, MELHOR 122/358 | 4.226 |
+| 787_300 | 8 | 8.160, MELHOR 101/334 | 4.371 |
+| 967_300 | 7 | 8.160, MELHOR 305/305 | 5.004 |
+| 1147_300 | 6 | 8.160, MELHOR 359/359 | 3.910 |
+| 1327_300 | 10 | 8.160, MELHOR 9/317 | 4.613 |
+
+- **O juiz aqui é fechar o quadro, não a corrida.** O par certo foi o único
+  a passar do MB 7.000, e com o 2º bit que foi plantado. Nenhum dos ~636 mil
+  pares que partem de um 1º bit falso passou do 5.584. O MELHOR da `borda` só
+  confirma: ela julgou um par sozinho. A corrida continua com o teto do item c
+  (9/317 no 1327).
+- **Até onde isso vale.** O quadro do laboratório tem dois erros e mais
+  nada, e a janela de 500 bytes contém o segundo. Com um terceiro erro, o par
+  certo também para no meio, e isso não foi medido. Então, no filme, um par
+  que fecha o quadro é evidência forte; nenhum par fechar não prova nada. Os
+  falsos são uma amostra: 20 por caso, de até 2.449.
+- **O 1º bit não pode ser filtrado por "limpo até onde para".** Só a verdade
+  do 607_300 passa nesse filtro com corrida 8 ou mais (15/15); as outras 7
+  sujam antes de parar (9/23, 8/10, 9/12, 8/10, 7/11, 6/18, 10/12).
+
 ## 3. Tempo: C, Rust ou o desenho
 
 Medido no banco: dos 3.028 s do `avanco`, o `reparador.exe` mediu 3.024 s
@@ -235,7 +266,6 @@ Recomendação: não reescrever. As duas acelerações do `borda` estão feitas.
 - **O teto da borda (2c):** procurar uma referência que aguente
   movimento, como compensar o movimento antes de subtrair, ou um limiar por
   fileira. Validar aqui e no banco do filme.
-- **Dois erros perto (2e):** o `BASE=0` traz a verdade para a lista, mas a
-  300 bytes ela se perde entre centenas de falsos com a mesma corrida. O
-  próximo passo é uma busca de 2 bits nesses casos, e o 2359 com `BASE=0`
-  julgado pelo olho nos primeiros da lista.
+- **Dois erros perto (2f):** a busca de 2 bits separa a verdade quando o
+  quadro só tem os dois. Falta medir com três erros, em que nem o par certo
+  fecha o quadro, e aplicar no 2359 (`RASTREIO.md`).
