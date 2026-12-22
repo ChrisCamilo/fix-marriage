@@ -279,5 +279,6 @@ Recomendação: não reescrever. As duas acelerações do `borda` estão feitas.
   movimento, como compensar o movimento antes de subtrair, ou um limiar por
   fileira. Validar aqui e no banco do filme.
 - **Dois erros perto (2f):** a busca de 2 bits separa a verdade quando o
-  quadro só tem os dois. Falta medir com três erros, em que nem o par certo
-  fecha o quadro, e aplicar no 2359 (`RASTREIO.md`).
+  quadro só tem os dois. Aplicada no 2359 em 2026-12-22: nenhum dos 5,3 milhões
+  de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
+  par certo fecha o quadro.
