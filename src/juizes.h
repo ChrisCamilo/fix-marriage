@@ -54,4 +54,10 @@ int ritmo_irmao(int n, const double *pre_irmao, double pre_alvo, double piso, do
 int ritmo_medivel(int L, double E, double r_pre);
 int ritmo_nivel(int chega_reprova, int chega_duvida);
 
+/* Juiz do acaso (docs/LABORATORIO.md 2g): quanto um caminho errado avanca. */
+#define ACASO_MIN_LISTA 100    /* com menos candidatos que isto nao ha regua */
+#define ACASO_LIM_LIMPO 1e-3   /* esperados por acaso, avanco limpo desde o bit */
+#define ACASO_LIM_ALCANCE 1e-2 /* idem, avanco total ate parar */
+double acaso_esperados(const double *x, int n, int j);
+
 #endif
