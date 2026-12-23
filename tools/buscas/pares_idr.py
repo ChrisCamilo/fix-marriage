@@ -7,7 +7,8 @@ lugar dela, entre 52 e 86 bytes do fim, e a le como tarja por 15 MBs ou mais: e 
 fim do quadro, ou lixo com sorte (no 1773, nenhum em 17,5 milhoes de pares). So acha quando sao dois ate a tarja: com um terceiro erro perto, nao achar nao prova nada. Nada aqui e prova: o par passa pela
 imagem e pelo olho, e so entra no patches.txt com o sim do usuario (fm-lote).
 
-Ancoras que matam o lixo: QP constante (IDRS.md 10b) e brilho fora da faixa do video (IDRS.md 10c).
+Ancoras que matam o lixo: QP constante (IDRS.md 10b), brilho fora da faixa do video (IDRS.md 10c) e bloco marcado com
+dados que vem vazio (o codificador nunca faz; RASTREIO, 2026-12-23).
 
 Pode parar a qualquer hora (Ctrl+C ou fechando a janela) e retomar com o MESMO comando: cada bloco de 200
 primeiros bits terminado e uma linha do feitos.jsonl; perde-se no maximo o bloco em curso, uns segundos. Os
@@ -16,8 +17,8 @@ Se o patches.txt mudar um IDR, so os blocos dele voltam para a fila.
 
 uso (da raiz): python tools/buscas/pares_idr.py <saida_dir> [--janela 1000] [--idr 1773,2304] [--patches arquivo] [--resumo]
   saida_dir  fora do git (ex.: logs/pares_idr)
-  --janela   bytes antes da parada (padrao 1000). Quanto cobre, em 600 pares plantados em 5 IDRs integros: 300 bytes 66%,
-             700 91%, 1000 95%, 2000 100%
+  --janela   bytes antes da parada (padrao 1000). Quanto cobre, em 245 erros plantados em 5 IDRs integros, com todas as
+             ancoras: 263 bytes 90%, 700 99%, 1000 100% (sem a do bloco vazio: 87% e 96% em 700 e 1000)
   --idr      so estes (padrao: todos os que nao leem inteiros)
   --patches  outro arquivo no lugar do patches.txt (controle com erros plantados); nunca e modificado
   --resumo   so mostra o que ja foi feito
@@ -42,7 +43,7 @@ if SO_RESUMO: a.remove('--resumo')
 JANELA, SO, PT = int(opcao('--janela', 1000)), opcao('--idr', ''), opcao('--patches', 'patches.txt')
 if len(a) != 1 or a[0].startswith('-'): sys.exit(__doc__)
 OUT, EXE, BLOCO, FAIXA = a[0], os.path.join(caminhos.RAIZ, 'idr_pares.exe'), 200, 12   # 12 blocos = 300 bytes
-REGRA = b'faixa-10-250-20-220 tarja-52-86-7215'      # mudou a regra, os blocos antigos nao valem
+REGRA = b'faixa-10-250-20-220 tarja-52-86-7215 habitos1'      # mudou a regra, os blocos antigos nao valem
 ENV = dict(os.environ, OMP_NUM_THREADS=os.environ.get('THREADS', '12'))
 ENV['PATH'] = r'C:\msys64\ucrt64\bin' + os.pathsep + ENV['PATH']
 os.makedirs(OUT, exist_ok=True); F_FEI = os.path.join(OUT, 'feitos.jsonl')
