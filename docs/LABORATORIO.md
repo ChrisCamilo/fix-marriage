@@ -351,6 +351,61 @@ python tools/lab/evidencia_pb.py mede logs/lab/evid_filme B
 python tools/lab/evidencia_pb.py cruza logs/lab/evid_copia logs/lab/evid_filme B
 ```
 
+## 6. O juiz pela evidência: ordena melhor, mas não no dano denso (2026-12-23)
+
+Fase 2 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md), `tools/lab/juiz_pb.py`. Em P e B
+íntegros, erros plantados a uma distância média, e ~150 trocas de 1 bit por lista, com a que desfaz o 1º
+erro entre elas. A nota soma a evidência da §5, ajustada só na cópia. 478 casos no filme, 960 na cópia.
+
+Posto do certo **no filme** (0 = primeiro, 0,5 = acaso):
+
+| erros a cada | P: até onde chegou | P: evidência | B: até onde chegou | B: evidência |
+|---|---|---|---|---|
+| 28 bits | 0,46 | 0,49 | 0,44 | 0,39 |
+| 100 bits | 0,41 | **0,31** | 0,28 | **0,16** |
+| 300 bits | 0,27 | **0,16** | 0,14 | **0,08** |
+| 1.000 bits | 0,12 | **0,05** | 0,06 | **0,02** |
+| 3.000 bits | 0,04 | **0,00** | 0,01 | 0,01 |
+
+O certo sai em primeiro em 67% (P) e 75% (B) dos casos a 1.000 bits, contra 27% e 42%. **A 28 bits, a
+densidade dos blocos ruins, a diferença não se distingue de zero** (+0,03 e -0,05, com erro de 0,05).
+
+**Eleger sozinho.** O escore é a folga para o 2º colocado, que na cópia elege mais que a nota do 1º. O
+limiar é o maior falso da cópia: 43,6 bits em P e 52,4 em B.
+
+| no filme | certos eleitos | falsos, com o certo na lista | falsos, sem o certo |
+|---|---|---|---|
+| P (240 casos) | 37 | 0 | **1** |
+| B (238 casos) | 29 | 0 | 0 |
+
+Nenhum certo é eleito a 28 ou a 100 bits. O falso é do 3433, a 100 bits. O GOP dele (3426) já era o que
+mais fugia dos outros na §5, e as seis maiores folgas de falso em P vêm todas de lá.
+
+**O `borda` nos mesmos casos** (120, um por quadro em metade dos quadros): elegeu 14 certos e 3 falsos, e
+4 falsos sem o certo na lista. A evidência elegeu 18 certos e nenhum falso. Em B o `borda` elege mais
+certos (11 contra 7). São listas de ~150 candidatos, perto do mínimo de 100 da régua do acaso.
+
+**Decisão: não entra no `reparador.c`.** O plano pedia nenhum falso, e houve 1 em P. Fica como ferramenta
+de laboratório, para ordenar candidatos quando o erro seguinte está a 300 bits ou mais.
+
+**O que não foi medido:** IDR; listas de milhares de candidatos, como as das buscas de verdade (na cópia, a
+folga dos falsos não cresce de 20 para 149); e referências quebradas, que são a regra no filme.
+
+**Um erro no caminho:** o banco guarda 200 MBs por candidato, e a primeira nota parava ali. Em B a 3.000
+bits, todos os que iam longe empatavam, e a evidência perdia para "até onde chegou". Dali em diante passou
+a contar a sobrevivência às regras, por bit.
+
+```bash
+python tools/lab/juiz_pb.py roda <exe> logs/lab/juiz_filme filme 2                  # ~4,5 min
+python tools/lab/juiz_pb.py roda <exe> logs/lab/juiz_copia logs/lab/imita 2 12      # ~12,5 min: menos GOPs por vez
+python tools/lab/juiz_pb.py nota logs/lab/evid_copia P logs/lab/juiz_filme logs/lab/juiz_copia    # e B, ~1,5 min
+python tools/lab/juiz_pb.py mede logs/lab/juiz_filme
+python tools/lab/juiz_pb.py limiar logs/lab/juiz_copia logs/lab/juiz_filme
+python tools/lab/juiz_pb.py roda <exe> logs/lab/juiz_borda filme 1
+python tools/lab/juiz_pb.py borda logs/lab/juiz_borda logs/lab/juiz_borda/saida 28,100,300,1000,3000   # ~7 min, retoma
+python tools/lab/juiz_pb.py resumo logs/lab/juiz_borda/saida logs/lab/juiz_filme
+```
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
@@ -364,5 +419,5 @@ python tools/lab/evidencia_pb.py cruza logs/lab/evid_copia logs/lab/evid_filme B
   quadro só tem os dois. Aplicada no 2359 em 2026-12-22: nenhum dos 5,3 milhões
   de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
   par certo fecha o quadro.
-- **Dano denso:** a cópia estragada existe (§4); para a busca a evidência não
-  chega (§5); falta o juiz, a fase 2 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md).
+- **Dano denso:** a cópia estragada existe (§4); nem a busca (§5) nem o juiz (§6)
+  alcançam os 3,5% dos blocos ruins. Do juiz falta medir em IDR.

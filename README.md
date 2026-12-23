@@ -388,7 +388,7 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | [`PLANO_RECODIFICA_F11.md`](docs/planos/fechados/PLANO_RECODIFICA_F11.md) | plano 5 — o frame 11 recodificado inteiro pela física do fade |
 | [`PLANO_JUIZ_RITMO.md`](docs/planos/fechados/PLANO_JUIZ_RITMO.md) | o juiz de ritmo do `borda`: bytes por MB contra o irmão íntegro que acompanha (armadilha 69); fases 0 a 3 feitas |
 | [`PLANO_JUIZ_IDR.md`](docs/planos/PLANO_JUIZ_IDR.md) | **aberto** — o juiz de borda em quadro I, com as réguas de consumo |
-| [`PLANO_DANO_DENSO_LAB.md`](docs/planos/PLANO_DANO_DENSO_LAB.md) | **aberto** — dano denso simulado no vídeo auxiliar, atrás de padrões para a busca e para o juiz |
+| [`PLANO_DANO_DENSO_LAB.md`](docs/planos/PLANO_DANO_DENSO_LAB.md) | **quase fechado** — dano denso simulado no vídeo auxiliar: a busca não alcança, o juiz ordena melhor só com erros a 100 bits ou mais; falta medir em IDR |
 
 Os planos ficam em `docs/planos/`: na raiz, os abertos; em
 `docs/planos/fechados/`, os feitos, refutados ou encerrados por decisão (o

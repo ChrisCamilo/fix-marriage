@@ -1,7 +1,8 @@
 # Plano: dano denso simulado no vídeo auxiliar
 
-Pedido pelo usuário em 2026-12-23. **Aberto: fases 0 e 1 feitas no mesmo dia; a fase 1 encerrou a
-busca, e falta a fase 2, o juiz.**
+Pedido pelo usuário em 2026-12-23. **Fases 0, 1 e 2 feitas no mesmo dia. A busca
+parou na fase 1; o juiz ordena melhor, mas não a 28 bits, e não entrou no `reparador.c`. Só falta medir o
+juiz em IDR.**
 
 ## A pergunta
 
@@ -99,6 +100,10 @@ verdade.
 
 **Entra no `reparador.c` só se** baixar o posto da verdade em P e B do filme e não eleger nenhum
 falso nas listas sem a verdade.
+
+**Feita em 2026-12-23 em P e B** (`LABORATORIO.md` §6). O posto da verdade no filme baixa de 0,27 para 0,16
+em P e de 0,14 para 0,08 em B, a 300 bits; a 28 bits não muda. Com o limiar da cópia, 1 falso em 240 listas
+de P sem a verdade e nenhum em 238 de B. **Não entra no `reparador.c`.** IDR não foi medido.
 
 ## Fase 3 — a busca em etapas, só se a fase 1 passar
 
