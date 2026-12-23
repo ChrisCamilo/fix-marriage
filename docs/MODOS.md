@@ -66,7 +66,7 @@ conferências do topo dele; skill `fm-varredura`.
 | modo | argumentos | o que faz |
 |---|---|---|
 | `repair` | `<ini> <fim> [janela]` | **GRAVA** no `patches.txt` o bit que fecha cada quadro. Hoje o critério de ocultação o faz achar quase nada; nunca rodar sobre o arquivo verdadeiro sem cópia |
-| `verify` | — | reconfere cada patch isolado (com ele fecha, sem ele quebra). Com `BASE_N=1338`, o esperado hoje é **0 válidos, 11 falsos, 5.260 pulados** (`AGENTS.md` §3); pula as 14 listas de `data/` |
+| `verify` | — | reconfere cada patch isolado (com ele fecha, sem ele quebra). Com `BASE_N=1338`, o esperado hoje é **0 válidos, 11 falsos, 5.262 pulados** (`AGENTS.md` §3); pula as 14 listas de `data/` |
 
 ## Variáveis de ambiente
 

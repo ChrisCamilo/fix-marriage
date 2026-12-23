@@ -2666,8 +2666,9 @@ quadros seguintes também. Mas são ~2.000 bytes de dano desconhecido depois da 
   `cabac_init_idc` e n0/n1: nenhum fecha. Controle: 12 de 12 íntegros se acham.
 - *1295:* só os 3 últimos bytes estão em bloco ruim. Das combinações de até 5 trocas nesses
   24 bits, só uma fecha: `43634690 0` e `43634690 1` (o último byte é `83` e a norma pede
-  zeros depois do bit de parada: `80`). **Não aplicado**, espera o usuário. Prova bits, não
-  dá imagem: o IDR 1268 está quebrado.
+  zeros depois do bit de parada: `80`). **Aplicado** no mesmo dia, aprovado pelo
+  usuário. Prova bits, não muda a imagem: ficam depois do fim dos dados, e o IDR 1268
+  está quebrado.
 
 ## Levantamento: onde a busca de 1–2 bits ainda tem chance (2026-12-23)
 

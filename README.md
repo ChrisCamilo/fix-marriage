@@ -235,7 +235,7 @@ agente faz os commits e nunca roda `git push`. O `.mp4` e o binário compilado
 ficam fora do versionamento (ver `.gitignore`); a integridade do original é
 conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 
-**Composição do `patches.txt` — 6.609 linhas:**
+**Composição do `patches.txt` — 6.611 linhas:**
 
 | faixa | quantas | o que é |
 |---|---|---|
@@ -262,6 +262,7 @@ conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 | 6606–6607 | 2 | **a tarja do P 137** (GOP 128, 2026-10-01): os 2 bits que o separam do irmão 141 (mesmo QP e n0; bytes idênticos até a cena) — o censo da cabeça aponta os mesmos. A varredura dos irmãos não o pegava (exige 2 irmãos sãos). `mapa`: 137 de 97 a 970, nada mais muda; `serie` igual. Também em `data/lotes/patches_irmaos.txt` |
 | 6608 | 1 | **o `21` → `01` do fim do IDR 1773** (2026-10-01): o 2º byte da violação de escape `00 00 03 21` (o `02` → `03` já estava). Das 23 trocas de 1 bit que desfazem a violação, só esta fecha a fileira 67 da tarja recodificada em distância 0 (as outras deixam 3–4) e é a melhor desde a 66. Tinha saído em 2026-09-25 com o lote da cauda; volta com a prova nova. Não muda imagem (o 1773 quebra no byte ~32.721, MB 6.940). Também em `data/lotes/deterministicos.txt` |
 | 6609 | 1 | **o quadro 336 lido até o fim** (2026-12-23, `11948030 2`): a única troca que fecha entre as 116,7 milhões de trocas de 1 bit possíveis nos 2.265 P e B quebrados. `mapa`: só o 336 muda (MB 1.033 → 8.160); `serie` 165 igual. A imagem segue ruim: o IDR 323 e o P 335 estão quebrados. Também em `data/lotes/patches_fecho.txt` |
+| 6610–6611 | 2 | **o fim do quadro 1295** (2026-12-23, `43634690 0` e `1`): o último byte passa de `83` para `80`, porque a norma só admite zeros depois do bit de parada; 981 de 981 P e B lidos inteiros são assim. Só os 3 últimos bytes dele caem em bloco danificado. `mapa` idêntico, `serie` 165 igual, e a imagem não muda. Também em `data/lotes/deterministicos.txt` |
 
 **18 pares de linhas duplicadas** se cancelam de propósito (XOR duas vezes é
 identidade), desfazendo reparos que foram aceitos por engano. Conferido par a
