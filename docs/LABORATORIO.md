@@ -250,7 +250,8 @@ decodificador em alvo não-referência e ficou 6× mais rápido no 2359
 via: um leitor CABAC que retome do bit trocado, em vez do libavcodec inteiro.
 Feito
 só para slice I (`tools/lab/idr_pares.c`): 111 mil pares/s com 12 threads em 16
-IDRs. Falta para P e B.
+IDRs. Para P e B, `tools/lab/leitor_pb.c`: 2 a 3 milhões por segundo no 2359, porque
+as regras do codificador matam o lixo cedo (`RASTREIO.md`, 2026-12-23).
 
 **Se fosse tudo em Rust,** um workspace assim:
 

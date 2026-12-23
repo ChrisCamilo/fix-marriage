@@ -2715,10 +2715,53 @@ chegar; em 3 deles a imagem é lixo (riscos e blocos na parede, fileiras 58–60
 e cada erro a mais multiplica a busca por milhares. Um ganho de dezenas de vezes
 não paga um bit extra.
 
-**Onde o leitor rápido ainda pode render**, se aprender slices P e B (não feito):
-- **2359, 3 bits:** a única imagem real em jogo, com a cadeia íntegra;
-- **21 e 23, 2 bits:** cabeça e cauda limpas, param no meio, e 1 bit não fecha
-  (2026-09-30). Provaria bits; a imagem continua dependendo do 13 em diante.
+**O leitor rápido em P e B** (2359, 21, 23 e os outros): feito no mesmo dia, abaixo.
+
+### Os 2.265 P e B quebrados: 1 e 2 trocas, e o 2359 com 3 (2026-12-23)
+
+`tools/lab/leitor_pb.c`, o leitor rápido agora para P e B, só a sintaxe: no CABAC
+o que se lê não depende da imagem nem da referência. Lê inteiros os 982 quadros
+P e B que o FFmpeg lê; em 980 o bit de parada está no lugar (o 3444 tem
+enchimento depois do fim, o 1295 tem erro no fim).
+
+**Hábitos do codificador, 0 exceções nesses 982 quadros:** `mb_qp_delta` sempre 0;
+bloco marcado com dados no CBP nunca vem vazio (4,58 milhões de casos, entre luma e
+croma); direto sem resíduo é sempre escrito pulado (984 mil); em 8x8, nunca
+sub-bloco menor nem direto. Só o lixo quebra essas regras. No 2359, o lixo passa a
+viver ~235 bits em vez de ~1.540, e a leitura morre no byte ~19.160, onde o ritmo
+já punha o erro (~19.150).
+
+**Controles, erros plantados em quadros íntegros:** 10 de 10 com dois erros e 4 de 4
+com três, só a combinação plantada fecha. Um 11º caso de dois erros teve empate:
+fechou também um par com o 2º bit 8 posições antes. Fechar com duas trocas aponta
+o lugar; o bit exato pode empatar.
+
+| busca | tentativas | resultado |
+|---|---|---|
+| 1 troca, do começo à parada, todos | 116,7 milhões | **só o 336**, com `11948030 2` |
+| 2 trocas, 1ª nos últimos 3.000 bits, todos | 1,29 bilhão em 21 min | **só o 336** |
+| 2359, 2 trocas, 1ª em qualquer lugar | 48,3 milhões em 22 s | nenhuma; melhor MB 5.335 |
+| 2359, 3 trocas, 1ª nos últimos 3.000 bits | 217,4 milhões em 100 s | nenhuma; melhor MB 5.877 |
+| 21 e 23, 2 trocas, 1ª nos últimos 8.000 bits | 11,6 milhões em 17 s | nenhuma |
+
+- **336:** entrou no `patches.txt`, aprovado pelo usuário (`data/lotes/patches_fecho.txt`).
+  Das 322 soluções de até duas trocas, 321 têm esse bit (ele com outro que não
+  descarrila a leitura); a outra é `11948031 7` + `11948031 5`.
+- **Quanto a janela de 3.000 bits cobre:** com um erro plantado em 1.200 lugares do
+  GOP 2333, ele está nela em 99,5% dos casos em B e em 91% em P (mediana 154 e 643
+  bits). O GOP 2333 é de cena; outros QPs não foram medidos.
+- **2359:** ou são quatro erros ou mais, ou o primeiro está antes da janela, ou uma
+  regra não vale nele. Três trocas no quadro todo: ~1,1 × 10¹⁰, ~1h30, não feito.
+- **Não repetir:** 1 troca em P e B; 2 trocas com a 1ª nessa janela. Vale enquanto o
+  cabeçalho e os patches do quadro forem os de hoje.
+- **Fora da busca:** 67 NALs com cabeçalho inválido.
+
+**Para rodar:** `python tools/buscas/pares_pb.py logs/pares_pb` (salva e retoma;
+`--janela` maior só faz os blocos que faltam).
+
+**Nos IDRs as regras também valem** (medido numa cópia, ainda não no `idr_pares.c`):
+os 7 íntegros seguem inteiros; em 11 quebrados, os pares caem de 218 para 77 milhões
+e a estimativa dos 124, com a máquina ocupada, de 9,5 h para 2 h.
 
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 
