@@ -189,6 +189,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       pares_falhos.c    se os pares e triplas que falham apontam o erro (com
                         pares_falhos.py): em dano denso, não
       imita.py          a cópia do vídeo auxiliar codificada como o filme
+      estraga.py        estraga essa cópia como o filme e guarda a resposta
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
