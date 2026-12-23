@@ -2645,7 +2645,7 @@ de células, com uma das três degradada. O período escapou em setembro porque 
 resto da posição por potências de 2, e 48 KB não é uma.
 
 **O que isso encerra.** Cada bloco ruim tem 131.072 bits, uns 2.600 a 6.500 trocados.
-- *Bytes ruins por quadro quebrado:* 2.280 dos 2.390 têm mais de 1.000. O IDR mediano tem
+- *Bytes ruins por quadro quebrado:* 2.282 dos 2.390 têm mais de 1.000. O IDR mediano tem
   49.152. **Busca de poucas trocas não tem onde funcionar**, e isto explica todos os zeros.
 - *Os quatro de cadeia íntegra:* 13 com 5.672 bytes ruins, 2359 com 15.266, 2360 com
   16.117, 2361 com 20.612. **Não repetir busca de bits neles.**
