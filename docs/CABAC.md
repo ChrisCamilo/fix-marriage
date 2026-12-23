@@ -95,6 +95,10 @@ neste arquivo**:
 | ASO / slices redundantes | não — o perfil Main não permite (são do Baseline e do Extended) |
 | partição de slice (NAL 2,3,4) | não — só perfil Extended, e não com CABAC |
 
+*Medido em 2026-12-23 no 2333:* com os contextos certos, posição e intervalo se acham por
+busca; o que não se recupera são os contextos (`RASTREIO.md`, "Retomar a leitura no trecho
+limpo").
+
 Então **há exatamente um ponto de ressincronização por quadro: o começo dele.**
 Não existe "ressincronizar o CABAC no meio do frame 11". Isso não é limitação
 de ferramenta, é o formato.

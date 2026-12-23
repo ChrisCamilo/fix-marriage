@@ -2670,6 +2670,35 @@ quadros seguintes também. Mas são ~2.000 bytes de dano desconhecido depois da 
   usuário. Prova bits, não muda a imagem: ficam depois do fim dos dados, e o IDR 1268
   está quebrado.
 
+### Retomar a leitura no trecho limpo: reprovado no 2333 (2026-12-23)
+
+**A ideia:** no 2304 o dano acaba no byte 2.088 do NAL e há 122 KB limpos depois. Em vez de
+consertar os bits, descobrir o estado do CABAC logo depois do dano e ler dali. Testado no
+2333, que é íntegro, sem usar o que veio antes.
+
+**1. Só a posição e o motor escondidos: funciona.** Com os contextos, o MB e os vizinhos
+certos, todas as 97.665 combinações de intervalo e deslocamento em 49 posições de bit (4,8
+milhões, 34 a 74 s) em três pontos do quadro. A certa chega ao fim nos três, com 47 a 510
+outras quase iguais a ela (a no máximo 1 bit). Intervalo errado por pouco se reencontra com
+o certo.
+
+**2. Contextos estimados: não funciona.** Com posição, motor e vizinhos certos, 40 pontos
+por IDR; macrobloco certo é o de sintaxe e pixels iguais.
+
+| contextos | difere do certo, dos 195 / 166 em uso | MBs certos, mediana (2333 / 3397) | chegam ao fim |
+|---|---|---|---|
+| certos | 0 | todos | 40 / 40 |
+| certos, 1 deles errado por 1 estado | 1 | 3 / 4 | 5 / 1 |
+| certos, 3 errados por 1 estado | 3 | 0 / 1 | 0 / 0 |
+| do mesmo quadro, 1 MB antes | 37 / 34 | 0 / 0 | 0 / 0 |
+| do mesmo quadro, 100 MBs antes | 178 / 149 | 0 / 0 | 0 / 0 |
+| de outro IDR, no mesmo MB | 189 / 159 | 0 / 0 | 0 / 0 |
+| certos, mas vizinhos de cima e da esquerda zerados | 0 | 0 / 0 | 0 / 0 |
+
+Errar três contextos por um estado já derruba a leitura, e a melhor estimativa disponível
+erra mais de 150. **Não repetir** com contextos estimados nem com mais velocidade. Só reabrir
+com um modo de saber os contextos exatos.
+
 ## Levantamento: onde a busca de 1–2 bits ainda tem chance (2026-12-23)
 
 Medido com o `mapa` sobre o `patches.txt` de 6.608 linhas. Pergunta: que quadro
