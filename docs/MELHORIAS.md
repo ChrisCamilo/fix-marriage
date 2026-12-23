@@ -405,6 +405,11 @@ o que mudou desde então, antes de escrever código.
    `RASTREIO.md`, "O dano tem período de 48 KB": os erros vêm em blocos densos de 16 KB.
    Só reabrir com um quadro de dano esparso.
 
+9. **Retomar a leitura do IDR no trecho limpo depois do dano** — testado no 2333 em
+   2026-12-23. Achar a posição e o intervalo do CABAC é viável (cerca de 1 min); os
+   contextos não se estimam, e três errados por um estado já derrubam a leitura. Medidas no
+   `RASTREIO.md`, "Retomar a leitura no trecho limpo".
+
 # Planos de ação vindos do CABAC.md
 
 Seis lacunas entre o que a norma permite explorar e o que o `reparador.c` faz
