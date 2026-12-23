@@ -339,6 +339,7 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 
 | arquivo | o que tem |
 |---|---|
+| [`NOVA_SESSAO.md`](docs/NOVA_SESSAO.md) | **por onde começar uma sessão nova** (2026-12-23): estado, ferramentas rápidas, o que está encerrado, IDRs candidatos e melhorias em aberto |
 | [`RESULTADOS.md`](docs/RESULTADOS.md) | números medidos: quantos frames, quantos segundos, o que os reparos renderam |
 | [`CRITERIOS.md`](docs/CRITERIOS.md) | **como julgar um candidato** — a imagem manda, a tarja é subordinada |
 | [`ARMADILHAS.md`](docs/ARMADILHAS.md) | **70 maneiras de medir errado** que já produziram conclusão falsa aqui |
