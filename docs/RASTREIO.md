@@ -2699,67 +2699,10 @@ Errar três contextos por um estado já derruba a leitura, e a melhor estimativa
 erra mais de 150. **Não repetir** com contextos estimados nem com mais velocidade. Só reabrir
 com um modo de saber os contextos exatos.
 
-## O áudio: os tamanhos se leem no próprio AAC (2026-12-23)
+## O áudio (2026-12-23)
 
-O `mdat` do áudio tem o mesmo dano de 48 KB: 3.577 dos 5.390 pacotes estão em bytes limpos.
-Mas o `stsz` dele caiu num bloco ruim do `moov` (3.770 entradas), o `build` chutava os tamanhos
-ilegíveis, e cortava som intacto no lugar errado.
-
-**Leitura:** o menor corte de um pacote que ainda decodifica é o tamanho dele (300 de 300
-conhecidos, nenhum corte menor passa). `tools/arquivo/aac_tamanhos.c` junta isso com os bits
-da tabela e a soma exata de cada chunk.
-
-| | resultado |
-|---|---|
-| pacotes limpos lidos | 3.548 de 3.577, mais 25 em bloco ruim |
-| controle: parte limpa da tabela estragada em 3,5% dos bits | 1.129 de 1.129 lidos em bytes limpos; 390 de 487 estimados |
-| bits trocados na tabela, pelos tamanhos lidos | 3,49%, a taxa dos blocos ruins |
-| chunks que somam o espaço exato | 345 de 345 |
-
-**O decodificador AAC guarda estado sujo.** Depois de certos lixos ele recusa ou emudece os
-pacotes bons, e o `avcodec_flush_buffers` não limpa: a primeira versão da ferramenta leu 977
-pacotes em vez de 3.548, e no filme o som sumia perto dos 20 s até o fim. Por isso a ferramenta
-abre um decodificador por posição, e o `build` põe silêncio no lugar dos 1.817 pacotes que não
-se leem. **Quadro de áudio emitido não prova som:** 3.582 saíam, 3.036 mudos. Medir o nível.
-
-**O que falta não volta:** 38,8 s, com ~3,5% dos bits trocados. O silêncio é reconstrução; os
-bits certos do `stsz` não foram para o `patches.txt`.
-
-### Os 38,8 s calados: o que foi testado (2026-12-23)
-
-A trilha é uma música só: "Your Love Is My Home", de The Light The Heat (dito pelo usuário).
-Tem 108 batidas por minuto: os atrasos mais parecidos são múltiplos de 4,4444 s.
-
-| caminho | teste | veredito |
-|---|---|---|
-| pacote gêmeo intacto em outro ponto (3 × 4,4444 s = 625 pacotes exatos) | todos os pares, 600 primeiros bytes | **não há**: 46–47% dos bits diferem; só o silêncio das pontas se repete |
-| consertar os bits do pacote | 206 bons com 3,5% trocados | **não**: nenhum aceito; mesmo desfazendo as trocas que descarrilam, −7,8 dB na mediana, pior que o silêncio |
-| 1 bit por pacote | 1 bit plantado | **não julga**: ~75% das trocas não descarrilam a leitura |
-| repetição da própria música | 150 buracos falsos de 0,21 s | **não**: correlação 0,2 no buraco (o buscador acha 3 de 3 repetições plantadas) |
-| interpolar pelos dois lados | 12 buracos falsos por tamanho | **não**: 2,4 dB em 0,04 s; 0,2 dB em 0,21 s |
-| pacote cortado pela borda do dano: os bytes limpos do começo | 87 pacotes bons por corte | **serve**: 3,1 → 10,4 dB com 220 a 300 bytes; **aplicado**, abaixo |
-
-**Ler até o fim não prova pacote sem erro**, pela mesma razão dos 75%. O que prova é estar em
-bytes limpos. Nenhum estalo suspeito no som: os dois maiores (12,74 e 52,74 s) estão a 40 s
-exatos um do outro, 72 batidas.
-
-**As bordas, aplicadas (2026-12-23):** `tools/arquivo/aac_bordas.c` fica com os bits limpos e
-completa com zeros, um canal 2 vazio se ele não chegou, e o END. De 77 pacotes, 63 aproveitados
-(1 inteiro, 16 com parte do canal 2, 46 só com o canal 1): 1,3 s. Controle, 462 pacotes bons
-cortados nos mesmos lugares: 2,9 → 11,9 dB na mediana, **nenhum pior que o silêncio**. É
-reconstrução: o começo é dado do arquivo, o resto sai mudo ou quase.
-
-**Os cortes suavizados, para ouvir (2026-12-23):** `tools/reconstrucao/suaviza_audio.py` prolonga
-cada ponta 0,1 s para dentro do buraco, por previsão linear do som ao lado, com o volume caindo.
-Sai à parte (`output/audio_suave.m4a`, `output/reparado_suave.mp4`); o `reparado.mp4` não muda.
-O quadro da ponta já traz a metade do pacote bom vizinho, que fica: a fórmula dela (janela KBD)
-bate com o decodificador em 150 dB. Em 100 buracos falsos, a queda em 10 ms passa de 8 para
-3,6 dB, e os primeiros 21 ms de 3,2 para 4,7 dB; no buraco todo quase não muda (0,5 para 0,6):
-**disfarça o corte, não recupera a música.** O silêncio absoluto cai de 34,1 para 14,1 s. O som
-exato só passa pela recodificação em AAC a 320 kb/s (42,8 dB).
-
-**Só falta tentar** a gravação original da música como gabarito, alinhada pelos 76 s que temos.
-O usuário não tem o arquivo (2026-12-23).
+Tem documento próprio: [`AUDIO.md`](AUDIO.md). Busca de bits no áudio está encerrada; os
+caminhos testados estão na seção 6 dele.
 
 ## Levantamento: onde a busca de 1–2 bits ainda tem chance (2026-12-23)
 

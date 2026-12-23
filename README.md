@@ -49,7 +49,7 @@ Main 4.1, 1920×1080, 29,97 fps, 114,95 s. Áudio AAC-LC 48 kHz estéreo, 5390 f
 O `stsz` do áudio está danificado (3.770 entradas); os tamanhos se leem no próprio AAC
 (`data/medidas/audio_tamanhos.txt`). **76,2 s de som inteiro, 1,3 s em parte
 (bordas do dano) e 37,4 s perdidos**, calados pelo `build`
-(`docs/RASTREIO.md`, "O áudio").
+([`AUDIO.md`](docs/AUDIO.md)).
 `stsz`, `stco`, `stsc` e `ctts` de vídeo estão **100% íntegros**.
 Ordem de exibição confirmada por duas fontes independentes (ctts × POC).
 
@@ -361,6 +361,7 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | [`IDRS.md`](docs/IDRS.md) | **tudo sobre os quadros-chave** — censo, molde do cabecalho, o que ja foi tentado |
 | [`LABORATORIO.md`](docs/LABORATORIO.md) | **os juízes num vídeo íntegro de outra câmera**: banda do ritmo em P, banco de dois erros perto, tempo (C, Rust ou o desenho) |
 | [`RASTREIO.md`](docs/RASTREIO.md) | **toda varredura já feita**, por alvo — consultar antes de disparar qualquer corrida |
+| [`AUDIO.md`](docs/AUDIO.md) | **tudo sobre o som**: o que voltou, o que está perdido, como refazer, o que já foi testado |
 | [`ALVOS.md`](docs/ALVOS.md) | mapa dos alvos: em que macrobloco cada quadro para, medido pelo modo `mapa` |
 | [`PREFIXOS.md`](docs/PREFIXOS.md) | registro de um erro: os 702 prefixos AVCC "corrompidos" já estavam consertados no `patches.txt` |
 | [`MELHORIAS.md`](docs/MELHORIAS.md) | o que foi feito, o que falta e o que foi descartado no `reparador.c` |
