@@ -390,6 +390,38 @@ que não seja a semelhança com a imagem. Mais feixe ou mais ajuste, não.
 igual ao FFmpeg em todos os pixels do 2333, com estado copiável no meio do
 quadro. Também leu inteiros o 3319 e o 3397, sem comparar os pixels.
 
+### DESCARTADO em 2026-12-23: um juiz de regras do codificador para a zona densa
+
+**A pergunta:** achar regras novas do codificador para que a busca em etapas (seguir com os
+candidatos bons) separe a leitura certa do lixo a tempo no 2304.
+
+**O que um juiz precisa:** com 3,5% dos bits trocados, nenhuma busca acerta se o juiz der menos
+de H(0,035) = **0,219 bits de evidência por bit lido**. É o limite de Shannon: vale para
+qualquer busca, com qualquer tempo de máquina.
+
+**O que se mediu** (`tools/lab/juiz_evidencia.c` e `.py`): 36.720 MBs de cena verdadeiros em 6
+IDRs íntegros contra 312.143 MBs de lixo que sobrevivem às regras de hoje (1 bit trocado, 12.000
+por IDR). Sintaxe (tipo, modos, cbp, quantos coeficientes, níveis, última posição) e pixels
+(borda com os vizinhos, textura, brilho), tudo junto, sempre com um IDR de fora:
+
+| IDR | bits por MB | evidência por MB | por bit lido |
+|---|---|---|---|
+| 2333 | 224 | 1,75 | 0,008 |
+| 3319 | 322 | 1,02 | 0,003 |
+| 3348 | 315 | 1,35 | 0,004 |
+| 3397 | 117 | 1,27 | 0,011 |
+| 3368 / 3426 (cena lisa) | 39 / 74 | 1,5 / 2,4 | 0,03 |
+
+O 2304 tem ~160 bits por MB: daria ~0,008, **uns 27 vezes menos que o necessário**. A morte pelas
+regras de hoje já está somada (0,2 a 0,5 bits por MB).
+
+**Regras rígidas novas: nenhuma.** As combinações que a verdade nunca mostrou em 5 IDRs (as
+melhores pegavam 3 a 7% do lixo) a verdade quebra de 1,8 a 6,3% das vezes no IDR de fora. A única
+de um valor só (nível acima de 50) pega 0,2% do lixo.
+
+**Só reabrir com** um modelo que preveja os bits da cena uns 20% melhor que o próprio CABAC. As
+regras e características daqui chegam a menos de 1%. Mais regras do mesmo tipo, não.
+
 ### Ainda em aberto
 
 - **Anomalia do início do NAL:** 20% dos prefixos e 17% dos slice headers
