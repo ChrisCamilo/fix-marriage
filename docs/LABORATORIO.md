@@ -248,7 +248,9 @@ Vale quando o laboratório precisar do prefixo, não antes.
 decodificador em alvo não-referência e ficou 6× mais rápido no 2359
 (`MELHORIAS.md`). E há um lugar em que C próprio renderia, que esta conta não
 via: um leitor CABAC que retome do bit trocado, em vez do libavcodec inteiro.
-Não está feito.
+Feito
+só para slice I (`tools/lab/idr_pares.c`): 111 mil pares/s com 12 threads em 16
+IDRs. Falta para P e B.
 
 **Se fosse tudo em Rust,** um workspace assim:
 
