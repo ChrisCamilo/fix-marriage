@@ -422,6 +422,39 @@ de um valor só (nível acima de 50) pega 0,2% do lixo.
 **Só reabrir com** um modelo que preveja os bits da cena uns 20% melhor que o próprio CABAC. As
 regras e características daqui chegam a menos de 1%. Mais regras do mesmo tipo, não.
 
+### DESCARTADO em 2026-12-23: aprender com os pares que falham
+
+**A ideia (do usuário):** usar os pares e triplas de trocas que não deram em nada para descobrir
+padrões, descartar parte dos candidatos e acelerar a busca.
+
+**A parte exata já está na busca.** Quando um caminho morre, nenhuma troca depois daquele ponto muda o
+que foi lido, e tudo o que viria dali se descarta sem testar (`leitor_pb.c`). No 2359, três trocas no
+quadro todo são ~1,1 × 10¹⁰ tentativas em vez de ~3,5 × 10¹⁵. Juntar caminhos que caem no mesmo estado
+do leitor pouparia só 1,5% dos pares.
+
+**A parte que faltava medir:** o que falhou aponta onde está o 1º erro? `tools/lab/pares_falhos.c` e
+`.py`: erros plantados em 12 P e 12 B íntegros, ~120 casos por distância, todos os pares da janela (26 a
+50 milhões por distância) e, a 28 e 100 bits, até 1,5 milhão de triplas por caso. Posto do 1º erro entre
+os bits da janela: 0 = primeiro, 0,5 = acaso; o controle, um bit sem erro na mesma posição, dá 0,50.
+
+| erros a cada | posto por 1 troca | pela média dos pares | sobra a verdade ao descartar metade, 1 troca / pares | todas as pistas juntas, de quantos bits |
+|---|---|---|---|---|
+| **28 bits (bloco ruim)** | 0,42 | 0,41 | 68% / 64% | **0,04 ± 0,04 de 7,6** |
+| 100 bits | 0,37 | 0,38 | 73% / 74% | 0,06 ± 0,04 de 8,0 |
+| 300 bits | 0,22 | 0,24 | 87% / 83% | 0,70 ± 0,14 de 8,6 |
+| 1.000 bits | 0,10 | 0,12 | 96% / 94% | 2,32 ± 0,25 de 9,4 |
+
+- **Há pista, e é fraca.** A 28 bits a diferença para o controle é de 0,088 ± 0,025. Descartar metade
+  dobra a velocidade e perde a verdade em um terço das vezes, a cada erro.
+- **Pares e triplas não somam nada** ao que uma troca sozinha já diz, em nenhuma distância.
+- **Por que não alcança:** cada erro a mais multiplica a busca por ~260 (B) a ~880 (P), e o bloco ruim
+  do 2359 tem uns 4.000 erros.
+- **Com erros a 1.000 bits funcionaria:** descartar 90% guarda a verdade em 71%. O filme não tem quadro
+  assim (`MELHORIAS.md`, item 8).
+
+**Só reabrir com** um quadro de dano esparso, ou com uma pista que não seja até onde a leitura chega. É o
+que o `PLANO_DANO_DENSO_LAB.md` procura.
+
 ### Ainda em aberto
 
 - **Anomalia do início do NAL:** 20% dos prefixos e 17% dos slice headers
