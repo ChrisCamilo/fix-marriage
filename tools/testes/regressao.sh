@@ -17,6 +17,10 @@
 # os argumentos como faixa de quadros (sao tamanhos de JANELA) e varre os 132
 # IDRs, estourou o tempo global e matou a corrida em 2 de 27 casos.
 #
+# PARALELO=n roda n casos ao mesmo tempo, cada um na sua pasta (padrao 1, um depois
+# do outro); SO=<caso> roda um so. Os hashes sao os mesmos: o caminho da pasta ja
+# sai do hash, e cada caso continua com THREADS=1.
+#
 # THREADS=1 em tudo. Nao e sobre velocidade: e para a saida nao depender de
 # escalonamento. Ver armadilha 47 e a secao 7 do AGENTS.md.
 set -u
@@ -41,7 +45,8 @@ dir=${2:-data/regression}
 # programa nativo -- entao filtrar "$tmp" no stdout nao funciona: o programa
 # imprime C:/msys64/tmp/... e o filtro procurava /tmp/... Caminho constante
 # resolve na origem, sem filtro.
-tmp=logs/.regression
+SO=${SO:-}; PARALELO=${PARALELO:-1}
+tmp=logs/.regression${SO:+/$SO}
 rm -rf "$tmp"; mkdir -p "$tmp"
 PT="$tmp/patches.txt"
 
@@ -113,8 +118,16 @@ casos=(
 
 mkdir -p "$dir"
 falhas=0
-for caso in "${casos[@]}"; do
+if [ -z "$SO" ] && [ "$PARALELO" -gt 1 ]; then
+  for caso in "${casos[@]}"; do echo "${caso%%|*}"; done |
+    xargs -P "$PARALELO" -I{} env SO={} PARALELO=1 bash tools/testes/regressao.sh "$acao" "$dir" > "$tmp/todos.log" 2>&1
+  grep -E '^  ' "$tmp/todos.log"
+  falhas=$(( ${#casos[@]} - $(grep -cE '^  [a-z0-9_]+ +(ok|[0-9a-f-]{16,})$' "$tmp/todos.log") ))
+  casos_rodar=()
+else casos_rodar=("${casos[@]}"); fi
+for caso in ${casos_rodar[@]+"${casos_rodar[@]}"}; do
   nome=${caso%%|*}; resto=${caso#*|}
+  [ -n "$SO" ] && [ "$SO" != "$nome" ] && continue
   args=${resto%%|*}; env=${resto#*|}
   args=${args//TESTALST/$tmp/testa.lst}
   args=${args//BORDALST/$tmp/borda.lst}
