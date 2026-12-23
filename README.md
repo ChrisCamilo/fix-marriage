@@ -46,6 +46,9 @@ todos os frames P (25% do filme) — a métrica agregada escondeu porque os B do
 
 **Estrutura:** 3445 frames, 1 sample = 1 NAL, 1 slice por frame, CABAC, 4:2:0,
 Main 4.1, 1920×1080, 29,97 fps, 114,95 s. Áudio AAC-LC 48 kHz estéreo, 5390 frames.
+O `stsz` do áudio está danificado (3.770 entradas); os tamanhos se leem no próprio AAC
+(`data/medidas/audio_tamanhos.txt`). **76,2 s de som, 38,8 s perdidos** e calados pelo `build`
+(`docs/RASTREIO.md`, "O áudio").
 `stsz`, `stco`, `stsc` e `ctts` de vídeo estão **100% íntegros**.
 Ordem de exibição confirmada por duas fontes independentes (ctts × POC).
 
@@ -91,6 +94,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
     caminhos.py         põe as pastas de tools/ no sys.path (ver abaixo)
     arquivo/            o MP4 como contêiner
       ferramentas.py    gera índice, patches base, e remonta o MP4
+      aac_tamanhos.c    lê no AAC o tamanho de cada pacote de áudio (gera
+                        data/medidas/audio_tamanhos.txt, que o build usa)
     cabecalho/          o cabeçalho do slice (skill fm-cabecalho)
       cabecalhos.py     erro de frame_num e poc_lsb por prova aritmética
       molde_idr.py      cabeçalho de IDR pelos 10 campos constantes
@@ -198,6 +203,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
     censos/             a saída inteira dos censos da tarja (cabeça, cauda de
                         IDR, cauda de P/B), de onde os lotes saíram
     medidas/            mapa_dano.txt alvos.txt alvos_ocultos.txt
+                        audio_tamanhos.txt
     f11/                sintaxe dos quadros P do fade (trace do JM), as
                         hipóteses e a janela de busca do frame 11 -- a
                         sintaxe de onde sai o patches_f11.txt
