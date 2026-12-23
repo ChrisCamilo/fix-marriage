@@ -178,6 +178,9 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       guia_idr.c        decodificador de slice I e a busca guiada por imagem
                         (reprovada); com guia_busca.h, guia_ctx.h, guia_idr.py,
                         guia_ajuste.py e guia_teste.py
+      juiz_evidencia.c  quanta evidência a sintaxe e os pixels dão contra o lixo
+                        por bit lido (com juiz_evidencia.py): o juiz de regras
+                        não chega ao limite de Shannon da zona densa
       idr_pares.c       1 e 2 trocas num IDR só pela sintaxe, retomando do
                         estado salvo (111 mil pares/s)
       leitor_pb.c       o mesmo para P e B, 1 a 3 trocas, com os hábitos do
