@@ -9,6 +9,22 @@ description: Compilar o reparador.c, os testes dos juízes e os ancora*.c no MSY
 documentação) e `AGENTS.md` §7 (validação da paralelização) são a fonte da
 verdade. Leia antes; esta skill é o procedimento.
 
+## 0. Antes de otimizar: já foi tentado?
+
+Instrução do usuário (2026-12-23): não repetir o que já foi testado. Antes de
+propor ou escrever qualquer aceleração ou mudança de desenho:
+
+1. ler "Feitas", "Pendentes" e "Descartada" do `docs/MELHORIAS.md`;
+2. procurar a ideia pelo mecanismo, não só pelo nome:
+   `grep -rniE "contexto|reus|reaproveit|cache|aquecid" docs`, e
+   `git log --oneline -S'<termo>' -- src docs`;
+3. se já foi tentada, dizer ao usuário o que se mediu e **o que mudou** desde
+   então. Sem diferença concreta, não refazer.
+
+O caso: o decodificador reusado de 2026-12-23 repetia o `WARM` de 2026-09-14, e
+só vale porque a nota deixou de ser a imagem. Isso apareceu depois do código
+pronto.
+
 ## 1. Ambiente
 
 ```bash
