@@ -1,6 +1,6 @@
 /* leitor_pb.h -- leitor de slices P e B em CABAC, so a sintaxe, com estado copiavel por MB.
  *
- * Nao reconstroi imagem nem vetor: no CABAC, o que se le depende so do que ja foi lido no
+ * Nao reconstroi imagem: no CABAC, o que se le depende so do que ja foi lido no
  * proprio slice (nem a referencia nem o modo direto mudam a leitura). Cobre o que o filme
  * usa: Main, progressivo, 4:2:0, sem transformada 8x8; todos os tipos de MB de P e B e os
  * intra dentro deles. Ordem e contextos: norma 7.3.5 e 9.3.3.1, conferidos nos P e B integros
@@ -14,10 +14,14 @@
  *   - bit de CBP aceso sem nenhum coeficiente: 8x8 de luma (3,15 milhoes), AC do I16x16
  *     (51 mil), DC de croma (1,03 milhao), AC de croma (147 mil);
  *   - MB direto de B sem residuo (984 mil): ele escreve pulado;
- *   - em 8x8, sub-bloco menor que 8x8 ou direto (6,8 mil). */
+ *   - em 8x8, sub-bloco menor que 8x8 ou direto (6,8 mil);
+ *   - em P, vetor acima de 144 pixels ou bloco mais de 32 pixels fora da imagem. O vetor inteiro
+ *     so se calcula em P (em B o direto depende de outro quadro); conferido com os 389.396 que o
+ *     FFmpeg exporta em 2334-2358 e 3320-3347: iguais. Em B vale so a diferenca, no dobro disso. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stddef.h>
 #include "../anchor/tabelas_cabac.h"
 #include "leitor_pb_ctx.h"
 #define W 120
@@ -28,15 +32,21 @@ static int QP, TB, MODELO, NR[2], HABITO = 1;       /* TB: 1 = slice B */
 
 /* O que um MB deixa para o da direita e o de baixo: blocos da ultima fileira/coluna */
 typedef struct { u8 aqui, skip, direto, intra, i16, cbp, cipr; u8 ref[2][2]; u8 mvd[2][4][2]; unsigned cbf; } Viz;
+/* Vetor de um bloco 8x8 num slice P: r = referencia, -1 = intra, -2 = nao existe */
+typedef struct { signed char r; short x, y; } V;
 typedef struct {
     int rng, off; long pos; u8 st[P_N], mps[P_N];
     Viz cima[W], esq; int mb, dq; u8 morto;
+    /* so em P, e so copiado em P: vetores da fileira de cima, da esquerda e do canto de cima a esquerda */
+    V vc[W][2], ve[2], vd;
 } P;
+static inline void copia(P *d, const P *s) { memcpy(d, s, TB ? offsetof(P, vc) : sizeof *s); }
 /* trocas pedidas, em ordem crescente */
 #define MAXT 6
 typedef struct { long t[MAXT]; int n; } T;
 static __thread const T *tr;
 static __thread int e_mvd, e_niv, e_dq;             /* maiores valores lidos no MB: para medir */
+static __thread V e_v[4], e_sk; static __thread int e_tam, e_cbp;    /* vetores do MB P, o do pulado, a particao (-1 pulado, -2 intra) e o cbp: idem */
 
 static inline int rd(P *s) {
     int b = s->pos < nbits ? (dado[s->pos >> 3] >> (7 - (s->pos & 7))) & 1 : 0;
@@ -59,6 +69,13 @@ static int eg(P *s, int k) {
     while (k--) if (byp(s)) b |= 1 << k;
     return v + b;
 }
+/* limites do codificador, medidos nos P integros, em quartos de pixel: batem exatos em varios quadros */
+#define V_MAX 576                                   /* vetor: 144 pixels para cada lado */
+#define V_FORA 128                                  /* bloco 8x8 fora da imagem (1920x1088): 32 pixels */
+static inline int vetor_impossivel(int x, int y, int bx, int by) {      /* bx, by: canto do bloco 8x8, em pixels */
+    return abs(x) > V_MAX || abs(y) > V_MAX || bx*4 + x < -V_FORA || by*4 + y < -V_FORA
+        || bx*4 + x > (W*16-8)*4 + V_FORA || by*4 + y > (H*16-8)*4 + V_FORA;
+}
 /* tipos de bloco: 0 DC16, 1 AC16, 2 luma 4x4, 3 DC croma, 4 AC croma */
 static const int NC[5]={16,15,16,4,15}, INI[5]={0,1,0,0,1}, C2M[5]={4,4,4,3,4};
 static int bloco(P *s, int t, int inc) {
@@ -77,12 +94,14 @@ static int bloco(P *s, int t, int inc) {
     }
     return 1;
 }
-static int mvd1(P *s, int k, int soma) {
-    if (!bin(s, P_MV0 + 5*k + (soma < 3 ? 0 : soma > 32 ? 3 : 2))) return 0;
+static int mvd1(P *s, int k, int soma, int *val) {
+    *val = 0; if (!bin(s, P_MV0 + 5*k + (soma < 3 ? 0 : soma > 32 ? 3 : 2))) return 0;
     int b = P_MV1 + 5*k, u = 0;
     if (bin(s, b)) { int l = 1; while (l && u < 7) { l = bin(s, b + (u == 0 ? 1 : u == 1 ? 2 : 3)); u++; } if (l) u = 8 + eg(s, 3); }
-    byp(s); if (++u > e_mvd) e_mvd = u;
+    int neg = byp(s); if (++u > e_mvd) e_mvd = u;
+    *val = neg ? -u : u;
     if (u > 8192) s->morto = 1;                      /* vetor vai de -2048 a 2047,75: diferenca maxima 16384 quartos */
+    if (HABITO && u > 2*V_MAX) s->morto = 1;
     return u > 100 ? 100 : u;
 }
 static int refi(P *s, int inc, int n) {
@@ -90,6 +109,15 @@ static int refi(P *s, int inc, int n) {
     int r = 1; if (bin(s, P_REF + 4)) { r = 2; while (bin(s, P_REF + 5)) if (++r > 31) break; }
     if (r >= n) s->morto = 1;
     return r;
+}
+/* predicao do vetor (norma 8.4.1.3): vizinhos A esquerda, B cima, C cima-direita, D cima-esquerda */
+static inline int med3(int a, int b, int c) { return a > b ? (b > c ? b : a > c ? c : a) : (a > c ? a : b > c ? c : b); }
+static V mediana(V a, V b, V c, V d, int ref) {
+    if (c.r == -2) c = d;
+    V v = a; v.r = ref; if (b.r == -2 && c.r == -2 && a.r != -2) return v;
+    int n = (a.r == ref) + (b.r == ref) + (c.r == ref);
+    if (n == 1) { v = a.r == ref ? a : b.r == ref ? b : c; return v; }
+    v.x = med3(a.x, b.x, c.x); v.y = med3(a.y, b.y, c.y); return v;
 }
 /* mb_type intra dentro de P ou B: 0 = I4x4; senao I16x16 com o cbp em *cbp; -1 = I_PCM */
 static int mb_intra(P *s, int c0, int *cbp) {
@@ -108,6 +136,15 @@ static void le_mb(P *s) {
     int mx = s->mb % W; Viz *C = s->mb >= W ? &s->cima[mx] : NULL, *E = mx ? &s->esq : NULL, m; memset(&m, 0, sizeof m); m.aqui = 1;
     int cbp = 0, dir = 0, i4 = 0, t = 0, dq = 0;
     u8 ref[2][4] = {{0}}, mvd[2][16][2]; memset(mvd, 0, sizeof mvd); e_mvd = e_niv = e_dq = 0;
+    /* vetores (P): vizinhos do MB, o do MB pulado e os quatro 8x8 deste */
+    static const V NADA = {-2,0,0}, INTRA = {-1,0,0}; V va[2], vb[2], vcd, vdd, u[4], sk = {0,0,0};
+    if (!TB) {
+        va[0] = E ? s->ve[0] : NADA; va[1] = E ? s->ve[1] : NADA; vb[0] = C ? s->vc[mx][0] : NADA; vb[1] = C ? s->vc[mx][1] : NADA;
+        vcd = C && mx < W-1 ? s->vc[mx+1][0] : NADA; vdd = C && mx ? s->vd : NADA;
+        if (E && C && (va[0].r || va[0].x || va[0].y) && (vb[0].r || vb[0].x || vb[0].y)) sk = mediana(va[0], vb[0], vcd, vdd, 0);
+        for (int i = 0; i < 4; i++) u[i] = sk;
+        e_sk = sk; e_tam = -1; e_cbp = 0;
+    }
     if (bin(s, (TB ? P_MBB+7 : P_MBT) + (E && !E->skip) + (C && !C->skip))) { m.skip = m.direto = 1; goto fim; }
     {
     int np = 0, lis[4] = {0}, forma[4] = {0}, tam = 0;   /* tam: 0 = 16x16, 1 = 16x8, 2 = 8x16, 3 = 8x8 */
@@ -131,6 +168,7 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if (HABITO && (!q || q > 3))
         else { int q = b < 8 ? b + 3 : b == 14 ? 11 : 0; if (!q) q = ((b << 1) | bin(s, P_MBB+6)) - 4;
             if (q == 3) { np = 1; lis[0] = 3; } else { tam = q & 1 ? 2 : 1; np = 2; lis[0] = BL[(q-4) >> 1][0]; lis[1] = BL[(q-4) >> 1][1]; } }
     }
+    if (!TB) { e_tam = m.intra ? -2 : tam; if (m.intra) for (int i = 0; i < 4; i++) u[i] = INTRA; else for (int i = 0; i < 4; i++) u[i] = NADA; }
     if (m.intra) {
         if (t < 0) { s->morto = 1; return; }
         i4 = !t; m.i16 = t; if (i4) for (int k = 0; k < 16; k++) if (!bin(s, P_IPR)) { bin(s, P_IPR+1); bin(s, P_IPR+1); bin(s, P_IPR+1); }
@@ -139,17 +177,28 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if (HABITO && (!q || q > 3))
     } else if (!dir) {
         /* geometria: canto (em blocos 4x4) e tamanho de cada particao */
         static const u8 X[4][4]={{0},{0,0},{0,2},{0,2,0,2}}, Y[4][4]={{0},{0,2},{0,0},{0,0,2,2}}, LW[4]={4,4,2,2}, LH[4]={4,2,4,2};
+        signed char rf[4] = {0};
         for (int l = 0; l <= TB; l++) if (NR[l] > 1) for (int i = 0; i < np; i++) if (lis[i] >> l & 1) {
             int x = X[tam][i] >> 1, y = Y[tam][i] >> 1;
             int a = x ? ref[l][2*y] : E ? E->ref[l][y] : 0, b = y ? ref[l][x] : C ? C->ref[l][x] : 0;
-            int r = refi(s, a + 2*b, NR[l]) > 0; if (s->morto) return;
+            int r = refi(s, a + 2*b, NR[l]); if (s->morto) return;
+            if (!l) rf[i] = r;
+            r = r > 0;
             for (int yy = y; yy < y + LH[tam]/2; yy++) for (int xx = x; xx < x + LW[tam]/2; xx++) ref[l][2*yy+xx] = r;
         }
         for (int l = 0; l <= TB; l++) for (int i = 0; i < np; i++) if (lis[i] >> l & 1) {
             int fo = forma[i], w = fo >= 2 ? 1 : LW[tam], h = fo == 1 || fo == 3 ? 1 : LH[tam];
             for (int y = Y[tam][i]; y < Y[tam][i] + LH[tam]; y += h) for (int x = X[tam][i]; x < X[tam][i] + LW[tam]; x += w) {
-                u8 *a = x ? mvd[l][4*y+x-1] : E ? E->mvd[l][y] : NULL, *b = y ? mvd[l][4*y-4+x] : C ? C->mvd[l][x] : NULL; int v[2];
-                for (int k = 0; k < 2; k++) { v[k] = mvd1(s, k, (a ? a[k] : 0) + (b ? b[k] : 0)); if (s->morto) return; }
+                V p; if (!TB) {                      /* o previsto; em 8x8 so vale sem sub-bloco menor (HABITO) */
+                    int X8 = x >> 1, Y8 = y >> 1, ref = rf[i];
+                    V A = X8 ? u[2*Y8] : va[Y8], B = Y8 ? u[X8] : vb[X8], D = X8 ? (Y8 ? u[0] : vb[0]) : Y8 ? va[0] : vdd, C1;
+                    if (LW[tam] == 4) C1 = Y8 ? NADA : vcd; else if (Y8) C1 = X8 ? NADA : u[1]; else C1 = X8 ? vcd : vb[1];
+                    V Cd = C1.r == -2 ? D : C1;
+                    p = tam == 1 && !Y8 && B.r == ref ? B : tam == 1 && Y8 && A.r == ref ? A : tam == 2 && !X8 && A.r == ref ? A : tam == 2 && X8 && Cd.r == ref ? Cd : mediana(A, B, C1, D, ref);
+                    p.r = ref; }
+                u8 *a = x ? mvd[l][4*y+x-1] : E ? E->mvd[l][y] : NULL, *b = y ? mvd[l][4*y-4+x] : C ? C->mvd[l][x] : NULL; int v[2], dv[2];
+                for (int k = 0; k < 2; k++) { v[k] = mvd1(s, k, (a ? a[k] : 0) + (b ? b[k] : 0), &dv[k]); if (s->morto) return; }
+                if (!TB) { p.x += dv[0]; p.y += dv[1]; for (int yy = y>>1; yy < (y+h+1)>>1; yy++) for (int xx = x>>1; xx < (x+w+1)>>1; xx++) { u[2*yy+xx] = p; if (HABITO && vetor_impossivel(p.x, p.y, mx*16 + xx*8, (s->mb/W)*16 + yy*8)) { s->morto = 1; return; } } }
                 for (int yy = y; yy < y+h; yy++) for (int xx = x; xx < x+w; xx++) { mvd[l][4*yy+xx][0] = v[0]; mvd[l][4*yy+xx][1] = v[1]; }
             }
         }
@@ -161,7 +210,7 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if (HABITO && (!q || q > 3))
             cbp |= bin(s, P_CBP0 + a + 2*b) << b8; }
         if (bin(s, P_CBP1 + (E && E->cbp > 15) + 2*(C && C->cbp > 15))) cbp += bin(s, P_CBP2 + (E && (E->cbp>>4) == 2) + 2*(C && (C->cbp>>4) == 2)) ? 32 : 16;
     }
-    m.cbp = cbp; if (!cbp && !m.i16) { if (dir && HABITO) { s->morto = 1; return; } goto fim; }
+    m.cbp = cbp; e_cbp = cbp; if (!cbp && !m.i16) { if (dir && HABITO) { s->morto = 1; return; } goto fim; }
     if (bin(s, P_DQ + (s->dq != 0))) { dq = 1; if (bin(s, P_DQ+2)) { dq = 2; while (bin(s, P_DQ+3)) if (++dq > 104) break; } if (dq > e_dq) e_dq = dq; if (HABITO || dq > 52) { s->morto = 1; return; } }
     int f = m.intra;                                 /* vizinho que nao existe conta 1 em MB intra */
 #define VE(bit) (E ? (E->cbf >> (bit)) & 1 : f)
@@ -188,6 +237,7 @@ fim:
     s->cima[mx] = m;
     for (int l = 0; l < 2; l++) { for (int i = 0; i < 2; i++) m.ref[l][i] = ref[l][2*i+1]; for (int i = 0; i < 4; i++) memcpy(m.mvd[l][i], mvd[l][4*i+3], 2); }
     s->esq = m; s->mb++;
+    if (!TB) { memcpy(e_v, u, sizeof u); s->vd = vb[1]; s->ve[0] = u[1]; s->ve[1] = u[3]; s->vc[mx][0] = u[2]; s->vc[mx][1] = u[3]; }
 }
 static void inicia(P *s, long bit0) {
     memset(s, 0, sizeof *s); s->rng = 510; s->pos = bit0; for (int i=0;i<9;i++) s->off=(s->off<<1)|rd(s);

@@ -39,7 +39,7 @@ static inline void anda(P *w) { while (!w->morto && w->mb < W*H) { le_mb(w); if 
 static void parte(P *w, long u, const T *t) {
     tr = t; if (u < bit0 + 9) { inicia(w, bit0); return; }
     int a = 0, b = d; while (a < b) { int m = (a + b + 1) / 2; if (ck[m].pos <= u) a = m; else b = m - 1; }
-    *w = ck[a];
+    copia(w, &ck[a]);
 }
 static void diz(const P *w, const T *t) {
     if (w->mb > topo) topo = w->mb;
@@ -52,10 +52,10 @@ static void abre(P *g, const T *t, int faltam) {
     if (!faltam) { tr = t; anda(g); feitas++; diz(g, t); return; }
     T n = *t; n.n++; long x = t->t[t->n-1] + 1; P g0;
     while (!g->morto && g->mb < W*H) {
-        g0 = *g; tr = t; le_mb(g); if (g->pos > nbits + 9) g->morto = 1;
+        copia(&g0, g); tr = t; le_mb(g); if (g->pos > nbits + 9) g->morto = 1;
         for (; x < g->pos && x < nbits; x++) {
             if (faltam > 1 && x % passo2) continue;
-            n.t[n.n-1] = x; P w; if (x < bit0 + 9) parte(&w, x, &n); else w = g0; abre(&w, &n, faltam-1);
+            n.t[n.n-1] = x; P w; if (x < bit0 + 9) parte(&w, x, &n); else copia(&w, &g0); abre(&w, &n, faltam-1);
         }
     }
     diz(g, t);

@@ -22,7 +22,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
 
-REGRA = 'habitos1'                       # muda se as regras do leitor_pb.h mudarem
+REGRA = 'habitos2'                       # muda se as regras do leitor_pb.h mudarem
 EXE = os.path.abspath('leitor_pb.exe'); BLOCO = 1000
 
 
