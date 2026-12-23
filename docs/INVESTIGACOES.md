@@ -346,6 +346,50 @@ O que resolveu o quadro B foi o mesmo que resolveu o P: a corrida limpa sobre
 o excesso de borda (`CRITERIOS.md`, §"Juiz de borda"). A falha antiga em B
 (2348, verdade em 7º) era o pior bloco, não o sinal.
 
+### DESCARTADO em 2026-12-23: consertar o IDR 2304 guiado por uma imagem
+
+**A ideia:** na zona densa do IDR 2304 (~3,5% dos bits trocados) a sintaxe não
+diz qual troca é a certa. Uma imagem parecida com a verdadeira talvez dissesse,
+bloco a bloco: decodificar abrindo um ramo por troca possível e ficar com os
+que mais parecem com o guia. O critério combinado era passar antes num IDR
+íntegro, o 2333, e parar se falhasse.
+
+**O teste** (`tools/lab/guia_idr.c`, `guia_teste.py`, `guia_ajuste.py`): 3,5%
+de trocas plantadas em 500 bytes de três trechos do 2333, numa cópia. O guia
+era a própria imagem certa com ruído gaussiano de 1 ou 2 níveis. A nota soma os
+pixels, o preço de cada troca e o que o guia diz dos modos, do tipo e do cbp
+(ajustado nos MBs 5.000–7.199, fora dos trechos testados).
+
+Em que bloco, contado do começo do trecho, a sequência certa de trocas saiu do
+feixe (3.000 ramos, até 6 trocas novas por passo):
+
+| trecho | guia com ruído 1 | guia com ruído 2 |
+|---|---|---|
+| byte 85 (1ª fileira de cena) | 1º | 1º |
+| byte 30.000 | 27º | 5º |
+| byte 90.000 | 4º | 4º |
+
+- A cena do 2304 tem uns 6 mil blocos.
+- **Não era só falta de ramos:** numa versão anterior (até 2 trocas por passo,
+  sem o modelo de sintaxe), 60.000 ramos caíram nos mesmos blocos que 3.000 nos
+  três trechos com ruído 1.
+- **O ramo eleito é falso:** nas corridas que chegaram ao resultado, menos de
+  um quarto das trocas dele eram verdadeiras (8 de 40 no byte 90.000, ruído 2).
+- **O guia real é pior que o do teste:** entre um IDR íntegro e o quadro
+  anterior, com o melhor deslocamento por bloco, o erro mediano foi 6,5 (3348),
+  2,0 (3397), 4,3 (3426) e 54,7 (3368, corte de cena).
+
+**O que isto não prova:** que seja impossível. A busca tem limites (feixe,
+trocas e tentativas por passo), e a informação que o guia dá por bit não foi
+medida. Foi testado o 2333, com ruído sintético, e não o 2304.
+
+**Só reabrir com** um guia muito melhor que o quadro vizinho, ou com um juiz
+que não seja a semelhança com a imagem. Mais feixe ou mais ajuste, não.
+
+**O que fica:** um decodificador de slice I em C (I4x4 e I16x16, CABAC, croma),
+igual ao FFmpeg em todos os pixels do 2333, com estado copiável no meio do
+quadro. Também leu inteiros o 3319 e o 3397, sem comparar os pixels.
+
 ### Ainda em aberto
 
 - **Anomalia do início do NAL:** 20% dos prefixos e 17% dos slice headers
