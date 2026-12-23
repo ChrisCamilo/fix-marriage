@@ -2699,6 +2699,32 @@ Errar três contextos por um estado já derruba a leitura, e a melhor estimativa
 erra mais de 150. **Não repetir** com contextos estimados nem com mais velocidade. Só reabrir
 com um modo de saber os contextos exatos.
 
+## O áudio: os tamanhos se leem no próprio AAC (2026-12-23)
+
+O `mdat` do áudio tem o mesmo dano de 48 KB: 3.577 dos 5.390 pacotes estão em bytes limpos.
+Mas o `stsz` dele caiu num bloco ruim do `moov` (3.770 entradas), o `build` chutava os tamanhos
+ilegíveis, e cortava som intacto no lugar errado.
+
+**Leitura:** o menor corte de um pacote que ainda decodifica é o tamanho dele (300 de 300
+conhecidos, nenhum corte menor passa). `tools/arquivo/aac_tamanhos.c` junta isso com os bits
+da tabela e a soma exata de cada chunk.
+
+| | resultado |
+|---|---|
+| pacotes limpos lidos | 3.548 de 3.577, mais 25 em bloco ruim |
+| controle: parte limpa da tabela estragada em 3,5% dos bits | 1.129 de 1.129 lidos em bytes limpos; 390 de 487 estimados |
+| bits trocados na tabela, pelos tamanhos lidos | 3,49%, a taxa dos blocos ruins |
+| chunks que somam o espaço exato | 345 de 345 |
+
+**O decodificador AAC guarda estado sujo.** Depois de certos lixos ele recusa ou emudece os
+pacotes bons, e o `avcodec_flush_buffers` não limpa: a primeira versão da ferramenta leu 977
+pacotes em vez de 3.548, e no filme o som sumia perto dos 20 s até o fim. Por isso a ferramenta
+abre um decodificador por posição, e o `build` põe silêncio no lugar dos 1.817 pacotes que não
+se leem. **Quadro de áudio emitido não prova som:** 3.582 saíam, 3.036 mudos. Medir o nível.
+
+**O que falta não volta:** 38,8 s, com ~3,5% dos bits trocados. O silêncio é reconstrução; os
+bits certos do `stsz` não foram para o `patches.txt`.
+
 ## Levantamento: onde a busca de 1–2 bits ainda tem chance (2026-12-23)
 
 Medido com o `mapa` sobre o `patches.txt` de 6.608 linhas. Pergunta: que quadro
