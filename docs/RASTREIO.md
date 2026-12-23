@@ -2759,9 +2759,14 @@ o lugar; o bit exato pode empatar.
 **Para rodar:** `python tools/buscas/pares_pb.py logs/pares_pb` (salva e retoma;
 `--janela` maior só faz os blocos que faltam).
 
-**Nos IDRs as regras também valem** (medido numa cópia, ainda não no `idr_pares.c`):
-os 7 íntegros seguem inteiros; em 11 quebrados, os pares caem de 218 para 77 milhões
-e a estimativa dos 124, com a máquina ocupada, de 9,5 h para 2 h.
+**Nos IDRs a regra do bloco vazio também vale**, e está no `idr_pares.c` (`HABITO=0`
+desliga). Os 7 íntegros seguem inteiros; de 245 erros plantados em 5 deles, a leitura
+nunca para antes do erro e para em 67 bytes na mediana (eram 221); os últimos 700 bytes
+cobrem 99% (eram 87%). Em 6 de 6 IDRs com dois erros plantados, só o par certo sai. Em
+11 quebrados, os pares caem de 218 para 77 milhões; o ritmo nos íntegros, com a máquina
+livre, foi de 500 a 830 mil pares/s. Os 124 com 1.000 bytes: ~2 h medidas com a máquina
+ocupada, menos com ela livre. **A busca nos 124 não foi feita:** começou e o usuário
+pediu para parar; o pouco que rodou está salvo em `logs/pares_idr`.
 
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 

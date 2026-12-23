@@ -36,7 +36,7 @@ que ele passa, antes de ler um zero (armadilhas 33 e 45).
 |---|---|
 | que bit faz o quadro andar mais (k = 1 ou 2) | `avanco`, em etapas pelo `tools/buscas/encadeia.py` |
 | dois erros perto num quadro, nenhum bit sozinho se decide | `tools/buscas/busca_2bits.py` (~2.000 pares/s com `PREFIXO` em B não-referência; salva e retoma) |
-| dois erros perto num IDR | `tools/buscas/pares_idr.py` (~130 mil pares/s; ~5 h para os 124; salva e retoma). 1 bit em IDR já está encerrado (RASTREIO, 2026-12-23) |
+| dois erros perto num IDR | `tools/buscas/pares_idr.py` (até ~2 h para os 124 com a regra do bloco vazio, ainda não feita; salva e retoma). 1 bit em IDR já está encerrado (RASTREIO, 2026-12-23) |
 | 1 a 3 erros num P ou B | `tools/buscas/pares_pb.py` (salva e retoma; todos os quebrados com 2 trocas em ~20 min). 1 troca, e 2 com a 1ª nos últimos 3.000 bits, já encerradas (RASTREIO, 2026-12-23). Fechar não dispensa a imagem: duas trocas podem empatar |
 | as melhores combinações por MB alcançado | `varrek` |
 | quantos MBs cabem em k bytes | `corta` |
