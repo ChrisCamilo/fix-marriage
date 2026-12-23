@@ -116,6 +116,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
     buscas/             apoio às varreduras do reparador.c (fm-varredura)
       encadeia.py       busca por etapas com o modo `avanco`
       busca_2bits.py    2 bits num quadro: zona do 1º × até onde ele para; retoma
+      pares_idr.py      2 bits nos IDRs quebrados, só pela sintaxe; salva e retoma
       prefixo.py        quadros sintéticos para o PREFIXO= do avanco: ~5x
                         mais rápido no fim do GOP
     anchor/             recodificação CABAC (planos 2 e 5, skill fm-cabac):
