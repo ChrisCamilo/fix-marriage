@@ -72,6 +72,7 @@ entrada, que valem para o próximo lote do mesmo tipo:
 | quadro inteiro recodificado (conteúdo todo conhecido) | trocas uniformes, com estatística de trocas independentes; o NAL corrigido fecha no tamanho exato; JM e ffmpeg sem erro; imagem exata; `mapa` muda só no quadro; controle: o irmão íntegro recodificado bate em 0 bits. Uma a uma as linhas não fecham nada — só juntas | `data/lotes/patches_f11.txt`, `data/lotes/patches_gemeos.txt` |
 | tarja de cima recodificada | comparação **no NAL, byte a byte** (no RBSP, escape trocado desloca tudo); nível A: P/B a distância 1–3 com 16+ bits iguais depois da última troca; nível B: folga ≥ 10 bits; nível I: IDR com dano uniforme, ≤ 12 diferenças por janela de 64 bits; só quadro que parava na tarja e que o `mapa` faz avançar | `data/lotes/patches_cabeca*.txt` |
 | irmãos de GOP | bytes gêmeos do começo do slice diferentes de **todos** os irmãos sãos do mesmo grupo (tipo, cabeçalho, QP, n0/n1); cabeçalho inválido remontado pelos campos esperados, sem empate; nenhum quadro recua no `mapa` | `data/lotes/patches_irmaos.txt` |
+| fecho pela sintaxe | aprovado **só para o bit do 336** (2026-12-23); condição geral ainda sem aprovação. O que ele cumpriu: uma troca só, única entre todas as de 1 bit do quadro; os 8.160 MBs lidos e o bit de parada no lugar; o ffmpeg confirma e nenhum outro quadro muda no `mapa` | `data/lotes/patches_fecho.txt` |
 | escape `00 00 02` → `03` | pela estatística dos quadros bons (705 escapes contra 2 casos da alternativa de 1 bit) e conferindo o `mapa` de cada quadro; `00 00 00` não entra (voltar custa 2 bits). **Com o NAL cortado, o `mapa` não julga escape** — o avanço era falso, e restaurar pode recuar o quadro para o dano real | `data/lotes/deterministicos.txt` |
 
 **Depois de todo lote, rodar `python tools/escapes/proibidas.py`**: nenhuma sequência
@@ -100,14 +101,14 @@ conclusões falsas neste projeto. As três que mais enganam:
 Não mexer no `weighted_pred_flag`: ele fica em 1.
 
 Depois de gerar patches novos, revalidar com `BASE_N=1338 ... verify`. Espera-se
-hoje **`0 válidos, 11 falsos, 5259 determinísticos pulados`** (os 512 de
+hoje **`0 válidos, 11 falsos, 5260 determinísticos pulados`** (os 512 de
 `data/lotes/deterministicos.txt`, os 812 de `data/lotes/patches_cabecalho.txt`, os 33 de
 `data/lotes/patches_cauda.txt`, os 475 de `data/lotes/patches_cauda_pb.txt`, os 873 de
 `data/lotes/patches_f11.txt`, os 943 de `data/lotes/patches_cabeca.txt`, os 406 de
 `data/lotes/patches_gemeos.txt`, os 325 de `data/lotes/patches_cabeca_b.txt`, os 48 de
 `data/lotes/patches_cabeca_f15.txt`, os 127 de `data/lotes/patches_cabeca_fis.txt`, os 13 de
-`data/lotes/patches_cabeca_gop29.txt`, os 15 de `data/lotes/patches_cabeca_gop58.txt` e os 677 de
-`data/lotes/patches_irmaos.txt`), e os 11 falsos são
+`data/lotes/patches_cabeca_gop29.txt`, os 15 de `data/lotes/patches_cabeca_gop58.txt`, os 677 de
+`data/lotes/patches_irmaos.txt` e o 1 de `data/lotes/patches_fecho.txt`), e os 11 falsos são
 todos explicados — nenhum é patch ruim:
 
 | falsos | frames | leitura |

@@ -117,6 +117,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       encadeia.py       busca por etapas com o modo `avanco`
       busca_2bits.py    2 bits num quadro: zona do 1º × até onde ele para; retoma
       pares_idr.py      2 bits nos IDRs quebrados, só pela sintaxe; salva e retoma
+      pares_pb.py       1 a 3 bits nos P e B quebrados, idem
       prefixo.py        quadros sintéticos para o PREFIXO= do avanco: ~5x
                         mais rápido no fim do GOP
     anchor/             recodificação CABAC (planos 2 e 5, skill fm-cabac):
@@ -167,6 +168,9 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         guia_ajuste.py e guia_teste.py
       idr_pares.c       1 e 2 trocas num IDR só pela sintaxe, retomando do
                         estado salvo (111 mil pares/s)
+      leitor_pb.c       o mesmo para P e B, 1 a 3 trocas, com os hábitos do
+                        codificador (2 a 3 milhões/s em B); com leitor_pb.h,
+                        leitor_pb_ctx.h e guia_pb.py
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
@@ -176,12 +180,13 @@ raiz/                   só o que todo comando cita, e o que nunca se move
     original/
       CHECKSUMS.txt     SHA-256 do original, para detectar novo bit-rot nele
     lotes/              o que JÁ ENTROU no patches.txt, linha a linha, um
-                        arquivo por lote -- as 13 listas que o verify pula:
+                        arquivo por lote -- as 14 listas que o verify pula:
                         deterministicos.txt, patches_cabecalho.txt,
                         patches_cauda.txt, patches_cauda_pb.txt,
                         patches_f11.txt, patches_cabeca.txt e os
                         patches_cabeca_{b,f15,fis,gop29,gop58}.txt,
-                        patches_gemeos.txt, patches_irmaos.txt; e o
+                        patches_gemeos.txt, patches_irmaos.txt,
+                        patches_fecho.txt; e o
                         cauda_auditoria.txt (as 32 caudas que saíram)
     propostas/          candidatos -- NÃO são patches, cada um traz sua
                         condição de promoção escrita: cabecalho_slice.txt,
@@ -228,7 +233,7 @@ agente faz os commits e nunca roda `git push`. O `.mp4` e o binário compilado
 ficam fora do versionamento (ver `.gitignore`); a integridade do original é
 conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 
-**Composição do `patches.txt` — 6.608 linhas:**
+**Composição do `patches.txt` — 6.609 linhas:**
 
 | faixa | quantas | o que é |
 |---|---|---|
@@ -254,6 +259,7 @@ conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 | 5931–6605 | 675 | **o que os irmãos de GOP provam, no filme inteiro** (2026-10-01, `tools/cabecalho/varre_irmaos.py`, níveis A e B): **A** — bytes gêmeos do começo do slice (tarja de cima e o escape antes da cena) diferentes de todos os irmãos sãos do mesmo grupo (mesmo tipo, tamanho de cabeçalho, QP, n0/n1); **B** — cabeçalho inválido ou incoerente remontado pelos campos esperados (montador conferido em 3.076 cabeçalhos), sem empate. Saíram 25 determinísticas do `slice_type` que casavam com o `nal_ref_idc` corrompido (armadilha 63). `mapa`: 305 quadros andam, nenhum recua — 186 passam a tarja, 102 que não tinham imagem passam a sair; `serie` 165 igual; nenhuma sequência proibida criada. Fica fora o nível C (41 cabeçalhos com empate) e os 147 em que a correção não muda nada. Linha a linha em `data/lotes/patches_irmaos.txt` |
 | 6606–6607 | 2 | **a tarja do P 137** (GOP 128, 2026-10-01): os 2 bits que o separam do irmão 141 (mesmo QP e n0; bytes idênticos até a cena) — o censo da cabeça aponta os mesmos. A varredura dos irmãos não o pegava (exige 2 irmãos sãos). `mapa`: 137 de 97 a 970, nada mais muda; `serie` igual. Também em `data/lotes/patches_irmaos.txt` |
 | 6608 | 1 | **o `21` → `01` do fim do IDR 1773** (2026-10-01): o 2º byte da violação de escape `00 00 03 21` (o `02` → `03` já estava). Das 23 trocas de 1 bit que desfazem a violação, só esta fecha a fileira 67 da tarja recodificada em distância 0 (as outras deixam 3–4) e é a melhor desde a 66. Tinha saído em 2026-09-25 com o lote da cauda; volta com a prova nova. Não muda imagem (o 1773 quebra no byte ~32.721, MB 6.940). Também em `data/lotes/deterministicos.txt` |
+| 6609 | 1 | **o quadro 336 lido até o fim** (2026-12-23, `11948030 2`): a única troca que fecha entre as 116,7 milhões de trocas de 1 bit possíveis nos 2.265 P e B quebrados. `mapa`: só o 336 muda (MB 1.033 → 8.160); `serie` 165 igual. A imagem segue ruim: o IDR 323 e o P 335 estão quebrados. Também em `data/lotes/patches_fecho.txt` |
 
 **18 pares de linhas duplicadas** se cancelam de propósito (XOR duas vezes é
 identidade), desfazendo reparos que foram aceitos por engano. Conferido par a
