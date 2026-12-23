@@ -357,35 +357,40 @@ Fase 2 do [`PLANO_DANO_DENSO_LAB.md`](planos/fechados/PLANO_DANO_DENSO_LAB.md), 
 íntegros, erros plantados a uma distância média, e ~150 trocas de 1 bit por lista, com a que desfaz o 1º
 erro entre elas. A nota soma a evidência da §5, ajustada só na cópia. 478 casos no filme, 960 na cópia.
 
+**Corrigido no mesmo dia:** 4 dos 12 GOPs do banco da cópia (174, 609, 1044 e 1479) estavam também no ajuste.
+O `nota` agora os tira do ajuste, e os números abaixo são os refeitos. O filme nunca entrou no ajuste.
+
 Posto do certo **no filme** (0 = primeiro, 0,5 = acaso):
 
 | erros a cada | P: até onde chegou | P: evidência | B: até onde chegou | B: evidência |
 |---|---|---|---|---|
-| 28 bits | 0,46 | 0,49 | 0,44 | 0,39 |
-| 100 bits | 0,41 | **0,31** | 0,28 | **0,16** |
-| 300 bits | 0,27 | **0,16** | 0,14 | **0,08** |
-| 1.000 bits | 0,12 | **0,05** | 0,06 | **0,02** |
-| 3.000 bits | 0,04 | **0,00** | 0,01 | 0,01 |
+| 28 bits | 0,46 | 0,51 | 0,44 | 0,35 |
+| 100 bits | 0,41 | **0,33** | 0,28 | **0,15** |
+| 300 bits | 0,27 | **0,14** | 0,14 | **0,06** |
+| 1.000 bits | 0,12 | **0,05** | 0,06 | 0,04 |
+| 3.000 bits | 0,04 | **0,00** | 0,01 | 0,04 |
 
-O certo sai em primeiro em 67% (P) e 75% (B) dos casos a 1.000 bits, contra 27% e 42%. **A 28 bits, a
-densidade dos blocos ruins, a diferença não se distingue de zero** (+0,03 e -0,05, com erro de 0,05).
+O certo sai em primeiro em 67% (P) e 69% (B) dos casos a 1.000 bits, contra 27% e 42%. **A 28 bits, a
+densidade dos blocos ruins, não há ganho em P** (+0,04, com erro de 0,05), e em B ele fica no limite do erro
+(-0,09, com erro de 0,05): mesmo ali o certo fica, em média, depois de um terço da lista.
 
 **Eleger sozinho.** O escore é a folga para o 2º colocado, que na cópia elege mais que a nota do 1º. O
-limiar é o maior falso da cópia: 43,6 bits em P e 52,4 em B.
+limiar é o maior falso da cópia: 40,4 bits em P e 47,4 em B.
 
 | no filme | certos eleitos | falsos, com o certo na lista | falsos, sem o certo |
 |---|---|---|---|
-| P (240 casos) | 37 | 0 | **1** |
-| B (238 casos) | 29 | 0 | 0 |
+| P (240 casos) | 37 | **1** | **2** |
+| B (238 casos) | 26 | 0 | 0 |
 
-Nenhum certo é eleito a 28 ou a 100 bits. O falso é do 3433, a 100 bits. O GOP dele (3426) já era o que
-mais fugia dos outros na §5, e as seis maiores folgas de falso em P vêm todas de lá.
+Nenhum certo é eleito a 28 ou a 100 bits. Os falsos são do 3433 (100 bits, folga
+de 48,2) e do 3429 (28 bits, 40,8, com e sem o certo). O GOP deles (3426) já era o que mais fugia dos outros
+na §5, e as sete maiores folgas de falso em P vêm todas de lá.
 
 **O `borda` nos mesmos casos** (120, um por quadro em metade dos quadros): elegeu 14 certos e 3 falsos, e
 4 falsos sem o certo na lista. A evidência elegeu 18 certos e nenhum falso. Em B o `borda` elege mais
 certos (11 contra 7). São listas de ~150 candidatos, perto do mínimo de 100 da régua do acaso.
 
-**Decisão: não entra no `reparador.c`.** O plano pedia nenhum falso, e houve 1 em P. Fica como ferramenta
+**Decisão: não entra no `reparador.c`.** O plano pedia nenhum falso, e houve 3 em P, em 2 casos. Fica como ferramenta
 de laboratório, para ordenar candidatos quando o erro seguinte está a 300 bits ou mais.
 
 **O que não foi medido:** referências quebradas, que são a regra no filme. IDR e listas de milhares de
@@ -393,8 +398,8 @@ candidatos estão na §7.
 
 **O lugar do certo na janela não infla a nota.** O certo é sempre o 1º erro depois do ponto sorteado, e a
 tabela só tira a tendência da posição de "até onde chegou". Controle: os quatro candidatos vizinhos do certo
-ficam em 0,56 (P) e 0,46 (B) a 28 bits, e em 0,37 e 0,28 a 300, sempre pior que o certo. Mas, tirando a
-tendência também da nota, o ganho em B a 100 e a 300 bits (0,04 e 0,03) cabe no erro; em P ele fica.
+ficam em 0,55 (P) e 0,46 (B) a 28 bits, e em 0,34 e 0,29 a 300, sempre pior que o certo. Tirando a
+tendência também da nota, o ganho a 100 e a 300 bits fica: 0,12 e 0,11 em P, 0,11 e 0,05 em B.
 
 **Um erro no caminho:** o banco guarda 200 MBs por candidato, e a primeira nota parava ali. Em B a 3.000
 bits, todos os que iam longe empatavam, e a evidência perdia para "até onde chegou". Dali em diante passou
@@ -539,13 +544,45 @@ estiver certa. Médias de 1 a 3 sorteios:
   **3,6 vezes** para 0,219, contra 5,7 dos resumos no mesmo ajuste. Pelo piso, 6 vezes.
 
 **Conclusão:** é o melhor sinal medido até aqui, e não abre os blocos ruins; a §5 continua valendo. **Não
-medido:** o efeito no posto do certo (§6), P e IDR, e rede maior.
+medido:** P e IDR, e rede maior. O efeito no posto do certo está na §10.
 
 ```bash
 python tools/lab/pixels_pb.py prova                                                  # ~5 s: gradiente e degrau
 python tools/lab/pixels_pb.py roda <exe> logs/lab/pix_filme filme 400 6 2            # ~30 s; <exe>: evidencia_pb
 python tools/lab/pixels_pb.py roda <exe> logs/lab/pix_copia logs/lab/imita 250 18 3  # ~90 s; pix_copia2: 36 GOPs
 python tools/lab/pixels_pb.py mede logs/lab/pix_copia logs/lab/pix_filme yr 1        # ~1 min; r, y, yc, yct, yctrx
+```
+
+## 10. Os pixels no juiz: a posição do certo melhora pouco (2026-12-23)
+
+Os mesmos 238 casos em B da §6 (candidatos conferidos um a um), com duas notas ajustadas nos mesmos 204 mil
+pares da cópia (29 GOPs, nenhum do banco, média de 2 sorteios): só os resumos, e resumos mais os pixels do
+brilho (`pixels_pb.py treina` e `banco`). Posto do certo no filme:
+
+| erros a cada | até onde chegou | resumos | com pixels | certo em 1º | nos 10% melhores |
+|---|---|---|---|---|---|
+| 28 bits | 0,44 | 0,38 | 0,35 | 10% → 15% | 35% → 40% |
+| 100 bits | 0,28 | 0,18 | 0,15 | 35% → 33% | 62% → 69% |
+| 300 bits | 0,14 | 0,06 | **0,03** | 65% → 71% | 83% → 90% |
+| 1.000 bits | 0,06 | 0,04 | **0,02** | 75% → 77% | 88% → 94% |
+| 3.000 bits | 0,01 | 0,03 | 0,02 | 85% → 89% | 91% → 96% |
+
+- **O ganho é real e pequeno:** nas cinco distâncias juntas, -0,026 no posto (95%, por quadro: -0,046 a
+  -0,007); melhora 64 casos, piora 30 e empata 144. Na cópia, -0,018 (-0,034 a -0,003).
+- **A 28 e a 100 bits, sozinhas, não se distingue de zero** no filme (-0,035 e -0,033, com intervalos que
+  passam do zero). Em negrito, onde se distingue.
+- **Eleger sozinho não muda.** Limiar da cópia de 69,8 bits (51,9 só com resumos): 28 certos contra 27,
+  nenhum falso nas duas, e nenhum certo a 28 ou a 100 bits. O maior falso do filme tem 25,7.
+
+**Conclusão:** a nota com pixels é a melhor para ordenar em B, e não muda o que dá para fazer nos blocos ruins.
+Não entra no `reparador.c`. **Não medido:** P, IDR, listas de milhares e referências quebradas.
+
+```bash
+P=logs/lab/pix_juiz
+python tools/lab/pixels_pb.py treina logs/lab/pix_copia2 logs/lab/evid_copia yr 1 $P/yr1.pkl       # ~2 min; e yr 2, r 1, r 2
+python tools/lab/pixels_pb.py banco <exe> $P/filme filme 6 $P/yr1.pkl $P/yr2.pkl $P/r1.pkl $P/r2.pkl        # ~3 min
+python tools/lab/pixels_pb.py banco <exe> $P/copia logs/lab/imita 12 $P/yr1.pkl $P/yr2.pkl $P/r1.pkl $P/r2.pkl   # ~8,5 min, retoma
+python tools/lab/juiz_pb.py limiar $P/copia/yr $P/filme/yr
 ```
 
 ## O que falta

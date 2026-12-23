@@ -101,9 +101,10 @@ verdade.
 **Entra no `reparador.c` só se** baixar o posto da verdade em P e B do filme e não eleger nenhum
 falso nas listas sem a verdade.
 
-**Feita em 2026-12-23 em P e B** (`LABORATORIO.md` §6). O posto da verdade no filme baixa de 0,27 para 0,16
-em P e de 0,14 para 0,08 em B, a 300 bits; a 28 bits não muda. Com o limiar da cópia, 1 falso em 240 listas
-de P sem a verdade e nenhum em 238 de B. **Não entra no `reparador.c`.** 
+**Feita em 2026-12-23 em P e B** (`LABORATORIO.md` §6). O posto da verdade no filme baixa de 0,27 para 0,14
+em P e de 0,14 para 0,06 em B, a 300 bits; a 28 bits não muda em P e fica no limite do erro em B. Com o limiar
+da cópia, 2 falsos em 240 listas de P sem a verdade, 1 com ela, e nenhum em B. **Não entra no `reparador.c`.**
+Com os pixels crus (§9 e §10) a ordem em B melhora mais um pouco, sem mudar a conclusão.
 
 **IDR, no mesmo dia** (`LABORATORIO.md` §7): evidência de 0,0086 por bit, 25 vezes menos que a régua. O posto
 baixa de 0,33 para 0,20 a 300 bits e não muda a 28. Nenhum falso em 2.400 listas do filme, mas nenhum certo
