@@ -2725,7 +2725,7 @@ P e B que o FFmpeg lê; em 980 o bit de parada está no lugar (o 3444 tem
 enchimento depois do fim, o 1295 tem erro no fim).
 
 **Hábitos do codificador, 0 exceções nesses 982 quadros:** `mb_qp_delta` sempre 0;
-bloco marcado com dados no CBP nunca vem vazio (4,58 milhões de casos, entre luma e
+bloco marcado com dados no CBP nunca vem vazio (4,38 milhões de casos, entre luma e
 croma); direto sem resíduo é sempre escrito pulado (984 mil); em 8x8, nunca
 sub-bloco menor nem direto. Só o lixo quebra essas regras. No 2359, o lixo passa a
 viver ~235 bits em vez de ~1.540, e a leitura morre no byte ~19.160, onde o ritmo
