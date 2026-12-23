@@ -81,12 +81,20 @@ static inline int vetor_impossivel(int x, int y, int bx, int by) {      /* bx, b
     return abs(x) > V_MAX || abs(y) > V_MAX || bx*4 + x < -V_FORA || by*4 + y < -V_FORA
         || bx*4 + x > (W*16-8)*4 + V_FORA || by*4 + y > (H*16-8)*4 + V_FORA;
 }
+/* ganchos para medir a sintaxe do MB (evidencia_pb.c); vazios, nao custam nada */
+#ifndef CONTA_BLOCO
+#define CONTA_BLOCO(t)
+#define CONTA_SIG(ns, ultimo)
+#define CONTA_NIVEL(v)
+#define CONTA_TIPO(tam, dir, intra, lis, np)
+#endif
 /* tipos de bloco: 0 DC16, 1 AC16, 2 luma 4x4, 3 DC croma, 4 AC croma */
 static const int NC[5]={16,15,16,4,15}, INI[5]={0,1,0,0,1}, C2M[5]={4,4,4,3,4};
 static int bloco(P *s, int t, int inc) {
     if (!bin(s, P_BCBP[t] + inc)) return 0;
     int n = NC[t], ns = 0, i; for (i = 0; i < n - 1; i++) if (bin(s, P_MAP[t] + i + INI[t])) { ns++; if (bin(s, P_LAST[t] + i + INI[t])) break; }
     if (i == n - 1) ns++;
+    CONTA_BLOCO(t); CONTA_SIG(ns, i);
     int c1 = 1, c2 = 0;
     while (ns--) {
         int v = 1;
@@ -95,6 +103,7 @@ static int bloco(P *s, int t, int inc) {
             v = 2 + k; if (c2 < C2M[t]) c2++; c1 = 0;
         } else if (c1 && c1 < 4) c1++;
         if (v > e_niv) e_niv = v;
+        CONTA_NIVEL(v);
         byp(s);
     }
     return 1;
@@ -173,6 +182,7 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if ((!q && (HABITO & R_SUBDI
         else { int q = b < 8 ? b + 3 : b == 14 ? 11 : 0; if (!q) q = ((b << 1) | bin(s, P_MBB+6)) - 4;
             if (q == 3) { np = 1; lis[0] = 3; } else { tam = q & 1 ? 2 : 1; np = 2; lis[0] = BL[(q-4) >> 1][0]; lis[1] = BL[(q-4) >> 1][1]; } }
     }
+    CONTA_TIPO(tam, dir, m.intra, lis, np);
     if (!TB) { e_tam = m.intra ? -2 : tam; if (m.intra) for (int i = 0; i < 4; i++) u[i] = INTRA; else for (int i = 0; i < 4; i++) u[i] = NADA; }
     if (m.intra) {
         if (t < 0) { s->morto = 1; return; }
