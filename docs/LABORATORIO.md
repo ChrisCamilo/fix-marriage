@@ -280,7 +280,7 @@ Recomendação: não reescrever. As duas acelerações do `borda` estão feitas.
 
 ## 4. A cópia que imita o filme, e o estrago (2026-12-23)
 
-Fase 0 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md). Isto é laboratório: nada aqui muda
+Fase 0 do [`PLANO_DANO_DENSO_LAB.md`](planos/fechados/PLANO_DANO_DENSO_LAB.md). Isto é laboratório: nada aqui muda
 o filme.
 
 ```bash
@@ -318,7 +318,7 @@ medida: número de B tirado dela tende a ser pessimista. A taxa por bloco na có
 
 ## 5. Evidência por bit em P e B: a busca não alcança, a cópia ajuda (2026-12-23)
 
-Fase 1 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md). Quanto a sintaxe e a imagem de cada
+Fase 1 do [`PLANO_DANO_DENSO_LAB.md`](planos/fechados/PLANO_DANO_DENSO_LAB.md). Quanto a sintaxe e a imagem de cada
 MB separam a leitura certa do lixo, por bit lido (`tools/lab/evidencia_pb.c` e `.py`). Para consertar os
 3,5% de trocas dos blocos ruins são precisos **0,219**.
 
@@ -342,7 +342,7 @@ MB separam a leitura certa do lixo, por bit lido (`tools/lab/evidencia_pb.c` e `
 
 **O viés que quase passou:** a troca sorteada cai onde há mais bits. Comparar o lixo com a verdade do quadro
 todo fez o modelo reconhecer o lugar, e deu quase o dobro (P 0,028, B 0,057). A verdade tem de sair dos
-mesmos MBs. A medida dos IDRs (`INVESTIGACOES.md`) não tinha esse cuidado: os ~0,008 dela podem ser menos.
+mesmos MBs. A medida dos IDRs (`INVESTIGACOES.md`) não tinha esse cuidado; refeita com ele, deu o mesmo (§7).
 
 ```bash
 python tools/lab/evidencia_pb.py roda <exe> logs/lab/evid_filme filme 400               # ~75 s
@@ -353,7 +353,7 @@ python tools/lab/evidencia_pb.py cruza logs/lab/evid_copia logs/lab/evid_filme B
 
 ## 6. O juiz pela evidência: ordena melhor, mas não no dano denso (2026-12-23)
 
-Fase 2 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md), `tools/lab/juiz_pb.py`. Em P e B
+Fase 2 do [`PLANO_DANO_DENSO_LAB.md`](planos/fechados/PLANO_DANO_DENSO_LAB.md), `tools/lab/juiz_pb.py`. Em P e B
 íntegros, erros plantados a uma distância média, e ~150 trocas de 1 bit por lista, com a que desfaz o 1º
 erro entre elas. A nota soma a evidência da §5, ajustada só na cópia. 478 casos no filme, 960 na cópia.
 
@@ -388,8 +388,13 @@ certos (11 contra 7). São listas de ~150 candidatos, perto do mínimo de 100 da
 **Decisão: não entra no `reparador.c`.** O plano pedia nenhum falso, e houve 1 em P. Fica como ferramenta
 de laboratório, para ordenar candidatos quando o erro seguinte está a 300 bits ou mais.
 
-**O que não foi medido:** IDR; listas de milhares de candidatos, como as das buscas de verdade (na cópia, a
-folga dos falsos não cresce de 20 para 149); e referências quebradas, que são a regra no filme.
+**O que não foi medido:** referências quebradas, que são a regra no filme. IDR e listas de milhares de
+candidatos estão na §7.
+
+**O lugar do certo na janela não infla a nota.** O certo é sempre o 1º erro depois do ponto sorteado, e a
+tabela só tira a tendência da posição de "até onde chegou". Controle: os quatro candidatos vizinhos do certo
+ficam em 0,56 (P) e 0,46 (B) a 28 bits, e em 0,37 e 0,28 a 300, sempre pior que o certo. Mas, tirando a
+tendência também da nota, o ganho em B a 100 e a 300 bits (0,04 e 0,03) cabe no erro; em P ele fica.
 
 **Um erro no caminho:** o banco guarda 200 MBs por candidato, e a primeira nota parava ali. Em B a 3.000
 bits, todos os que iam longe empatavam, e a evidência perdia para "até onde chegou". Dali em diante passou
@@ -406,6 +411,68 @@ python tools/lab/juiz_pb.py borda logs/lab/juiz_borda logs/lab/juiz_borda/saida 
 python tools/lab/juiz_pb.py resumo logs/lab/juiz_borda/saida logs/lab/juiz_filme
 ```
 
+## 7. IDR: o mesmo juiz, sem nenhum falso e sem alcance (2026-12-23)
+
+O que faltava da fase 2. `tools/lab/evidencia_idr.c` lê o slice I sem FFmpeg: 6.000 trocas em 6 IDRs em
+menos de 1 s. Os IDRs do filme têm QP de 13 a 24 e os da cópia, todos 23: `imita.py gera_idr` faz os mesmos
+68 quadros com QP 13, 18 e 23. Dos 204, 28 saem da faixa de brilho do filme e ficam de fora.
+
+| evidência por bit lido, com a morte pelas regras | IDR |
+|---|---|
+| ajuste e medida no filme (6 IDRs, um de fora) | 0,0076 |
+| ajuste e medida na cópia (31 cenas) | 0,0066 |
+| **ajuste na cópia, medida no filme** | **0,0086** |
+| dano que o melhor alcança | 1 erro a cada ~1.400 bits |
+| falta para 0,219 | **25 vezes** |
+
+O controle embaralhado dá 0,0000 antes da morte. Confirma os ~0,008 da medida antiga: o MB de IDR gasta
+muito mais bits para dizer quase a mesma coisa que o de P ou B.
+
+**Posto do certo no filme** (240 casos por linha, 40 por IDR, ~150 candidatos por lista):
+
+| erros a cada | até onde chegou | evidência | certo em 1º |
+|---|---|---|---|
+| 28 bits | 0,47 | 0,43 (diferença no erro: ±0,03) | 1% → 6% |
+| 100 bits | 0,40 | **0,32** | 2% → 17% |
+| 300 bits | 0,33 | **0,20** | 3% → 31% |
+| 1.000 bits | 0,19 | **0,10** | 16% → 62% |
+| 3.000 bits | 0,09 | **0,03** | 38% → 82% |
+
+O 3319 é a exceção: a 300 e a 1.000 bits, a evidência perde para "até onde chegou" (0,36 contra 0,30; 0,26
+contra 0,21).
+
+**Eleger sozinho.** Folga para o 2º, com o limiar da cópia (111,1 bits, 2.250 casos): no filme, **41 certos e
+nenhum falso** em 1.200 listas com o certo e 1.200 sem ele. O maior falso do filme tem 32,9. Mas os 41 são
+todos a 1.000 bits (9) e a 3.000 (32): **nenhum a 300 ou menos**.
+
+**O falso que fixa o limiar é um bit gêmeo:** 3 bits depois do certo, e a leitura morre no mesmo bit que a
+dele. Com o certo na lista a folga entre os dois é de 1,3; sem ele, o gêmeo fica sozinho com 111. O falso
+seguinte da cópia tem 18. Um eleito com folga alta pode ser o vizinho do certo.
+
+**Listas de milhares** (94 listas do filme com 1.000 a 7.980 candidatos, erros a 100, 300 e 1.000 bits). A
+folga dos falsos não cresce: p95 de 3,9 com 150 candidatos e 4,8 com todos, máximo de 29,3. O que cai é o
+certo vencer: 38% com 150, 27% com 1.000, 24% com todos.
+
+**Contra o `borda`:** não há comparação, ele recusa IDR por não ter quadro anterior.
+
+**Decisão: não entra no `reparador.c`.** Passa no critério de nenhum falso, mas só elege com erros a 1.000
+bits ou mais, e o trecho provado mais leve do filme tem 1 a cada 72 (§5). Aqui não há o alívio das
+referências íntegras de P e B, porque IDR não tem referência. Mas o começo do quadro foi lido certo até o
+ponto sorteado, o que num IDR quebrado só vale até o primeiro bloco ruim.
+
+```bash
+python tools/lab/imita.py gera_idr data/20261204_180623.mp4 logs/lab/imita_i13 13            # e 18 e 23, segundos
+C=logs/lab/imita_i13,logs/lab/imita_i18,logs/lab/imita_i23
+python tools/lab/evidencia_pb.py roda_idr <exe> logs/lab/evid_idr_filme filme 6000           # <exe>: evidencia_idr
+python tools/lab/evidencia_pb.py roda_idr <exe> logs/lab/evid_idr_copia $C 1000
+python tools/lab/evidencia_pb.py cruza logs/lab/evid_idr_copia logs/lab/evid_idr_filme I     # ~20 s
+python tools/lab/juiz_pb.py roda_idr <exe> logs/lab/juiz_idr_filme filme 40
+python tools/lab/juiz_pb.py roda_idr <exe> logs/lab/juiz_idr_copia $C 5                      # ~11 s
+python tools/lab/juiz_pb.py roda_idr <exe> logs/lab/juiz_idr_todos filme 12 20000 100,300,1000
+python tools/lab/juiz_pb.py nota logs/lab/evid_idr_copia I logs/lab/juiz_idr_filme logs/lab/juiz_idr_copia   # ~1,5 min
+python tools/lab/juiz_pb.py limiar logs/lab/juiz_idr_copia logs/lab/juiz_idr_filme
+```
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
@@ -419,5 +486,5 @@ python tools/lab/juiz_pb.py resumo logs/lab/juiz_borda/saida logs/lab/juiz_filme
   quadro só tem os dois. Aplicada no 2359 em 2026-12-22: nenhum dos 5,3 milhões
   de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
   par certo fecha o quadro.
-- **Dano denso:** a cópia estragada existe (§4); nem a busca (§5) nem o juiz (§6)
-  alcançam os 3,5% dos blocos ruins. Do juiz falta medir em IDR.
+- **Dano denso:** encerrado. A cópia estragada existe (§4); nem a busca (§5) nem o
+  juiz (§6 em P e B, §7 em IDR) alcançam os 3,5% dos blocos ruins.

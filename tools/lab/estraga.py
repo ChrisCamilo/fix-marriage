@@ -13,7 +13,7 @@ uso (da raiz): python tools/lab/estraga.py estraga <copia> <saida> [taxa=0.035] 
            leem inteiros e quantos bits depois da entrada a leitura morre, na copia e no filme (com o
            patches.txt), com as regras que os dois codificadores seguem (REGRAS=15).
 
-A saida fica fora do git (logs/lab/...). Plano: docs/planos/PLANO_DANO_DENSO_LAB.md.
+A saida fica fora do git (logs/lab/...). Plano: docs/planos/fechados/PLANO_DANO_DENSO_LAB.md.
 """
 import bisect, os, shutil, subprocess, sys
 import numpy as np

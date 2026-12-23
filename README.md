@@ -192,6 +192,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       estraga.py        estraga essa cópia como o filme e guarda a resposta
       evidencia_pb.c    quanta evidência a sintaxe e a imagem de P e B dão contra
                         o lixo por bit lido (com evidencia_pb.py)
+      evidencia_idr.c   o mesmo em IDR, sem FFmpeg (com o mesmo evidencia_pb.py)
       juiz_pb.py        o juiz por essa evidência, com o limiar fixado na cópia,
                         contra o `borda` em casos de dano plantado
 
@@ -388,7 +389,7 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | [`PLANO_RECODIFICA_F11.md`](docs/planos/fechados/PLANO_RECODIFICA_F11.md) | plano 5 — o frame 11 recodificado inteiro pela física do fade |
 | [`PLANO_JUIZ_RITMO.md`](docs/planos/fechados/PLANO_JUIZ_RITMO.md) | o juiz de ritmo do `borda`: bytes por MB contra o irmão íntegro que acompanha (armadilha 69); fases 0 a 3 feitas |
 | [`PLANO_JUIZ_IDR.md`](docs/planos/PLANO_JUIZ_IDR.md) | **aberto** — o juiz de borda em quadro I, com as réguas de consumo |
-| [`PLANO_DANO_DENSO_LAB.md`](docs/planos/PLANO_DANO_DENSO_LAB.md) | **quase fechado** — dano denso simulado no vídeo auxiliar: a busca não alcança, o juiz ordena melhor só com erros a 100 bits ou mais; falta medir em IDR |
+| [`PLANO_DANO_DENSO_LAB.md`](docs/planos/fechados/PLANO_DANO_DENSO_LAB.md) | dano denso simulado no vídeo auxiliar: a busca não alcança, e o juiz ordena melhor só com erros a 100 bits ou mais, em P, B e IDR |
 
 Os planos ficam em `docs/planos/`: na raiz, os abertos; em
 `docs/planos/fechados/`, os feitos, refutados ou encerrados por decisão (o
