@@ -1,6 +1,6 @@
 # Plano: dano denso simulado no vídeo auxiliar
 
-Pedido pelo usuário em 2026-12-23. **Aberto; só a viabilidade da fase 0 foi medida.**
+Pedido pelo usuário em 2026-12-23. **Aberto; fase 0 feita no mesmo dia, as outras não.**
 
 ## A pergunta
 
@@ -55,6 +55,13 @@ QP 20 a média é 146 KB por quadro, contra ~32 KB no filme: o QP precisa subir.
 
 **Só segue se:** todos os quadros sem estrago se lerem inteiros, com o bit de parada no lugar, e se
 souber quais hábitos do codificador do filme o x264 também tem. Hábito que ele não tem sai da medida.
+
+**Feita em 2026-12-23** (`imita.py`, `estraga.py`; números no `LABORATORIO.md` §4). As duas condições
+passaram: os 1.877 P e B e os 68 IDRs se leem inteiros, e das seis regras do filme o x264 segue quatro.
+O estrago é parecido com o do filme em P; em B o lixo vive mais na cópia (256 contra 144 bits).
+
+Para as próximas fases: `REGRAS=15` na cópia; e o "fim certo" do `leitor_pb` só vale em metade dos
+quadros dela (o x264 deixa um bit a mais), então lá "ler tudo" é chegar ao MB 8.160.
 
 ## Fase 1 — padrões para a busca
 

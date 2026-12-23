@@ -278,10 +278,48 @@ crates/
 
 Recomendação: não reescrever. As duas acelerações do `borda` estão feitas.
 
+## 4. A cópia que imita o filme, e o estrago (2026-12-23)
+
+Fase 0 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md). Isto é laboratório: nada aqui muda
+o filme.
+
+```bash
+python tools/lab/imita.py gera data/20261204_180623.mp4 logs/lab/imita    # ~15 s
+python tools/lab/imita.py lista logs/lab/imita && python tools/lab/imita.py confere logs/lab/imita
+python tools/lab/estraga.py estraga logs/lab/imita logs/lab/estragada     # ~11 s
+python tools/lab/estraga.py compara logs/lab/imita logs/lab/estragada     # ~50 s
+```
+
+**A cópia:** 1.945 quadros em x264, 68 IDRs, 470 P e 1.407 B, com a estrutura dos quadros íntegros do
+filme (GOP de 29, 3 B entre os P, QP fixo por quadro, I = P − 4, B = P + 4). Os leitores rápidos leem
+todos os P e B até o MB 8.160, e a imagem dos 68 IDRs é igual à do FFmpeg pixel a pixel.
+
+| regra do codificador do filme (`REGRAS`) | P que a seguem, de 470 | B, de 1.407 |
+|---|---|---|
+| 1 `mb_qp_delta` 0; 2 bloco marcado nunca vazio; 4 direto sem resíduo é pulado; 8 sem sub-bloco menor | todos | todos |
+| 16 sem sub-bloco direto em 8x8 | todos | **18** |
+| 32 limite do vetor | **194** | **1.163** |
+
+As duas últimas são hábitos do codificador do filme, não da norma: ficam fora do que se medir na cópia.
+
+**O estrago:** 1.040 blocos ruins de 16 KB, um a cada 48 KB, 4.770.348 trocas (3,50% dos bits deles).
+O gabarito aplicado de volta devolve a cópia byte a byte. Onde o bloco ruim começa no meio do quadro:
+
+| | cópia | filme |
+|---|---|---|
+| quadros sem bloco ruim que se leem inteiros | 682 de 682 | 951 de 968 |
+| com bloco ruim a partir do meio | 0 de 547 | 15 de 1.207 |
+| P: a leitura morre a quantos bits da entrada (p25, mediana, p75) | 160, **368**, 844 | 144, **344**, 742 |
+| B: idem | 104, **256**, 568 | 72, **144**, 272 |
+
+**Leitura:** em P o estrago imita bem o do filme. Em B o lixo vive quase o dobro na cópia, sem causa
+medida: número de B tirado dela tende a ser pessimista. A taxa por bloco na cópia é quase constante (3,35 a
+3,66%), e no filme se estima de 2 a 5%.
+
 ## O que falta
 
-- **Quadros B:** este vídeo não tem. O caminho é reconverter este mesmo vídeo
-  com o x264 imitando o filme (Main, quadros B, predição ponderada). Os P de
+- **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
+  x264 imitando o filme. Os P de
   câmera daqui servem de comparação para ver quanto os hábitos do x264 se
   afastam.
 - **O teto da borda (2c):** procurar uma referência que aguente
@@ -291,5 +329,5 @@ Recomendação: não reescrever. As duas acelerações do `borda` estão feitas.
   quadro só tem os dois. Aplicada no 2359 em 2026-12-22: nenhum dos 5,3 milhões
   de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
   par certo fecha o quadro.
-- **Dano denso:** nunca simulado aqui. O plano, com a cópia que imita o filme, está no
-  [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md).
+- **Dano denso:** a cópia estragada existe (§4); falta procurar nela padrões para a busca e para o
+  juiz, as fases 1 e 2 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md).
