@@ -1,0 +1,9 @@
+# patches_fecho.txt -- bits que fazem um quadro P ou B se ler ate o fim exato dos dados, com a cadeia de referencia ainda
+# quebrada (por isso o quadro nao passa no criterio rigoroso). Achados pelo leitor rapido de P e B (tools/lab/leitor_pb.c,
+# tools/buscas/pares_pb.py). O verify pula.
+# Aplicado em 2026-12-23, aprovado pelo usuario: 1 linha, a ultima do patches.txt. Prova: unica troca que fecha entre as
+# 116.652.343 trocas de 1 bit possiveis antes da parada nos 2.265 P e B quebrados; os 8.160 MBs lidos, bit de parada no
+# lugar; o ffmpeg, que nao entrou na busca, vai do MB 1.033 ao 8.160 e nenhum outro quadro muda no mapa. Com duas trocas
+# ha uma alternativa sem ele (11948031 7 + 11948031 5); fica a de uma troca so. A imagem do 336 segue ruim: o IDR 323 e o
+# P 335 estao quebrados.
+11948030 2
