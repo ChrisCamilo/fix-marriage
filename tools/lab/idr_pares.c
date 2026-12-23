@@ -3,7 +3,7 @@
  * O leitor guarda o estado no comeco de cada MB, entao um candidato custa so o que vem
  * depois do bit trocado. A leitura morre no que so o lixo faz (guia_idr.c): mb_qp_delta != 0,
  * I_PCM, modo sem vizinho, fim de slice fora de hora, e brilho ou cor fora da faixa do video
- * (FAIXA=0 desliga). "Fecha" = le os 8.160 MBs e
+ * (FAIXA=0 desliga), e bloco marcado com dados que vem vazio (HABITO=0 desliga). "Fecha" = le os 8.160 MBs e
  * acaba no fim dos dados. "Chega" = le os 8.160 MBs e acaba antes (o IDR 0, integro, e
  * assim: o resto do NAL e enchimento). Nao olha imagem.
  *
@@ -46,7 +46,7 @@ int main(int c, char **v) {
     if (c < 6) { fprintf(stderr, "uso: idr_pares <rbsp> <bit0> <qp> <janela> <amostra> [u0 u1]\n"); return 1; }
     long n; dado = le(v[1], &n); nbits = 8*n; bit0 = atol(v[2]); QP = atoi(v[3]);
     { int q = QP + CHROMA_OFF; QPC = QPCT[q<0?0:q>51?51:q]; }
-    faixa = !getenv("FAIXA") || atoi(getenv("FAIXA"));
+    faixa = !getenv("FAIXA") || atoi(getenv("FAIXA")); habito = !getenv("HABITO") || atoi(getenv("HABITO"));
     static S s; inicia(&s, bit0); ck = malloc(sizeof(S)*(W*H+1)); cl = malloc(sizeof(Lin)*(W*H+1));
     for (;;) { d = s.mb; ck[d] = s; cl[d] = *s.q; ck[d].q = &cl[d]; if (d == W*H) break; int e; for (e = 0; e < NPAS && !s.morto; e++) passo(&s, e); if (s.morto) break; }
     if (d == W*H) { printf("INTEIRO: bit %ld de %ld\n", s.pos, nbits); return 0; }

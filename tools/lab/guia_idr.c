@@ -127,6 +127,10 @@ static inline u8 clp(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
  * 9-236 e croma 42-193, e nos 7 IDRs integros nada sai de 0-255 por mais de 2 niveis; o lixo sai.
  * So vale com faixa = 1 (o idr_pares liga). */
 static int faixa; static __thread int fora;
+/* habito = 1 (o idr_pares liga): o codificador nunca acende um bit de CBP sem nenhum coeficiente --
+ * 8x8 de luma, AC do I16x16, DC e AC de croma. 0 excecoes nos 7 IDRs integros e nos 982 P e B que
+ * se leem inteiros (leitor_pb.h). So o lixo faz. */
+static int habito;
 #define LUMA_MIN (-10)
 #define LUMA_MAX 250
 #define CROMA_MIN 20
@@ -294,6 +298,8 @@ static void passo_sem_faixa(S *s, int e) {
         const u8 *g = gY ? gY + (my*16+4*y)*W*16 + mx*16+4*x : NULL; double n = 0;
         for (int i=0;i<4;i++) for (int j=0;j<4;j++) { int v = p[4*i+j]+r[4*i+j]; fora |= v < LUMA_MIN || v > LUMA_MAX; v = clp(v); s->Y[4*y+1+i][4*x+1+j]=v; if (g) n += lk(v, g[i*W*16+j]); }
         s->nota += n;
+        static const unsigned L8[4] = {0x33u<<1, 0xCCu<<1, 0x3300u<<1, 0xCC00u<<1};    /* os 4 blocos de cada 8x8 no cbf */
+        if (habito && (s->i4 ? (k&3) == 3 && (s->cbp >> (k>>2) & 1) && !(s->cbf & L8[k>>2]) : k == 15 && (s->cbp & 15) && !(s->cbf & 0x1FFFE))) { s->morto = 1; return; }
     } else if (e <= 37) {
         int cc = e-36; memset(s->cdc[cc], 0, 16);
         if (s->cbp > 15) { int bit = 17+cc, inc = (L ? (s->lcbf>>bit)&1 : 1) + 2*(U ? (s->q->tcbf[mx]>>bit)&1 : 1);
@@ -302,6 +308,7 @@ static void passo_sem_faixa(S *s, int e) {
         static const u8 M[4]={2,1,0,3}; u8 p[64];
         if (!plano(&s->C[cc][0][0], 9, 8, mx, my, M[s->cipr], p)) { s->morto = 1; return; }
         for (int y=0;y<8;y++) memcpy(&s->C[cc][y+1][1], p+8*y, 8);
+        if (habito && e == 37 && (s->cbp>>4) == 1 && !(s->cbf >> 17 & 3)) { s->morto = 1; return; }
     } else if (e <= 45) {
         int cc = (e-38)>>2, k = (e-38)&3, x=k&1, y=k>>1, d[16]={0}, r[16], tem = 0;
         if ((s->cbp>>4) == 2) { int bs = 19+4*cc, bit = bs+k;
@@ -313,6 +320,7 @@ static void passo_sem_faixa(S *s, int e) {
         for (int i=0;i<4;i++) for (int j=0;j<4;j++) { u8 *q=&s->C[cc][4*y+1+i][4*x+1+j]; int v = *q+r[4*i+j]; fora |= v < CROMA_MIN || v > CROMA_MAX; *q=clp(v); if (g) n+=lk(*q,g[i*W*8+j]); }
         s->nota += n;
     } else {
+        if (habito && (s->cbp>>4) == 2 && !(s->cbf >> 19)) { s->morto = 1; return; }
         int fim = term(s); if (fim != (s->mb == W*H-1)) { s->morto = 1; return; }
         if (oY) { for (int i=0;i<16;i++) memcpy(oY+(my*16+i)*W*16+mx*16,&s->Y[i+1][1],16); for (int i=0;i<8;i++) { memcpy(oU+(my*8+i)*W*8+mx*8,&s->C[0][i+1][1],8); memcpy(oV+(my*8+i)*W*8+mx*8,&s->C[1][i+1][1],8); } }
         /* fecha o MB: a esquerda do proximo e a linha de cima da fileira de baixo */
