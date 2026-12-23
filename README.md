@@ -160,6 +160,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         da estrutura
       idr_pcm.py        o IDR reconstruído recodificado em I_PCM, com o GOP
                         decodificado sobre ele (fluxo derivado)
+      suaviza_audio.py  prolonga as pontas do som para dentro dos buracos (gera
+                        output/audio_suave.m4a e output/reparado_suave.mp4)
     testes/             provas de que nada quebrou (skill fm-build)
       regressao.sh      uma refatoração não mudou nada, modo a modo
                         (referência em data/regression/)

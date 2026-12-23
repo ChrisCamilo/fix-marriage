@@ -2749,6 +2749,15 @@ completa com zeros, um canal 2 vazio se ele não chegou, e o END. De 77 pacotes,
 cortados nos mesmos lugares: 2,9 → 11,9 dB na mediana, **nenhum pior que o silêncio**. É
 reconstrução: o começo é dado do arquivo, o resto sai mudo ou quase.
 
+**Os cortes suavizados, para ouvir (2026-12-23):** `tools/reconstrucao/suaviza_audio.py` prolonga
+cada ponta 0,1 s para dentro do buraco, por previsão linear do som ao lado, com o volume caindo.
+Sai à parte (`output/audio_suave.m4a`, `output/reparado_suave.mp4`); o `reparado.mp4` não muda.
+O quadro da ponta já traz a metade do pacote bom vizinho, que fica: a fórmula dela (janela KBD)
+bate com o decodificador em 150 dB. Em 100 buracos falsos, a queda em 10 ms passa de 8 para
+3,6 dB, e os primeiros 21 ms de 3,2 para 4,7 dB; no buraco todo quase não muda (0,5 para 0,6):
+**disfarça o corte, não recupera a música.** O silêncio absoluto cai de 34,1 para 14,1 s. O som
+exato só passa pela recodificação em AAC a 320 kb/s (42,8 dB).
+
 **Só falta tentar** a gravação original da música como gabarito, alinhada pelos 76 s que temos.
 O usuário não tem o arquivo (2026-12-23).
 
