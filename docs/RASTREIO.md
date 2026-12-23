@@ -2638,6 +2638,10 @@ faixas. Nada entra no `patches.txt`.
 
 ### IDR 2304: zona densa no começo, sem conserto por busca
 
+- **Conserto guiado por imagem: reprovado em 2026-12-23**, no teste com o IDR
+  íntegro 2333, antes de chegar ao 2304. **Não repetir**; números e condição
+  para reabrir no `INVESTIGACOES.md`. Nada entra no `patches.txt`.
+
 - 21 bits já corrigidos entre os bytes 15 e 80 (a tarja de cima, conteúdo
   conhecido): ~3,5% dos bits. A imagem é lixo desde a primeira fileira de cena,
   e não há gabarito dali em diante. Até onde a zona vai não se sabe; a tarja de
