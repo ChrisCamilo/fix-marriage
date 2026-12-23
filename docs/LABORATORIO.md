@@ -473,6 +473,42 @@ python tools/lab/juiz_pb.py nota logs/lab/evid_idr_copia I logs/lab/juiz_idr_fil
 python tools/lab/juiz_pb.py limiar logs/lab/juiz_idr_copia logs/lab/juiz_idr_filme
 ```
 
+## 8. Cor, brilho e vizinhos: o que cada pista acrescenta (2026-12-23)
+
+Pergunta do usuário: as cores estimadas, os macroblocos saudáveis em volta e outros valores melhoram a
+filtragem? Quase todos já estão na evidência das §5 e §7; aqui, cada grupo sozinho e o conjunto sem ele.
+Bits por bit lido, ajuste na cópia e medida nos íntegros do filme, **sem** a morte pelas regras (0,0019 em P,
+0,0080 em B e 0,0012 em IDR). A régua é 0,219.
+
+| pista | P | B | IDR |
+|---|---|---|---|
+| degrau de brilho na borda do MB | 0,0069 | 0,0262 | 0,0025 |
+| cor: degrau na borda (em IDR, também a média contra os vizinhos) | 0,0002 | 0,0047 | 0,0008 |
+| brilho médio contra os vizinhos | 0,0002 | 0,0028 | 0,0000 |
+| textura e estouro | 0,0009 | 0,0055 | 0,0008 |
+| quadros vizinhos no tempo | -0,0000 | -0,0019 | não se aplica |
+| sintaxe dos MBs vizinhos | 0,0027 | 0,0004 | 0,0002 |
+| imagem inteira | 0,0073 | 0,0139 | 0,0050 |
+| sintaxe inteira | 0,0037 | 0,0067 | 0,0019 |
+| **tudo** | **0,0176** | **0,0317** | **0,0059** |
+| tudo, sem a cor | 0,0159 | 0,0311 | 0,0054 |
+| tudo, sem os vizinhos no tempo | 0,0193 | 0,0430 | não se aplica |
+
+- **A borda do brilho é a pista que mais vale, e a cor quase não soma.** É o que o `borda` já mede.
+- **Os vizinhos no tempo não passam da cópia para o filme.** Sem eles o conjunto sobe em B, mas os dois
+  sorteios variam quase tanto (0,025 e 0,038 com eles; 0,040 e 0,047 sem). Visto depois de olhar o
+  resultado, e não confirmado em outros quadros: é hipótese, não ganho.
+- **Vizinho saudável só há acima e à esquerda:** o CABAC não ressincroniza, e abaixo do erro o quadro é lixo.
+- **Cor e imagem estimadas já falharam na busca:** o guia quase perfeito num IDR (`INVESTIGACOES.md`) e a
+  guarda de faixa de croma, que só trocou lixo saturado por lixo pastel (`RASTREIO.md`).
+
+**Conclusão:** servem para ordenar, não para filtrar os blocos ruins. Mais pistas do mesmo tipo não cobrem a
+falta. O filtro forte que existe é o lugar do dano no arquivo (`tools/medidas/blocos_ruins.py`).
+
+**Como se mediu:** `evid_copia`, `evid_filme` e os dois `evid_idr_*` das §5 e §7, rede de 32 unidades, 4
+épocas, 250 mil MBs sorteados da cópia, nota limitada a ±5 bits, média de 2 sorteios. Por isso "tudo" sai
+um pouco abaixo do `cruza`. O script foi avulso e não está no repositório.
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
