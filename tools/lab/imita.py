@@ -1,6 +1,7 @@
 """imita.py -- uma copia do video auxiliar codificada do jeito do filme, pronta para os leitores rapidos.
 
 uso (da raiz): python tools/lab/imita.py gera <video> <pasta> [qp=27]
+               python tools/lab/imita.py gera_idr <video> <pasta> <qp do IDR>
                python tools/lab/imita.py lista <pasta>
                python tools/lab/imita.py confere <pasta>
 
@@ -8,6 +9,8 @@ uso (da raiz): python tools/lab/imita.py gera <video> <pasta> [qp=27]
            GOP de 29, 3 B que nao sao referencia entre os P, QP fixo por quadro (I = P - 4, B = P + 4),
            croma +1, pesos ligados nos P, sem 8x8 e sem particao menor que 8x8. E o <pasta>/index.txt.
            O QP 27 e o que da P e B do tamanho dos do filme neste video. So o fluxo de imagem, sem SEI.
+  gera_idr os mesmos IDRs (um quadro a cada 29) com outro QP, e so eles: os do filme vao de 13 a 24, e na
+           copia sao todos 23. Com 23, a imagem deles sai igual a da copia.
   lista    <pasta>/rbsp/<quadro>.rbsp de todos, <pasta>/lista.txt (P e B, o formato do guia_pb.py) e
            <pasta>/lista_idr.txt (quadro arquivo bit0 qp). Os campos que mudam em relacao ao filme (bits
            do frame_num e do POC, QP inicial, referencias) saem do SPS e do PPS da copia.
@@ -19,7 +22,7 @@ Medido em 2026-12-23: tudo se le inteiro. O x264 segue as regras 1, 2, 4 e 8 e q
 direto em 8x8) e a 32 (limite do vetor): na copia, usar REGRAS=15. Em metade dos quadros ele deixa um
 bit 1 a mais depois do bit de parada, e ai o "fim certo" do leitor_pb da 0 num quadro inteiro.
 
-A pasta fica fora do git (logs/lab/imita). Plano: docs/planos/PLANO_DANO_DENSO_LAB.md.
+A pasta fica fora do git (logs/lab/imita). Plano: docs/planos/fechados/PLANO_DANO_DENSO_LAB.md.
 """
 import os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -31,9 +34,9 @@ X264 = ('keyint=29:min-keyint=29:scenecut=0:bframes=3:b-adapt=0:b-pyramid=none:r
         'psy=0:trellis=0:cabac-idc=0:force-cfr=1')
 
 
-def gera(video, d, qp):
+def gera(video, d, qp, so_idr=False):
     os.makedirs(d, exist_ok=True)
-    subprocess.run(['ffmpeg', '-hide_banner', '-v', 'error', '-y', '-noautorotate', '-i', video, '-an', '-pix_fmt', 'yuv420p', '-c:v', 'libx264',
+    subprocess.run(['ffmpeg', '-hide_banner', '-v', 'error', '-y', '-noautorotate', '-i', video, '-an', '-pix_fmt', 'yuv420p', *(['-vf', 'select=not(mod(n\\,29))', '-fps_mode', 'passthrough', '-force_key_frames', 'expr:1', '-forced-idr', '1'] if so_idr else []), '-c:v', 'libx264',
                     '-profile:v', 'main', '-threads', '12', '-qp', str(qp), '-x264-params', X264, '-bsf:v', 'filter_units=remove_types=6', d + '/imita.mp4'], check=True)
     r = subprocess.run([sys.executable, os.path.join(caminhos.TOOLS, 'lab', 'mp4idx.py'), d + '/imita.mp4', d + '/index.txt'], capture_output=True, text=True, check=True)
     print(r.stdout.strip()); open(d + '/sps_pps.txt', 'w', newline='\n').write('\n'.join(l for l in r.stdout.splitlines() if l[:3] in ('SPS', 'PPS')) + '\n')
@@ -93,6 +96,7 @@ def confere(d):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
-    if a[:1] == ['gera'] and len(a) >= 3: gera(a[1], a[2], int(a[3]) if len(a) > 3 else 27)
+    if a[:1] == ['gera_idr'] and len(a) == 4: gera(a[1], a[2], int(a[3]) + 4, True)
+    elif a[:1] == ['gera'] and len(a) >= 3: gera(a[1], a[2], int(a[3]) if len(a) > 3 else 27)
     elif a[:1] in (['lista'], ['confere']) and len(a) == 2: globals()[a[0]](a[1])
     else: sys.exit(__doc__)

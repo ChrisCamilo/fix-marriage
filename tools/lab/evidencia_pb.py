@@ -1,13 +1,17 @@
 """evidencia_pb.py -- roda o evidencia_pb.c e mede quantos bits de evidencia por bit lido P e B dao contra o lixo.
 
 uso (da raiz): python tools/lab/evidencia_pb.py roda <exe> <pasta> filme|<copia> [trocas=600] [gops]
-               python tools/lab/evidencia_pb.py mede <pasta> [P|B]
-               python tools/lab/evidencia_pb.py cruza <pasta do ajuste> <pasta medida> [P|B]
+               python tools/lab/evidencia_pb.py roda_idr <exe> <pasta> filme|<copias, com virgula> [trocas=600]
+               python tools/lab/evidencia_pb.py mede <pasta> [P|B|I]
+               python tools/lab/evidencia_pb.py cruza <pasta do ajuste> <pasta medida> [P|B|I]
 
   roda   em cada GOP, 4 P e 4 B dos primeiros quadros (as referencias deles sao poucas e a corrida e
          rapida): <pasta>/<quadro>.txt. filme: os 6 GOPs integros, com o patches.txt; <copia>: a pasta do
          imita.py, com REGRAS=15 e um GOP a cada tantos, ate [gops] (padrao 16). 12 threads ao todo.
-  mede   verdade contra lixo, P e B separados, sempre com quadros de GOP fora do ajuste. A verdade de
+  roda_idr  o mesmo em IDR, com o evidencia_idr.c: os 6 IDRs integros de cena do filme, ou uma cena sim, uma
+         nao das copias (as do imita.py gera_idr, uma por QP; o quadro vira QP*1000 + quadro). A cena da
+         copia que sai da faixa de brilho do filme fica de fora, com aviso.
+  mede   verdade contra lixo, P, B e IDR separados, sempre com quadros de GOP fora do ajuste. A verdade de
          cada MB pesa quantas vezes o lixo passou por ele: a troca cai onde ha bits, e sem o peso o
          modelo reconhece o lugar do quadro (cheio ou parado) em vez do lixo;
          - por bit lido da verdade: a evidencia media (E) dividida pelos bits do MB, somada a morte
@@ -30,6 +34,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 SINT = 'skip dir intra i16 tam lis cbpL cbpC cipr blk nz abs big um last niv mvd dv dl dcbf vskip vintra'.split()
 IMG = 'borda croma tex dmed clip dif ddif dref'.split()
 NOMES = SINT + IMG
+SINT_I = 'i4 i16 cipr cbpL cbpC npred blk nz abs big um max last dcbf vi4'.split()
+IMG_I = 'borda razao croma tex dmed dcor clip'.split()
+COLS = {0: (SINT, IMG), 1: (SINT, IMG), 2: (SINT_I, IMG_I)}          # por tipo: 0 = P, 1 = B, 2 = IDR
 
 
 def alvos(pasta, fonte, gops, pula=0):
@@ -57,20 +64,40 @@ def alvos(pasta, fonte, gops, pula=0):
     return T, regras
 
 
-def roda(exe, pasta, fonte, trocas, gops):
-    T, regras = alvos(pasta, fonte, gops)
+def alvos_idr(pasta, fontes, pula=0):
+    """O mesmo para IDR: os do filme, ou uma cena sim, uma nao de cada copia, a partir de pula. O GOP e a cena, a mesma nos varios QPs."""
+    import cabecalho_slice as CS, estraga as E
+    os.makedirs(pasta, exist_ok=True); T = []
+    for fonte in fontes.split(','):
+        if fonte == 'filme': import f11; b, ix = f11.buffer(); Q = [2333, 3319, 3348, 3368, 3397, 3426]
+        else: import imita; imita.parametros(fonte); b = open(fonte + '/imita.mp4', 'rb').read(); ix = E.indice(fonte); Q = [x[0] for x in ix if x[3]][pula::2]
+        for i in Q:
+            nal = bytes(b[ix[i][1] + 4:ix[i][1] + ix[i][2]]); h = CS.le_cabecalho(nal); qp = CS.PIC_INIT_QP + h['qp_delta']; n = i if fonte == 'filme' else qp * 1000 + i; a = '%s/%d.rbsp' % (pasta, n); open(a, 'wb').write(E.rbsp(nal)[0])
+            T.append((n, 2, i, [a, str(-(-h['bits'] // 8) * 8), str(qp), str(n)]))
+    return T, '0'
+
+
+def limpa(T):
+    for t in T:
+        for a in t[3]:
+            if a.endswith(('.rbsp', '.refs')): os.remove(a)
+
+
+def roda(exe, pasta, fonte, trocas, gops, idr=False):
+    T, regras = alvos_idr(pasta, fonte) if idr else alvos(pasta, fonte, gops)
     def um(t):
         i, st, g, cmd = t; cmd = [exe, *cmd, str(trocas), '1']; r = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, OMP_NUM_THREADS='3', HABITO='1', REGRAS=regras))
-        open('%s/%d.txt' % (pasta, i), 'w', newline='\n').write('Q %d %d %d\n' % (i, st, g) + r.stdout); os.remove(cmd[1]); os.remove(cmd[2])
+        open('%s/%d.txt' % (pasta, i), 'w', newline='\n').write('Q %d %d %d\n' % (i, st, g) + r.stdout)
         return '%d: codigo %d %s' % (i, r.returncode, r.stderr.strip()) if r.returncode or r.stderr.strip() else ''
     t0 = time.time()
     with ThreadPoolExecutor(4) as ex: ruim = [x for x in ex.map(um, T) if x]
+    limpa(T)
     print('%d quadros em %d GOPs, %.0f s' % (len(T), len({x[2] for x in T}), time.time() - t0)); print('\n'.join(ruim))
 
 
 def carrega(pasta):
-    """Por tipo (0 = P, 1 = B): GOP, rotulo (1 = verdade), bits do MB, caracteristicas, peso e a morte por GOP."""
-    D = {0: [], 1: []}; M = {0: collections.Counter(), 1: collections.Counter()}
+    """Por tipo (0 = P, 1 = B, 2 = IDR): GOP, rotulo (1 = verdade), bits do MB, caracteristicas, peso e a morte por GOP."""
+    D = {0: [], 1: [], 2: []}; M = {t: collections.Counter() for t in D}
     for f in glob.glob(pasta + '/*.txt'):
         L = open(f).read().split('\n')[:-1]; _, _, st, g = L[0].split(); st, g = int(st), int(g)
         if not L[-1].startswith('M'): continue
@@ -116,11 +143,11 @@ def ajusta(X, y, w, oculta, epocas, rng):
 def mede(pasta, tipos):
     D = carrega(pasta); rng = np.random.default_rng(1)
     for st, (g, y, bits, X, w, M) in sorted(D.items()):
-        if 'PB'[st] not in tipos: continue
+        if 'PBI'[st] not in tipos: continue
         V = lambda v, k: (v[k] * w[k]).sum() / w[k].sum()          # media com o peso
         gs = np.unique(g); dobra = np.searchsorted(gs, g) % min(len(gs), 6)
         viv = sum(v for (_, k), v in M.items() if k == 0); mor = sum(v for (_, k), v in M.items() if k == 1); bv = V(bits, y); hz = -np.log2(1 - mor / (viv + mor)) / bv
-        print('\n== %s: %d GOPs, %d MBs da verdade (%.0f bits cada, com o peso), %d de lixo; morte pelas regras: %.4f por bit lido' % ('PB'[st], len(gs), y.sum(), bv, (~y).sum(), hz))
+        print('\n== %s: %d GOPs, %d MBs da verdade (%.0f bits cada, com o peso), %d de lixo; morte pelas regras: %.4f por bit lido' % ('PBI'[st], len(gs), y.sum(), bv, (~y).sum(), hz))
         def corre(nome, cols, h, emb=False):
             s = np.zeros(len(y), np.float32)
             for k in np.unique(dobra):
@@ -129,7 +156,7 @@ def mede(pasta, tipos):
                 A = X[np.ix_(tr, cols)]; s[te] = ajusta(onehot(A, A), yy, ww, h, 6, rng)(onehot(X[np.ix_(te, cols)], A))
             c = np.clip(s, -5, 5).astype(float); e = V(s, y) / bv; piso = (V(c, y) - np.log2(V(2. ** c, ~y))) / bv
             print('  %-26s evidencia %.2f bits por MB = %.4f por bit (piso %.4f) | com a morte: %.4f' % (nome, V(s, y), e, piso, e + hz), flush=True); return s
-        a, b = list(range(len(SINT))), list(range(len(SINT), len(NOMES)))
+        n0 = len(COLS[st][0]); a, b = list(range(n0)), list(range(n0, X.shape[1]))
         corre('sintaxe, linear', a, 0); corre('imagem, linear', b, 0); corre('tudo, linear', a + b, 0); s = corre('tudo, rede', a + b, 32); corre('controle embaralhado, rede', a + b, 32, True)
         print('  por GOP (tudo, rede), por bit com a morte:', {int(k): round(float(V(s, y & (g == k)) / V(bits, y & (g == k)) + hz), 3) for k in gs})
 
@@ -137,17 +164,18 @@ def mede(pasta, tipos):
 def cruza(ajuste, pasta, tipos):
     A, B = carrega(ajuste), carrega(pasta)
     for st in sorted(B):
-        if 'PB'[st] not in tipos: continue
+        if 'PBI'[st] not in tipos: continue
         _, y0, _, X0, w0, _ = A[st]; g, y, bits, X, w, M = B[st]; V = lambda v, k: (v[k] * w[k]).sum() / w[k].sum(); bv = V(bits, y); r = []
         for semente in (1, 2, 3):
             s = ajusta(onehot(X0, X0), y0, w0, 32, 6, np.random.default_rng(semente))(onehot(X, X0)); c = np.clip(s, -5, 5).astype(float); r.append((V(s, y) / bv, (V(c, y) - np.log2(V(2. ** c, ~y))) / bv))
         viv = sum(v for (_, k), v in M.items() if k == 0); mor = sum(v for (_, k), v in M.items() if k == 1); hz = -np.log2(1 - mor / (viv + mor)) / bv; r = np.array(r)
-        print('%s, ajuste em %s, medido em %s: %.4f por bit (piso %.4f; os tres sorteios %s) | com a morte: %.4f' % ('PB'[st], ajuste, pasta, r[:, 0].mean(), r[:, 1].mean(), np.round(r[:, 0], 4).tolist(), r[:, 0].mean() + hz))
+        print('%s, ajuste em %s, medido em %s: %.4f por bit (piso %.4f; os tres sorteios %s) | com a morte: %.4f' % ('PBI'[st], ajuste, pasta, r[:, 0].mean(), r[:, 1].mean(), np.round(r[:, 0], 4).tolist(), r[:, 0].mean() + hz))
 
 
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['roda'] and len(a) >= 4: roda(os.path.abspath(a[1]), a[2], a[3], int(a[4]) if len(a) > 4 else 600, int(a[5]) if len(a) > 5 else 16)
-    elif a[:1] == ['mede'] and len(a) in (2, 3): mede(a[1], a[2] if len(a) == 3 else 'PB')
-    elif a[:1] == ['cruza'] and len(a) in (3, 4): cruza(a[1], a[2], a[3] if len(a) == 4 else 'PB')
+    elif a[:1] == ['roda_idr'] and len(a) in (4, 5): roda(os.path.abspath(a[1]), a[2], a[3], int(a[4]) if len(a) > 4 else 600, 0, True)
+    elif a[:1] == ['mede'] and len(a) in (2, 3): mede(a[1], a[2] if len(a) == 3 else 'PBI')
+    elif a[:1] == ['cruza'] and len(a) in (3, 4): cruza(a[1], a[2], a[3] if len(a) == 4 else 'PBI')
     else: sys.exit(__doc__)

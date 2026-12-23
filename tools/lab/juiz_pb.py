@@ -1,7 +1,8 @@
 """juiz_pb.py -- o juiz por evidencia, ajustado na copia do video auxiliar, contra "ate onde chegou".
 
 uso (da raiz): python tools/lab/juiz_pb.py roda <exe> <pasta> filme|<copia> [casos=2] [gops=16]
-               python tools/lab/juiz_pb.py nota <pasta do ajuste> P|B <banco> [...]
+               python tools/lab/juiz_pb.py roda_idr <exe> <pasta> filme|<copias, com virgula> [casos=40] [candidatos=150] [distancias]
+               python tools/lab/juiz_pb.py nota <pasta do ajuste> P|B|I <banco> [...]
                python tools/lab/juiz_pb.py mede <banco> [...]
                python tools/lab/juiz_pb.py limiar <banco que calibra> <banco que valida>
                python tools/lab/juiz_pb.py borda <banco do filme> <saida> <distancias, com virgula> [segundos=480]
@@ -10,6 +11,7 @@ uso (da raiz): python tools/lab/juiz_pb.py roda <exe> <pasta> filme|<copia> [cas
   roda   o banco: em P e B integros planta erros a 28, 100, 300, 1.000 e 3.000 bits de distancia media e
          testa ate 150 trocas de 1 bit, com a que desfaz o 1o erro entre elas (evidencia_pb.c, modo banco).
          <pasta>/<distancia>_<quadro>_<tipo>.bin. Na copia, GOPs diferentes dos do evidencia_pb.py roda.
+  roda_idr  o mesmo em IDR, com o evidencia_idr.c; nas copias, as cenas que o evidencia_pb.py roda_idr pula.
   nota   ajusta a rede da evidencia (evidencia_pb.py) na pasta do ajuste e da nota a cada candidato:
          a soma da evidencia MB a MB, mais a de ter sobrevivido as regras, no ponto em que ela e maior.
          O caminho certo sobe ate o 2o erro e depois cai; o errado cai desde o comeco. O banco guarda 200
@@ -32,24 +34,24 @@ import evidencia_pb as E
 DIST = (28, 100, 300, 1000, 3000)
 
 
-def roda(exe, pasta, fonte, casos, gops):
-    T, regras = E.alvos(pasta, fonte, gops, 1 if fonte != 'filme' else 0); t0 = time.time()
+def roda(exe, pasta, fonte, casos, gops, idr=False, cand=150, dists=DIST):
+    pula = int(fonte != 'filme'); T, regras = E.alvos_idr(pasta, fonte, pula) if idr else E.alvos(pasta, fonte, gops, pula); t0 = time.time()
     def um(x):
-        (i, st, g, cmd), d = x; a = '%s/%d_%d_%s' % (pasta, d, i, 'PB'[st])
-        r = subprocess.run([exe, *cmd, '0', '1', str(d), str(casos), '150'], stdout=open(a + '.bin', 'wb'), stderr=subprocess.PIPE, text=True, env=dict(os.environ, OMP_NUM_THREADS='3', HABITO='1', REGRAS=regras))
+        (i, st, g, cmd), d = x; a = '%s/%d_%d_%s' % (pasta, d, i, 'PBI'[st])
+        r = subprocess.run([exe, *cmd, '0', '1', str(d), str(casos), str(cand)], stdout=open(a + '.bin', 'wb'), stderr=subprocess.PIPE, text=True, env=dict(os.environ, OMP_NUM_THREADS='3', HABITO='1', REGRAS=regras))
         return '%s: codigo %d %s' % (a, r.returncode, r.stderr.strip()) if r.returncode or r.stderr.strip() else ''
-    with ThreadPoolExecutor(4) as ex: ruim = [x for x in ex.map(um, [(t, d) for t in T for d in DIST]) if x]
-    for t in T: os.remove(t[3][0]); os.remove(t[3][1])
+    with ThreadPoolExecutor(4) as ex: ruim = [x for x in ex.map(um, [(t, d) for t in T for d in dists]) if x]
+    E.limpa(T)
     print('%d quadros, %.0f s' % (len(T), time.time() - t0)); print('\n'.join(ruim))
 
 
 def nota(ajuste, tipo, bancos, sementes=(1, 2, 3)):
     """Ajusta a rede e grava <banco>/notas_<tipo>.json: por caso, quadro, distancia, caso e, por candidato, posicao, certo, onde a leitura morre e a nota."""
-    st = 'PB'.index(tipo); _, y, bits, X, w, M = E.carrega(ajuste)[st]; F = E.onehot(X, X)
+    st = 'PBI'.index(tipo); nc = 4 + sum(map(len, E.COLS[st])); _, y, bits, X, w, M = E.carrega(ajuste)[st]; F = E.onehot(X, X)
     with ThreadPoolExecutor(3) as ex: rede = list(ex.map(lambda k: E.ajusta(F, y, w, 32, 6, np.random.default_rng(k)), sementes))
     viv = sum(v for (_, k), v in M.items() if k == 0); mor = sum(v for (_, k), v in M.items() if k == 1); h = -np.log2(1 - mor / (viv + mor)); hb = h / ((bits[y] * w[y]).sum() / w[y].sum())
     def um(f):
-        a = np.fromfile(f, np.float32).reshape(-1, 4 + len(E.NOMES)); c = np.flatnonzero(a[:, 0] == -1); C = []; d, q = map(int, os.path.basename(f).split('_')[:2])
+        a = np.fromfile(f, np.float32).reshape(-1, nc); c = np.flatnonzero(a[:, 0] == -1); C = []; d, q = map(int, os.path.basename(f).split('_')[:2])
         if not len(c): return C
         H = E.onehot(a[:, 4:], X); e = np.mean([r(H) for r in rede], 0) + h;
         def soma(i):
@@ -68,11 +70,14 @@ def nota(ajuste, tipo, bancos, sementes=(1, 2, 3)):
 def posto(v, i): return ((v > v[i]).sum() + .5 * ((v == v[i]).sum() - 1)) / (len(v) - 1)
 
 
+def tipos(b): return [t for t in 'PBI' if os.path.exists('%s/notas_%s.json' % (b, t))]
+
+
 def mede(bancos):
     for b in bancos:
-        for t in 'PB':
+        for t in tipos(b):
             C = json.load(open('%s/notas_%s.json' % (b, t))); print('\n== %s, %s: %d casos | posto do certo (0 = primeiro, 0,5 = acaso)' % (b, t, len(C)))
-            for d in DIST:
+            for d in sorted({c['d'] for c in C}):
                 P = np.array([[posto(E.tira(np.array(c['morre'])), c['certo']), posto(np.array(c['nota']), c['certo'])] for c in C if c['d'] == d])
                 print('  erros a cada %4d bits, %3d casos | ate onde chegou %.2f, evidencia %.2f; diferenca %+.2f +-%.2f | em 1o: %2.0f%%, %2.0f%% | nos 10%% melhores: %2.0f%%, %2.0f%%' % (d, len(P), *P.mean(0), (P[:, 1] - P[:, 0]).mean(), (P[:, 1] - P[:, 0]).std() / len(P) ** .5, *(100 * (P == 0).mean(0)), *(100 * (P <= .1).mean(0))))
 
@@ -89,7 +94,7 @@ def elege(c, com, f):
 
 def limiar(calibra, valida):
     """O limiar sai do banco calibra (o maior escore de um falso eleito, com e sem o certo na lista) e vale no valida."""
-    for t in 'PB':
+    for t in tipos(valida):
         A, B = (json.load(open('%s/notas_%s.json' % (b, t))) for b in (calibra, valida))
         for nome, f in ESC.items():
             L = max(x for c in A for com in (0, 1) for x, ok in [elege(c, com, f)] if not ok)
@@ -150,7 +155,8 @@ def resumo_borda(saida, notas):
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['roda'] and len(a) >= 4: roda(os.path.abspath(a[1]), a[2], a[3], int(a[4]) if len(a) > 4 else 2, int(a[5]) if len(a) > 5 else 16)
-    elif a[:1] == ['nota'] and len(a) >= 4 and a[2] in 'PB': nota(a[1], a[2], a[3:])
+    elif a[:1] == ['roda_idr'] and len(a) >= 4: roda(os.path.abspath(a[1]), a[2], a[3], int(a[4]) if len(a) > 4 else 40, 0, True, int(a[5]) if len(a) > 5 else 150, [int(x) for x in a[6].split(',')] if len(a) > 6 else DIST)
+    elif a[:1] == ['nota'] and len(a) >= 4 and a[2] in 'PBI': nota(a[1], a[2], a[3:])
     elif a[:1] == ['mede'] and len(a) >= 2: mede(a[1:])
     elif a[:1] == ['limiar'] and len(a) == 3: limiar(a[1], a[2])
     elif a[:1] == ['borda'] and len(a) in (4, 5): borda(a[1], a[2], [int(x) for x in a[3].split(',')], *map(int, a[4:]))
