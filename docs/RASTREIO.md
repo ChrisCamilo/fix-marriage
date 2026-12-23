@@ -2675,10 +2675,21 @@ IDR**, com os cabeçalhos de hoje.
 **2 bits: não foi feito, só estimado.** 1º bit na janela antes de onde a leitura
 morre, 2º dali até onde aquele caminho morre:
 
-| 1º bit nos últimos | pares nos 124 | a 111 mil/s, 12 threads |
-|---|---|---|
-| 300 bytes | 8,9 × 10⁸ | ~2,2 h |
-| 1.000 bytes | 3,1 × 10⁹ | ~7,8 h |
+| 1º bit nos últimos | pares nos 124 | a 111 mil/s, 12 threads | quanto cobre |
+|---|---|---|---|
+| 300 bytes | 8,9 × 10⁸ | ~2,2 h | 26% |
+| 1.000 bytes | 3,1 × 10⁹ | ~7,8 h | 74% |
+| 2.000 bytes | 6,3 × 10⁹ | ~15,7 h | 95% |
+
+"Quanto cobre" é a fração de 400 pares plantados ao acaso no 2333 (2º bit até
+200 bytes depois do 1º) em que o 1º erro cai na janela. A leitura morre 580
+bytes depois dele na mediana, 1.501 no p90. É medida de um IDR só.
+
+**Para rodar:** `python tools/buscas/pares_idr.py logs/pares_idr` (2.000 bytes, os
+300 mais perto da parada de todos os IDRs primeiro). Salva a cada bloco de
+segundos e retoma com o mesmo comando; `--resumo` mostra o que já foi feito.
+Validado no 2333 com um par plantado: morta três vezes no meio e retomada, deu os
+mesmos blocos da corrida direta, e só o plantado fecha em 4,2 milhões de pares.
 
 O ritmo saiu de 7,2 milhões de pares em 16 IDRs; nenhum fechou, mas é amostra,
 não veredito. A chance é baixa: as sondas de 2026-09-23 só viram dano denso em
