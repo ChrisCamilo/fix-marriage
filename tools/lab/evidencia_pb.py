@@ -112,11 +112,14 @@ def tira(v, k=10):
     return np.array([v[i] - np.mean(np.r_[v[max(0, i - k):i], v[i + 1:i + k + 1]]) for i in range(len(v))])
 
 
+def faixas(ref): return [np.unique(np.quantile(ref[:, j], np.linspace(0, 1, 13)[1:-1])) for j in range(ref.shape[1])]
+
+
 def onehot(X, ref):
-    """Cada caracteristica em ate 13 faixas pelos quantis do ajuste."""
-    O = []
-    for j in range(X.shape[1]):
-        q = np.unique(np.quantile(ref[:, j], np.linspace(0, 1, 13)[1:-1])); k = np.searchsorted(q, X[:, j], side='right'); O.append(np.eye(len(q) + 1, dtype=np.float32)[k])
+    """Cada caracteristica em ate 13 faixas pelos quantis do ajuste (ref: os dados dele ou as faixas())."""
+    O = []; Q = ref if isinstance(ref, list) else faixas(ref)
+    for j, q in enumerate(Q):
+        k = np.searchsorted(q, X[:, j], side='right'); O.append(np.eye(len(q) + 1, dtype=np.float32)[k])
     return np.hstack(O)
 
 

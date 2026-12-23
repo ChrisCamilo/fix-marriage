@@ -21,7 +21,7 @@
  *        "M id vividos mortes" no fim: MBs de lixo lidos e quantas leituras morreram.
  *        No banco, binario, NC float32 por linha: um candidato (-1, caso, troca, certo, MBs, morte, 2o erro,
  *        janela, id, MB onde para, o ponto; posicoes em bits desde o ponto) e depois seus MBs (id, mb, ordem,
- *        bits e o resto). Antes dos candidatos, os erros do caso: (-2, caso, n, 0, ate 30 posicoes no RBSP).
+ *        bits e o resto). Com PIXELS=1, cada linha leva mais 576 bytes, o brilho 24x24 do MB. Antes dos candidatos, os erros do caso: (-2, caso, n, 0, ate 30 posicoes no RBSP).
  *   gcc -O2 -march=native -fopenmp -o $SB/evidencia_pb.exe tools/lab/evidencia_pb.c \
  *       $(pkg-config --cflags --libs libavcodec libavutil) -lm */
 #include <libavcodec/avcodec.h>
@@ -92,9 +92,12 @@ static void mede_mb(float *o, int id, const P *s, const P *a, const Img *im, int
 }
 #define NPIX (3*24*24 + 2*12*12)
 static float (*verd)[NC];                              /* as medidas da verdade, por MB */
+static void brilho(u8 *o, const Img *im, int m) {
+    int x = m % W * 16 - 8, y = m / W * 16 - 8;
+    for (int i = 0; i < 24; i++) for (int j = 0; j < 24; j++) *o++ = im->p[0][(y+i)*LW1 + (x+j < 0 ? 0 : x+j)];
+}
 static void pixels(u8 *o, const Img *im, int m) {
-    int x = m % W * 16 - 8, y = m / W * 16 - 8; const Img *z[3] = {im, &ref[0], &ref[1]};
-    for (int k = 0; k < 3; k++) for (int i = 0; i < 24; i++) for (int j = 0; j < 24; j++) *o++ = z[k]->p[0][(y+i)*LW1 + (x+j < 0 ? 0 : x+j)];
+    int x = m % W * 16 - 8, y = m / W * 16 - 8; brilho(o, im, m); brilho(o + 576, &ref[0], m); brilho(o + 2*576, &ref[1], m); o += 3*576;
     for (int k = 1; k < 3; k++) for (int i = 0; i < 12; i++) for (int j = 0; j < 12; j++) *o++ = im->p[k][(y/2+i)*(LW1/2) + (x/2+j < 0 ? 0 : x/2+j)];
 }
 static int escreve(char *o, char q, int id, const P *s, const P *a, const Img *im, int dist) {
@@ -105,7 +108,7 @@ static unsigned long long sorte(unsigned long long *z) { *z ^= *z << 13; *z ^= *
 /* o banco do juiz: ver o cabecalho. ck tem a leitura integra */
 static int banco(int id, long nb, long g, int casos, int NCAND, unsigned long long z) {
     static int e[1<<16]; long lo = ck[INI].pos, hi = ck[FIM-300].pos; u8 *bom = malloc(nb); memcpy(bom, dado, nb); z = z*0x9E3779B97F4A7C15ULL + id*7919ULL + g; for (int i = 0; i < 20; i++) sorte(&z);
-    _setmode(_fileno(stdout), _O_BINARY);
+    const int NL = NC + (getenv("PIXELS") ? 576/4 : 0); _setmode(_fileno(stdout), _O_BINARY);
     for (int k = 0, tent = 0; k < casos && tent < 20*casos; tent++) {
         memcpy(dado, bom, nb); long s0 = lo + sorte(&z) % (hi - lo), x = s0 - 1; int ne = 0;
         for (;;) { x += 1 + (long)(log(1 - (sorte(&z) >> 11)/9007199254740992.0)/log(1 - 1./g)); if (x >= nbits - 100 || ne >= 1<<16) break; dado[x >> 3] ^= 128 >> (x & 7); e[ne++] = x; }
@@ -115,15 +118,15 @@ static int banco(int id, long nb, long g, int casos, int NCAND, unsigned long lo
         long N = b.pos - s0; if (N < 20 || N >= 2500 || e[0] >= b.pos || b.mb == W*H) continue;
         k++; int nc = N < NCAND ? N : NCAND; long *u = malloc(nc*sizeof *u); char *ja = calloc(N, 1); u[0] = e[0]; ja[e[0]-s0] = 1;
         if (nc == N) for (int i = 1, j = 0; i < nc; j++) { if (!ja[j]) u[i++] = s0 + j; } else for (int i = 1; i < nc;) { long j = sorte(&z) % N; if (!ja[j]) { ja[j] = 1; u[i++] = s0 + j; } }
-        for (int i = 0; i < ne; i += 30) { float r[NC] = {-2, k, ne - i < 30 ? ne - i : 30}; for (int j = i; j < ne && j < i + 30; j++) r[4+j-i] = e[j]; fwrite(r, sizeof r, 1, stdout); }
+        for (int i = 0; i < ne; i += 30) { float r[NC+576/4] = {-2, k, ne - i < 30 ? ne - i : 30}; for (int j = i; j < ne && j < i + 30; j++) r[4+j-i] = e[j]; fwrite(r, sizeof(float), NL, stdout); }
         #pragma omp parallel
-        { AVCodecContext *cc = abre(); Img im = nova(); u8 *nal = malloc(2*nb + 64); float *o = malloc(201*NC*sizeof *o); P w, a;
+        { AVCodecContext *cc = abre(); Img im = nova(); u8 *nal = malloc(2*nb + 64); float *o = malloc(201*NL*sizeof *o); P w, a;
           #pragma omp for schedule(dynamic, 2)
-          for (int i = 0; i < nc; i++) { memset(o, 0, NC*sizeof *o); if (!decodifica(cc, nal, monta(nal, nb, u[i]), &im, NULL)) continue;
-            T t = {{u[i]}, 1}; w = ck[k0]; int n = 0; for (;;) { a = w; tr = &t; um_mb(&w); if (w.morto || w.mb >= FIM) break; if (n < 200) { mede_mb(o + (n+1)*NC, id, &w, &a, &im, n); n++; } } tr = NULL;
+          for (int i = 0; i < nc; i++) { memset(o, 0, NL*sizeof *o); if (!decodifica(cc, nal, monta(nal, nb, u[i]), &im, NULL)) continue;
+            T t = {{u[i]}, 1}; w = ck[k0]; int n = 0; for (;;) { a = w; tr = &t; um_mb(&w); if (w.morto || w.mb >= FIM) break; if (n < 200) { float *l = o + (n+1)*NL; mede_mb(l, id, &w, &a, &im, n); if (NL > NC) brilho((u8 *)(l + NC), &im, w.mb - 1); n++; } } tr = NULL;
             const float h[11] = {-1, k, u[i]-s0, !i, n, w.pos-s0, e[1]-s0, N, id, w.morto ? a.mb : w.mb, s0}; memcpy(o, h, sizeof h);
             #pragma omp critical
-            fwrite(o, sizeof(float), (n+1)*NC, stdout); }
+            fwrite(o, sizeof(float), (n+1)*NL, stdout); }
           avcodec_free_context(&cc); free(im.p[0]); free(nal); free(o); }
         free(u); free(ja);
     }

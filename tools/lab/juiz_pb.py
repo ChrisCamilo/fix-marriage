@@ -10,7 +10,7 @@ uso (da raiz): python tools/lab/juiz_pb.py roda <exe> <pasta> filme|<copia> [cas
 
   roda   o banco: em P e B integros planta erros a 28, 100, 300, 1.000 e 3.000 bits de distancia media e
          testa ate 150 trocas de 1 bit, com a que desfaz o 1o erro entre elas (evidencia_pb.c, modo banco).
-         <pasta>/<distancia>_<quadro>_<tipo>.bin. Na copia, GOPs diferentes dos do evidencia_pb.py roda.
+         <pasta>/<distancia>_<quadro>_<tipo>.bin. Na copia, 4 dos 12 GOPs sao tambem do evidencia_pb.py roda: o nota os tira do ajuste (COM_COMUM=1 nao).
   roda_idr  o mesmo em IDR, com o evidencia_idr.c; nas copias, as cenas que o evidencia_pb.py roda_idr pula.
   nota   ajusta a rede da evidencia (evidencia_pb.py) na pasta do ajuste e da nota a cada candidato:
          a soma da evidencia MB a MB, mais a de ter sobrevivido as regras, no ponto em que ela e maior.
@@ -45,23 +45,31 @@ def roda(exe, pasta, fonte, casos, gops, idr=False, cand=150, dists=DIST):
     print('%d quadros, %.0f s' % (len(T), time.time() - t0)); print('\n'.join(ruim))
 
 
+def casos(a, e, hb, d, q):
+    """Os casos de um banco a (quadro q, distancia d), com a evidencia e de cada linha de MB, ja com a de ter sobrevivido; hb: a sobrevivencia por bit, para alem dos 200 MBs."""
+    c = np.flatnonzero(a[:, 0] == -1); C = []
+    def soma(i):
+        n = int(a[i, 4]); v = np.cumsum(e[i + 1:i + 1 + n]) if n else np.zeros(1)
+        return max(0., float(v.max()), float(v[-1] + hb * max(0., a[i, 5] - a[i + 1:i + 1 + n, 3].sum())) if n == 200 else 0.)
+    s = np.array([soma(i) for i in c])
+    for k in np.unique(a[c, 1]):
+        j = np.flatnonzero(a[c, 1] == k); j = j[np.argsort(a[c[j], 2])]
+        if a[c[j], 3].any(): C.append(dict(q=q, d=d, caso=int(k), pos=a[c[j], 2].tolist(), certo=int(np.argmax(a[c[j], 3])), morre=a[c[j], 5].tolist(), nota=np.round(s[j], 3).tolist()))
+    return C
+
+
 def nota(ajuste, tipo, bancos, sementes=(1, 2, 3)):
     """Ajusta a rede e grava <banco>/notas_<tipo>.json: por caso, quadro, distancia, caso e, por candidato, posicao, certo, onde a leitura morre e a nota."""
-    st = 'PBI'.index(tipo); nc = 4 + sum(map(len, E.COLS[st])); _, y, bits, X, w, M = E.carrega(ajuste)[st]; F = E.onehot(X, X)
+    st = 'PBI'.index(tipo); nc = 4 + sum(map(len, E.COLS[st])); g, y, bits, X, w, M = E.carrega(ajuste)[st]
+    if st < 2 and not os.getenv('COM_COMUM'):                                                   # GOP da copia que esta no banco sai do ajuste
+        Q = {int(os.path.basename(f).split('_')[1]) for b in bancos for f in glob.glob('%s/*_%s.bin' % (b, tipo))}; comum = [k for k in np.unique(g).tolist() if any(k <= q < k + 29 for q in Q)]
+        k = ~np.isin(g, comum); y, bits, X, w = y[k], bits[k], X[k], w[k]; M = {a: v for a, v in M.items() if a[0] not in comum}; print('fora do ajuste, por estarem no banco:', comum)
+    F = E.onehot(X, X)
     with ThreadPoolExecutor(3) as ex: rede = list(ex.map(lambda k: E.ajusta(F, y, w, 32, 6, np.random.default_rng(k)), sementes))
     viv = sum(v for (_, k), v in M.items() if k == 0); mor = sum(v for (_, k), v in M.items() if k == 1); h = -np.log2(1 - mor / (viv + mor)); hb = h / ((bits[y] * w[y]).sum() / w[y].sum())
     def um(f):
-        a = np.fromfile(f, np.float32).reshape(-1, nc); c = np.flatnonzero(a[:, 0] == -1); C = []; d, q = map(int, os.path.basename(f).split('_')[:2])
-        if not len(c): return C
-        H = E.onehot(a[:, 4:], X); e = np.mean([r(H) for r in rede], 0) + h;
-        def soma(i):
-            n = int(a[i, 4]); v = np.cumsum(e[i + 1:i + 1 + n]) if n else np.zeros(1)
-            return max(0., float(v.max()), float(v[-1] + hb * max(0., a[i, 5] - a[i + 1:i + 1 + n, 3].sum())) if n == 200 else 0.)
-        s = np.array([soma(i) for i in c])
-        for k in np.unique(a[c, 1]):
-            j = np.flatnonzero(a[c, 1] == k); j = j[np.argsort(a[c[j], 2])]
-            if a[c[j], 3].any(): C.append(dict(q=q, d=d, caso=int(k), pos=a[c[j], 2].tolist(), certo=int(np.argmax(a[c[j], 3])), morre=a[c[j], 5].tolist(), nota=np.round(s[j], 3).tolist()))
-        return C
+        a = np.fromfile(f, np.float32).reshape(-1, nc); d, q = map(int, os.path.basename(f).split('_')[:2])
+        return casos(a, np.mean([r(E.onehot(a[:, 4:], X)) for r in rede], 0) + h, hb, d, q) if (a[:, 0] == -1).any() else []
     for b in bancos:
         with ThreadPoolExecutor(3) as ex: C = sum(ex.map(um, sorted(glob.glob('%s/*_%s.bin' % (b, tipo)))), [])
         json.dump(C, open('%s/notas_%s.json' % (b, tipo), 'w')); print('%s %s: %d casos' % (b, tipo, len(C)))

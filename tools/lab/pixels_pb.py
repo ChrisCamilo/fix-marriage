@@ -3,6 +3,8 @@
 uso (da raiz): python tools/lab/pixels_pb.py roda <exe> <pasta> filme|<copia> [trocas=400] [gops=18] [um_em=1]
                python tools/lab/pixels_pb.py prova
                python tools/lab/pixels_pb.py mede <pasta do ajuste> <pasta medida> <entrada> [semente=1] [parte=1]
+               python tools/lab/pixels_pb.py treina <pasta do ajuste> <evid da copia> <r|y|yr> <semente> <rede.pkl>
+               python tools/lab/pixels_pb.py banco <exe> <saida> filme|<copia> <gops> <rede.pkl> [...] [segundos=480]
 
   roda   os quadros B do evidencia_pb.py roda, com os pixels (PIXELS e UM_EM, evidencia_pb.c): <pasta>/<quadro>.px,
          pares de lixo e verdade no mesmo MB. ~4,5 KB por par.
@@ -15,10 +17,15 @@ uso (da raiz): python tools/lab/pixels_pb.py roda <exe> <pasta> filme|<copia> [t
          O piso (Donsker-Varadhan) e o que a nota garante; a media so vale se a escala dela estiver certa.
          parte: a fracao dos GOPs do ajuste, para ver se mais dados ajudariam.
 
+  treina guarda a rede ajustada em todos os GOPs que o banco do juiz_pb.py na copia (12 GOPs) nao usa.
+  banco  os casos em B do juiz_pb.py roda (2 por quadro e distancia), com a nota de cada rede no lugar da dele: a
+         media das redes de mesma entrada, em <saida>/<entrada>/notas_B.json, para o mede e o limiar de la. Os
+         pixels nao vao para o disco. Nao comeca caso novo depois de [segundos]; chamar de novo retoma.
+
 A rede: duas camadas de convolucao no brilho (4x4 e 3x3, 16 e 32 canais) e as mesmas na cor, uma camada densa de
 64; ReLU, Adam. So numpy. A escala dos pixels e fixa: menos a media dos vizinhos ja lidos, dividida por 16.
 """
-import glob, os, subprocess, sys, time
+import glob, json, os, pickle, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
@@ -74,18 +81,18 @@ class Rede:
 
 
 def entrada(R, tipo, ref):
-    """As imagens e os resumos que a rede recebe, dos registros R; ref: os resumos do ajuste, que dao as faixas."""
-    p = R['p']; I = []; e = lambda x: np.clip(x / 16, -4, 4).astype(np.float32); Y = p[:, :1728].reshape(-1, 3, 24, 24).astype(np.float32); c = []
+    """As imagens e os resumos que a rede recebe, dos registros R; ref: as faixas dos resumos no ajuste."""
+    p = R['p']; I = []; e = lambda x: np.clip(x / 16, -4, 4).astype(np.float32); Y = p[:, :1728 if 't' in tipo else 576].reshape(len(p), -1, 24, 24).astype(np.float32); c = []
     if 'y' in tipo: v = np.ones((24, 24), bool); v[8:, 8:] = False; c.append(e(Y[:, 0] - Y[:, 0][:, v].mean(1)[:, None, None]))
     if 't' in tipo: c += [e(Y[:, 0] - Y[:, 1]), e(Y[:, 0] - Y[:, 2])]
     if c: I.append(np.stack(c, 3))
     if 'c' in tipo: C = p[:, 1728:].reshape(-1, 2, 12, 12).astype(np.float32); v = np.ones((12, 12), bool); v[4:, 4:] = False; I.append(e(C - C[:, :, v].mean(2)[:, :, None, None]).transpose(0, 2, 3, 1) * 2)
     q = list(range(len(E.NOMES))) if 'r' in tipo else [E.NOMES.index('borda')] if 'b' in tipo else []
-    return I, E.onehot(R['f'][:, 4:][:, q], ref[:, q]) if q else None
+    return I, E.onehot(R['f'][:, 4:][:, q], [ref[j] for j in q]) if q else None
 
 
 def ajusta(R, tipo, y, epocas, rng, lote=512):
-    ref = R['f'][:, 4:]; I0, F0 = entrada(R[:2], tipo, ref); N = Rede([(x.shape[1], x.shape[3]) for x in I0], 0 if F0 is None else F0.shape[1], rng); P = N.pesos(); A = [np.zeros_like(p) for p in P]; B = [np.zeros_like(p) for p in P]; t = 0; n = len(y); T = epocas * (n // lote)
+    ref = E.faixas(R['f'][:, 4:]); I0, F0 = entrada(R[:2], tipo, ref); N = Rede([(x.shape[1], x.shape[3]) for x in I0], 0 if F0 is None else F0.shape[1], rng); P = N.pesos(); A = [np.zeros_like(p) for p in P]; B = [np.zeros_like(p) for p in P]; t = 0; n = len(y); T = epocas * (n // lote)
     for _ in range(epocas):
         o = rng.permutation(n)
         for a in range(0, n - lote + 1, lote * 32):                                       # monta 32 lotes por vez, para nao guardar tudo em float
@@ -94,8 +101,11 @@ def ajusta(R, tipo, y, epocas, rng, lote=512):
                 s = slice(k, k + lote); g = (1 / (1 + np.exp(-np.clip(N.vai([x[s] for x in I], None if F is None else F[s]), -30, 30))) - y[i[s]]).astype(np.float32) / lote; t += 1; lr = .001 * min(1, t / 100) * (1 - t / (T + 1))
                 for j, d in enumerate(N.volta(g)):
                     d = d + 1e-5 * P[j]; A[j] = .9 * A[j] + .1 * d; B[j] = .999 * B[j] + .001 * d * d; P[j] -= (lr * A[j] / (1 - .9 ** t) / (np.sqrt(B[j] / (1 - .999 ** t)) + 1e-8)).astype(np.float32)
-    def nota(Q): return np.concatenate([N.vai(*entrada(Q[a:a + 8192], tipo, ref)) for a in range(0, len(Q), 8192)]) / np.log(2)
-    return nota
+    return N, tipo, ref
+
+
+def nota(rede, Q):
+    N, tipo, ref = rede; return np.concatenate([N.vai(*entrada(Q[a:a + 8192], tipo, ref)) for a in range(0, len(Q), 8192)]) / np.log(2)
 
 
 def piso(z):
@@ -109,9 +119,47 @@ def mede(ajuste, medida, tipo, semente, parte):
     if 'x' in tipo: y = rng.permutation(y)
     f = ajusta(R0, tipo, y, 4, rng); s = '%-5s semente %d, %2d GOPs, %6d pares' % (tipo, semente, len(usa), len(R0) // 2)
     for nome, h, Q in (('copia de fora', g[np.isin(g, fora)], R[np.isin(g, fora)]), ('filme' if 'filme' in medida else medida, *carrega(medida))):
-        z = f(Q); b = Q['f'][1::2, 3].mean(); p, a = piso(z); v = (z[1::2] > z[::2]) + .5 * (z[1::2] == z[::2]); s += ' | %s: %.4f por bit, piso %.4f (nota x %.1f), verdade acima do lixo %.1f%%' % (nome, z[1::2].mean() / b, p / b, a, 100 * v.mean())
+        z = nota(f, Q); b = Q['f'][1::2, 3].mean(); p, a = piso(z); v = (z[1::2] > z[::2]) + .5 * (z[1::2] == z[::2]); s += ' | %s: %.4f por bit, piso %.4f (nota x %.1f), verdade acima do lixo %.1f%%' % (nome, z[1::2].mean() / b, p / b, a, 100 * v.mean())
     s += ' | acima do lixo por GOP: %s' % {int(k): round(float(100 * v[h[::2] == k].mean()), 1) for k in np.unique(h)}
     print(s + ' | %.0f s' % (time.time() - t0), flush=True)
+
+
+def do_banco(g): return g // 29 % 5 == 1 and g < 29 * 60                    # os 12 GOPs do juiz_pb.py roda na copia
+
+
+def treina(pasta, evid, tipo, semente, saida):
+    t0 = time.time(); g, R = carrega(pasta); R = R[~np.array([do_banco(int(x)) for x in np.unique(g)])[np.searchsorted(np.unique(g), g)]]; viv = mor = 0
+    for f in glob.glob(evid + '/*.txt'):
+        L = open(f).read().rstrip().split('\n'); q = L[0].split()
+        if q[2] == '1' and not do_banco(int(q[3])): viv += int(L[-1].split()[2]); mor += int(L[-1].split()[3])
+    h = -np.log2(1 - mor / (viv + mor)); N, t, ref = ajusta(R, tipo, np.arange(len(R)) % 2 == 1, 4, np.random.default_rng(semente))
+    for c in [c for r in N.R for c in r]: c.__dict__ = {k: c.__dict__[k] for k in ('n', 'P')}
+    N.__dict__ = {k: N.__dict__[k] for k in ('R', 'D')}; pickle.dump(((N, t, ref), h, h / float(R['f'][1::2, 3].mean())), open(saida, 'wb'))
+    print('%s: %d pares, sobreviver a um MB vale %.4f bits, %.0f s' % (saida, len(R) // 2, h, time.time() - t0))
+
+
+def banco(exe, saida, fonte, gops, redes, limite):
+    import copy, juiz_pb as J
+    t0 = time.time(); Z = [pickle.load(open(f, 'rb')) for f in redes]; T, regras = E.alvos(saida, fonte, gops, int(fonte != 'filme')); T = [t for t in T if t[1] == 1]; os.makedirs(saida + '/partes', exist_ok=True)
+    reg = np.dtype([('f', np.float32, NF), ('p', np.uint8, 576)])
+    def um(x):
+        (i, st, g, cmd), d = x; a = '%s/partes/%d_%d.json' % (saida, d, i)
+        if os.path.exists(a): return 'ja'
+        if time.time() - t0 > limite: return 'falta'
+        assert fonte == 'filme' or do_banco(g)
+        r = subprocess.run([exe, *cmd, '0', '1', str(d), '2', '150'], capture_output=True, env=dict(os.environ, OMP_NUM_THREADS='3', HABITO='1', REGRAS=regras, PIXELS='1'))
+        if r.returncode or r.stderr: raise RuntimeError('%s: %d %s' % (a, r.returncode, r.stderr[-200:]))
+        R = np.frombuffer(r.stdout, reg); mb = np.flatnonzero(R['f'][:, 0] >= 0); C = {}
+        if len(R):
+            por = {}
+            for (N, t, ref), h, hb in Z: e = np.zeros(len(R)); e[mb] = nota((copy.deepcopy(N), t, ref), R[mb]) + h; por.setdefault(t, []).append((e, hb))
+            C = {t: J.casos(R['f'], np.mean([e for e, _ in v], 0), v[0][1], d, i) for t, v in por.items()}
+        json.dump(C, open(a + '.tmp', 'w')); os.replace(a + '.tmp', a); return 'feito'
+    with ThreadPoolExecutor(4) as ex: v = list(ex.map(um, [(t, d) for t in T for d in J.DIST]))
+    E.limpa(T); print({k: v.count(k) for k in set(v)}, 'em %.0f s' % (time.time() - t0))
+    if 'falta' in v: return
+    P = [json.load(open(f)) for f in sorted(glob.glob(saida + '/partes/*.json'))]
+    for t in sorted({k for p in P for k in p}): os.makedirs(saida + '/' + t, exist_ok=True); json.dump(sum((p.get(t, []) for p in P), []), open('%s/%s/notas_B.json' % (saida, t), 'w'))
 
 
 def prova():
@@ -123,7 +171,7 @@ def prova():
             v = p.flat[k]; p.flat[k] = v + 1e-6; a = perda(); p.flat[k] = v - 1e-6; b = perda(); p.flat[k] = v; pior = max(pior, abs((a - b) / 2e-6 - d.flat[k]) / (abs(d.flat[k]) + 1e-3))
     print('gradiente: pior erro relativo %.1e' % pior)
     R = np.zeros(20000, REG); x = np.cumsum(r.normal(0, 3, (20000, 24, 24)), 2) + 120; x[::2, 8:, 8:] += 10 * r.choice([-1, 1], 10000)[:, None, None]; R['p'][:, :576] = np.clip(x, 0, 255).reshape(-1, 576); R['f'] = 1
-    y = np.arange(20000) % 2 == 1; z = ajusta(R[:16000], 'y', y[:16000], 4, r)(R[16000:]); print('degrau de 10 niveis plantado em ruido de 3: acerta %.1f%% dos pares' % (100 * (z[1::2] > z[::2]).mean()))
+    y = np.arange(20000) % 2 == 1; z = nota(ajusta(R[:16000], 'y', y[:16000], 4, r), R[16000:]); print('degrau de 10 niveis plantado em ruido de 3: acerta %.1f%% dos pares' % (100 * (z[1::2] > z[::2]).mean()))
 
 
 if __name__ == '__main__':
@@ -131,4 +179,6 @@ if __name__ == '__main__':
     if a[:1] == ['roda'] and len(a) >= 4: roda(os.path.abspath(a[1]), a[2], a[3], *[int(x) for x in a[4:7]] + [400, 18, 1][len(a[4:7]):])
     elif a == ['prova']: prova()
     elif a[:1] == ['mede'] and len(a) >= 4: mede(a[1], a[2], a[3], int(a[4]) if len(a) > 4 else 1, float(a[5]) if len(a) > 5 else 1)
+    elif a[:1] == ['treina'] and len(a) == 6: treina(a[1], a[2], a[3], int(a[4]), a[5])
+    elif a[:1] == ['banco'] and len(a) >= 6: r = [x for x in a[5:] if x.endswith('.pkl')]; banco(os.path.abspath(a[1]), a[2], a[3], int(a[4]), r, int(a[-1]) if a[-1] not in r else 480)
     else: sys.exit(__doc__)
