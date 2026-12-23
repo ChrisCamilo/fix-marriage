@@ -2281,17 +2281,20 @@ static int modo_verify(int argc, char **argv) {
          * IDR quebrado: o QP do 30, os irmaos do 54, o nivel C dos B que paravam
          * dentro da tarja), e a do GOP 58 (patches_cabeca_gop58, idem, com os
          * escapes antes da cena), e o que os irmaos de GOP provam no filme
-         * inteiro (patches_irmaos, tools/cabecalho/varre_irmaos.py). Das treze listas
-         * juntas saem 5.259 pulados. */
-        const char *listas[13] = {
+         * inteiro (patches_irmaos, tools/cabecalho/varre_irmaos.py), e o que faz um
+         * P ou B ler ate o fim exato dos dados com a cadeia ainda quebrada
+         * (patches_fecho, tools/buscas/pares_pb.py). Das quatorze listas
+         * juntas saem 5.260 pulados. */
+        const char *listas[14] = {
             getenv("DET") ? getenv("DET") : "data/lotes/deterministicos.txt",
             "data/lotes/patches_cabecalho.txt", "data/lotes/patches_cauda.txt",
             "data/lotes/patches_cauda_pb.txt", "data/lotes/patches_f11.txt",
             "data/lotes/patches_cabeca.txt", "data/lotes/patches_gemeos.txt",
             "data/lotes/patches_cabeca_b.txt", "data/lotes/patches_cabeca_f15.txt",
             "data/lotes/patches_cabeca_fis.txt", "data/lotes/patches_cabeca_gop29.txt",
-            "data/lotes/patches_cabeca_gop58.txt", "data/lotes/patches_irmaos.txt" };
-        for (int f = 0; f < 13; f++) {
+            "data/lotes/patches_cabeca_gop58.txt", "data/lotes/patches_irmaos.txt",
+            "data/lotes/patches_fecho.txt" };
+        for (int f = 0; f < 14; f++) {
             FILE *fd = fopen(listas[f], "r");
             if (!fd) continue;
             char linha[512]; long o; int b, n0 = n_det;
