@@ -164,6 +164,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       guia_idr.c        decodificador de slice I e a busca guiada por imagem
                         (reprovada); com guia_busca.h, guia_ctx.h, guia_idr.py,
                         guia_ajuste.py e guia_teste.py
+      idr_pares.c       1 e 2 trocas num IDR só pela sintaxe, retomando do
+                        estado salvo (111 mil pares/s)
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração

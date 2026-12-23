@@ -511,6 +511,9 @@ reconstrução visual, do lado do `remontar.py` — que não afirma nada sobre b
 
 ### Nenhuma varredura de 1 bit em IDR jamais consertou um
 
+*Depois (2026-12-23):* 1 bit testado nos 124 quebrados, nenhum fecha; ver "Os
+124 IDRs quebrados".
+
 Contagem acumulada: **18 IDRs varridos, zero reparos** — 0, 734, 1143, 1524,
 1712, 1773, 1802, 1831, 1833, 2072, 2217, 2362, 2525, 2583, 2641, 2801,
 3076 e 3126.
@@ -2653,6 +2656,47 @@ faixas. Nada entra no `patches.txt`.
 - O 1773 parou aqui porque a cadeia de P dele é quebrada; a do 2304 é inteira.
   O passo que falta é o do plano 3 nunca feito: a propagação inversa, desfazendo
   o movimento e o resíduo a partir do 2333 para estimar o IDR 2304.
+
+### Os 124 IDRs quebrados: 1 bit encerrado, e quanto custam 2 (2026-12-23)
+
+`tools/lab/idr_pares.c`, o leitor de slice I do `guia_idr.c` retomando do estado
+salvo no começo de cada MB. O juiz é só a sintaxe: ler os 8.160 MBs com o QP
+do slice e acabar no fim dos dados.
+
+**Controle:** os 7 IDRs íntegros leem os 8.160 MBs. No 2333 com dois bits
+plantados a 100 bytes um do outro, 100 primeiros bits deram 291.742 pares, e só o
+plantado fecha. A leitura morreu ~970 bytes depois do 1º erro.
+
+**1 bit, do começo do slice até onde a leitura morre:** 12.654.473 trocas nos
+124, em cerca de 3 min. **Nenhuma fecha**, e nenhuma passa do MB 7.175 (no 1773,
+que morre no 6.950). O maior ganho é de 360 MBs (3097). **Não repetir 1 bit em
+IDR**, com os cabeçalhos de hoje.
+
+**2 bits: não foi feito, só estimado.** 1º bit na janela antes de onde a leitura
+morre, 2º dali até onde aquele caminho morre:
+
+| 1º bit nos últimos | pares nos 124 | a 111 mil/s, 12 threads |
+|---|---|---|
+| 300 bytes | 8,9 × 10⁸ | ~2,2 h |
+| 1.000 bytes | 3,1 × 10⁹ | ~7,8 h |
+
+O ritmo saiu de 7,2 milhões de pares em 16 IDRs; nenhum fechou, mas é amostra,
+não veredito. A chance é baixa: as sondas de 2026-09-23 só viram dano denso em
+85 deles. No 1773 os 2 bits próximos já deram zero (2026-10-01).
+
+**Limites:** as trocas são no RBSP, sem os bytes `03` de escape. Cabeçalho errado
+invalida o resultado do quadro (o 3290 tem dois QPs empatados). O IDR 0 mostra
+que um slice pode acabar bem antes do fim do NAL (bit 2.418 de 12.456); no
+1 bit isso não esconde nada, porque nenhum chegou aos 8.160.
+
+**Dano denso: velocidade não resolve.** A ~3,5%, 300 bytes têm ~80 bits errados,
+e cada erro a mais multiplica a busca por milhares. Um ganho de dezenas de vezes
+não paga um bit extra.
+
+**Onde o leitor rápido ainda pode render**, se aprender slices P e B (não feito):
+- **2359, 3 bits:** a única imagem real em jogo, com a cadeia íntegra;
+- **21 e 23, 2 bits:** cabeça e cauda limpas, param no meio, e 1 bit não fecha
+  (2026-09-30). Provaria bits; a imagem continua dependendo do 13 em diante.
 
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 
