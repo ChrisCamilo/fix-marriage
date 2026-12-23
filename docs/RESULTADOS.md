@@ -40,6 +40,7 @@ passam a ter imagem) e o 137 mais um, mas a imagem continua sobre dano; o fim do
 | o 336 lido até o fim (2026-12-23, 1 linha) | 6.608 linhas | **6.609**; `mapa`: só o 336 (1.033 → 8.160), inteiros 987 → **988**; `serie` 165 igual; `verify` 0 / 11 / **5.260**. Conserta bits, nenhum quadro bom novo: a cadeia dele está quebrada |
 | o fim do 1295 (mesmo dia, 2 linhas) | 6.609 linhas | **6.611**; `mapa` idêntico; `serie` 165 igual; `verify` 0 / 11 / **5.262**. Conserta bits depois do fim dos dados: a imagem não muda |
 | o som do `reparado.mp4` (mesmo dia, sem mudar o `patches.txt`) | o ffmpeg parava em 64 quadros de áudio | **5.389 quadros sem erro: 76,2 s com som** (já estavam intactos no arquivo; o `build` os cortava errado) e 38,8 s calados em 163 buracos, o maior de 0,77 s |
+| os pacotes de áudio na borda do dano (mesmo dia) | 76,2 s com som, 38,8 s calados | **+1,3 s em parte** (63 pacotes, dos graves para os agudos) e 37,4 s calados. Reconstrução com dado do arquivo; nenhum quadro exato mudou |
 
 **Consertado por reparo: 2 quadros, o 10 e o 12** — que já contavam como bons,
 mas por interpolação: o NAL cortado num `00 00 02` fazia os dois serem lidos

@@ -2737,13 +2737,20 @@ Tem 108 batidas por minuto: os atrasos mais parecidos são múltiplos de 4,4444 
 | 1 bit por pacote | 1 bit plantado | **não julga**: ~75% das trocas não descarrilam a leitura |
 | repetição da própria música | 150 buracos falsos de 0,21 s | **não**: correlação 0,2 no buraco (o buscador acha 3 de 3 repetições plantadas) |
 | interpolar pelos dois lados | 12 buracos falsos por tamanho | **não**: 2,4 dB em 0,04 s; 0,2 dB em 0,21 s |
-| pacote cortado pela borda do dano: os bytes limpos do começo | 87 pacotes bons por corte | **serve**: 3,1 → 10,4 dB com 220 a 300 bytes; 78 pacotes têm o começo limpo, no máximo ~1,7 s. Não aplicado |
+| pacote cortado pela borda do dano: os bytes limpos do começo | 87 pacotes bons por corte | **serve**: 3,1 → 10,4 dB com 220 a 300 bytes; **aplicado**, abaixo |
 
 **Ler até o fim não prova pacote sem erro**, pela mesma razão dos 75%. O que prova é estar em
 bytes limpos. Nenhum estalo suspeito no som: os dois maiores (12,74 e 52,74 s) estão a 40 s
 exatos um do outro, 72 batidas.
 
-**Falta tentar:** a gravação original da música como gabarito, alinhada pelos 76 s que temos.
+**As bordas, aplicadas (2026-12-23):** `tools/arquivo/aac_bordas.c` fica com os bits limpos e
+completa com zeros, um canal 2 vazio se ele não chegou, e o END. De 77 pacotes, 63 aproveitados
+(1 inteiro, 16 com parte do canal 2, 46 só com o canal 1): 1,3 s. Controle, 462 pacotes bons
+cortados nos mesmos lugares: 2,9 → 11,9 dB na mediana, **nenhum pior que o silêncio**. É
+reconstrução: o começo é dado do arquivo, o resto sai mudo ou quase.
+
+**Só falta tentar** a gravação original da música como gabarito, alinhada pelos 76 s que temos.
+O usuário não tem o arquivo (2026-12-23).
 
 ## Levantamento: onde a busca de 1–2 bits ainda tem chance (2026-12-23)
 
