@@ -2610,6 +2610,46 @@ plantados a 1.000 bytes, 48.640 pares, só o plantado fecha.
 - **Não repetir:** a zona inteira está coberta. Três bits às cegas seriam
   bilhões de triplas.
 
+## Levantamento: onde a busca de 1–2 bits ainda tem chance (2026-12-23)
+
+Medido com o `mapa` sobre o `patches.txt` de 6.608 linhas. Pergunta: que quadro
+quebrado, se consertado, dá imagem certa?
+
+- **Com toda a cadeia de referência íntegra há só quatro:** 13, 2359, 2360 e
+  2361 (`alvos_borda.py`, igual a 2026-12-04). O 13 está em zona densa.
+- **Consertar só o IDR não basta em 123 dos 124 GOPs de IDR quebrado:** o
+  primeiro P também está quebrado, e nenhum quadro além do IDR sairia.
+- **A exceção é o GOP 2304:** o IDR para no MB 1.320, e os outros 28 quadros
+  leem os 8.160 MBs. É vizinho da ilha 2333–2361.
+
+### 2360 e 2361: 2 bits, nenhum fecha
+
+O 2360 para no MB 959, com o erro até o byte 24; o 2361 para no MB 989, com o
+erro entre os bytes 19 e ~76.
+
+| | 1 bit, bytes 5–2.000 | 2 bits, `busca_2bits.py` |
+|---|---|---|
+| 2360 | melhor MB 1.092 | 1º em 8–28, 91.064 pares, melhor MB 1.506 |
+| 2361 | melhor MB 1.203 | 1º em 19–82, 499.136 pares, melhor MB 1.750 |
+
+Nenhum chega aos 8.160. O 2360 já tem 4 bits corrigidos nos 15 primeiros bytes:
+o começo dele é zona densa, com mais de dois erros. **Não repetir** nessas
+faixas. Nada entra no `patches.txt`.
+
+### IDR 2304: zona densa no começo, sem conserto por busca
+
+- 21 bits já corrigidos entre os bytes 15 e 80 (a tarja de cima, conteúdo
+  conhecido): ~3,5% dos bits. A imagem é lixo desde a primeira fileira de cena,
+  e não há gabarito dali em diante. Até onde a zona vai não se sabe; a tarja de
+  baixo bate com o arquivo.
+- **Sonda de reconstrução, não reparo** (`logs/sonda_2304`, fora do git): com a
+  imagem do IDR 2333 em I_PCM no lugar do 2304 (`idr_pcm.py`), os 29 quadros
+  saem com zero erro do ffmpeg e as tarjas em 16,0. A câmera é a mesma; o fundo
+  sai certo em boa parte, e há fantasmas onde as pessoas se moveram.
+- O 1773 parou aqui porque a cadeia de P dele é quebrada; a do 2304 é inteira.
+  O passo que falta é o do plano 3 nunca feito: a propagação inversa, desfazendo
+  o movimento e o resíduo a partir do 2333 para estimar o IDR 2304.
+
 ## Frame 13 — rejulgado pelo juiz de ritmo: sem medida (2026-12-04)
 
 As duas listas do registro anterior (790 candidatos no travamento, 1.363 no
