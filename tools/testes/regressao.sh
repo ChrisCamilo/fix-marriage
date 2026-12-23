@@ -83,6 +83,9 @@ casos=(
   "avanco_mb|avanco 11 1 5 40|"
   "avanco_consumo|avanco 11 1 5 40|PONTUA_CONSUMO=1"
   "avanco_topo|avanco 11 1 5 40|PISO_TOPO=2"
+  # Alvo nao-referencia: o decodificador reusado (SESSAO), trocas no cabecalho
+  # (caminho antigo) e no corpo.
+  "avanco_sessao|avanco 2335 1 8 30|BASE=0"
   "corta|corta 11 5 60 5|"
   "corte|corte 11|"
   "cortes|cortes 11 13|"
