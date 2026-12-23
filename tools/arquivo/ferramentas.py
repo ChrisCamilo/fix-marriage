@@ -4,7 +4,8 @@
   index   <orig.mp4> <index.txt>              gera o indice de amostras
   base    <orig.mp4> <patches.txt>            gera os patches deterministicos
                                               (prefixos de NAL e cabecalhos)
-  build   <orig.mp4> <patches.txt> <out.mp4>  aplica os patches e remonta o moov
+  build   <orig.mp4> <patches.txt> <out.mp4>  aplica os patches, remonta o moov e cala os
+                                              pacotes de audio danificados
 
 O MP4 original nunca e alterado. patches.txt e a unica fonte de verdade.
 """
@@ -16,6 +17,7 @@ MVHD_TS, MVHD_DUR, TRAK_DUR = 90000, 10348816, 10345335
 W, H, A_N = 1920, 1080, 5390
 SPS = bytes.fromhex("674d4029965200f0044fcb29010101400000fa40003a9821")
 PPS = bytes.fromhex("68eb7352")
+SILENCIO = bytes.fromhex("21100460 8c1c")   # um pacote AAC-LC estereo sem som
 
 def indice(d):
     stsz=[struct.unpack_from(">I",d,4713+20+4*i)[0] for i in range(V_N)]
@@ -27,19 +29,19 @@ def indice(d):
     return pos, stsz, vco
 
 def tamanhos_do_audio(espaco):
-    """Pacotes por chunk e tamanho de cada pacote de audio, de data/medidas/audio_tamanhos.txt.
+    """Pacotes por chunk, tamanho de cada pacote de audio e se ele foi lido no AAC (ou so estimado).
 
-    A tabela do MP4 esta num bloco danificado; a lista vem do aac_tamanhos.c, que le o tamanho no
-    proprio AAC. espaco = bytes de cada chunk. Para com erro se a lista nao fecha com eles.
+    A tabela do MP4 esta num bloco danificado; a data/medidas/audio_tamanhos.txt vem do
+    aac_tamanhos.c, que le o tamanho no proprio AAC. espaco = bytes de cada chunk. Para com erro se a lista nao fecha com eles.
     """
     lista=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","medidas","audio_tamanhos.txt")
-    nn=[0]*len(espaco); soma=[0]*len(espaco); tam=[]
+    nn=[0]*len(espaco); soma=[0]*len(espaco); tam=[]; lido=[]
     for l in open(lista):
         if l[0]=="#": continue
-        c,t,_=map(int,l.split()); nn[c]+=1; soma[c]+=t; tam.append(t)
+        c,t,prova=map(int,l.split()); nn[c]+=1; soma[c]+=t; tam.append(t); lido.append(prova>0)
     if soma!=espaco or len(tam)!=A_N:
         raise SystemExit("audio_tamanhos.txt nao fecha com os chunks: refazer com tools/arquivo/aac_tamanhos.c")
-    return nn,tam
+    return nn,tam,lido
 
 PREF=[0x01,0x41,0x65,0x21,0x61]
 
@@ -142,7 +144,15 @@ def main():
               +atom(b"url ",struct.pack(">I",1))))+stbl)))
         # --- trak de audio: stsc/stsz saem dos tamanhos lidos do proprio AAC ---
         aco=[struct.unpack_from(">I",d,59728+16+4*i)[0] for i in range(345)]
-        nn,astsz=tamanhos_do_audio([(vco[i+1] if i+1<345 else len(d))-aco[i] for i in range(345)])
+        nn,astsz,lido=tamanhos_do_audio([(vco[i+1] if i+1<345 else len(d))-aco[i] for i in range(345)])
+        # Pacote danificado vira silencio: um deles, perto dos 20 s, estraga o estado do
+        # decodificador e cala o resto do filme. So na copia montada; e reconstrucao, nao reparo.
+        k=0
+        for ci in range(345):
+            q=aco[ci]
+            for _ in range(nn[ci]):
+                if not lido[k]: d[q:q+astsz[k]]=SILENCIO.ljust(astsz[k],b"\0")
+                q+=astsz[k]; k+=1
         astsc=[]
         for i,k in enumerate(nn):
             if not astsc or astsc[-1][1]!=k: astsc.append([i+1,k,1])
