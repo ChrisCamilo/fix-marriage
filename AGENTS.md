@@ -101,7 +101,7 @@ conclusões falsas neste projeto. As três que mais enganam:
 Não mexer no `weighted_pred_flag`: ele fica em 1.
 
 Depois de gerar patches novos, revalidar com `BASE_N=1338 ... verify`. Espera-se
-hoje **`0 válidos, 11 falsos, 5260 determinísticos pulados`** (os 512 de
+hoje **`0 válidos, 11 falsos, 5262 determinísticos pulados`** (os 514 de
 `data/lotes/deterministicos.txt`, os 812 de `data/lotes/patches_cabecalho.txt`, os 33 de
 `data/lotes/patches_cauda.txt`, os 475 de `data/lotes/patches_cauda_pb.txt`, os 873 de
 `data/lotes/patches_f11.txt`, os 943 de `data/lotes/patches_cabeca.txt`, os 406 de
