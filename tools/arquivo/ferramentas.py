@@ -26,6 +26,21 @@ def indice(d):
         for _ in range(spc[ci]): pos.append(off); off+=stsz[si]; si+=1
     return pos, stsz, vco
 
+def tamanhos_do_audio(espaco):
+    """Pacotes por chunk e tamanho de cada pacote de audio, de data/medidas/audio_tamanhos.txt.
+
+    A tabela do MP4 esta num bloco danificado; a lista vem do aac_tamanhos.c, que le o tamanho no
+    proprio AAC. espaco = bytes de cada chunk. Para com erro se a lista nao fecha com eles.
+    """
+    lista=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","medidas","audio_tamanhos.txt")
+    nn=[0]*len(espaco); soma=[0]*len(espaco); tam=[]
+    for l in open(lista):
+        if l[0]=="#": continue
+        c,t,_=map(int,l.split()); nn[c]+=1; soma[c]+=t; tam.append(t)
+    if soma!=espaco or len(tam)!=A_N:
+        raise SystemExit("audio_tamanhos.txt nao fecha com os chunks: refazer com tools/arquivo/aac_tamanhos.c")
+    return nn,tam
+
 PREF=[0x01,0x41,0x65,0x21,0x61]
 
 # Os 17 bits que seguem o byte NAL num IDR sao fixos: first_mb ue(0),
@@ -125,28 +140,9 @@ def main():
               +atom(b"minf",atom(b"vmhd",struct.pack(">IHHHH",1,0,0,0,0))
               +atom(b"dinf",atom(b"dref",struct.pack(">II",0,1)
               +atom(b"url ",struct.pack(">I",1))))+stbl)))
-        # --- trak de audio: reconstroi stsc/stsz por restricao de espaco ---
+        # --- trak de audio: stsc/stsz saem dos tamanhos lidos do proprio AAC ---
         aco=[struct.unpack_from(">I",d,59728+16+4*i)[0] for i in range(345)]
-        espaco=[(vco[i+1] if i+1<345 else len(d))-aco[i] for i in range(345)]
-        astsz=[struct.unpack_from(">I",d,38148+20+4*i)[0] for i in range(A_N)]
-        sane=[v for v in astsz if 700<=v<=1100]; MED=sum(sane)/len(sane)
-        nn=[round(e/MED) for e in espaco]
-        cache={}; inc=set()
-        for i,v in enumerate(astsz):
-            if not (700<=v<=1100):
-                if v not in cache:
-                    cache[v]=min(range(700,1101),
-                                 key=lambda c:(bin(v^c).count("1"),abs(c-MED)))
-                astsz[i]=cache[v]; inc.add(i)
-        si2=0
-        for ci in range(345):
-            k=nn[ci]; dd=espaco[ci]-sum(astsz[si2:si2+k])
-            if dd:
-                alvo=[j for j in range(si2,si2+k) if j in inc] or list(range(si2,si2+k))
-                por=dd//len(alvo)
-                for j in alvo: astsz[j]+=por
-                astsz[alvo[-1]]+=dd-por*len(alvo)
-            si2+=k
+        nn,astsz=tamanhos_do_audio([(vco[i+1] if i+1<345 else len(d))-aco[i] for i in range(345)])
         astsc=[]
         for i,k in enumerate(nn):
             if not astsc or astsc[-1][1]!=k: astsc.append([i+1,k,1])
