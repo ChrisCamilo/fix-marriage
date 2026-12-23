@@ -50,6 +50,7 @@ CATEGORIAS = [
     ('cabeca', 'Tarja de cima (cabeça)', ['patches_cabeca', 'patches_cabeca_b', 'patches_cabeca_f15',
                                           'patches_cabeca_fis', 'patches_cabeca_gop29', 'patches_cabeca_gop58']),
     ('irmaos', 'Irmãos de GOP', ['patches_irmaos']),
+    ('fecho', 'Fecho pela sintaxe', ['patches_fecho']),
     ('cabecalho', 'Cabeçalho de slice', ['patches_cabecalho']),
     ('determ', 'Determinísticos (escapes, prefixos)', ['deterministicos']),
 ]
