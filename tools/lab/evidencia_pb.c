@@ -10,12 +10,20 @@
  *   refs.bin  os quadros que o alvo precisa, em ordem de decodificacao: tamanho (4 bytes, little endian)
  *             e o quadro em Annex B; o primeiro leva SPS e PPS. O evidencia_pb.py monta.
  *   REGRAS=n  as regras do codificador que matam o lixo (leitor_pb.h)
+ * Com mais <distancia> <casos> <candidatos>: o banco do juiz (juiz_pb.py). Em cada caso planta erros a
+ * essa distancia media, em bits, de um ponto sorteado em diante, e testa trocas de 1 bit dali ate onde a
+ * leitura morre: a que desfaz o 1o erro e outras sorteadas. Todas lidas desde o MB do ponto, ate 200 MBs.
  * Linha: V|L id mb distancia bits e as caracteristicas na ordem de NOMES do evidencia_pb.py;
  *        "M id vividos mortes" no fim: MBs de lixo lidos e quantas leituras morreram.
+ *        No banco, binario, NC float32 por linha: um candidato (-1, caso, troca, certo, MBs, morte, 2o erro,
+ *        janela, id, MB onde para, o ponto; posicoes em bits desde o ponto) e depois seus MBs (id, mb, ordem,
+ *        bits e o resto). Antes dos candidatos, os erros do caso: (-2, caso, n, 0, ate 30 posicoes no RBSP).
  *   gcc -O2 -march=native -fopenmp -o $SB/evidencia_pb.exe tools/lab/evidencia_pb.c \
  *       $(pkg-config --cflags --libs libavcodec libavutil) -lm */
 #include <libavcodec/avcodec.h>
 #include <math.h>
+#include <fcntl.h>
+#include <io.h>
 #include <omp.h>
 static __thread int F_blk, F_nz, F_abs, F_big, F_um, F_last, F_tam, F_dir, F_lis;
 #define CONTA_BLOCO(t) F_blk++
@@ -28,6 +36,7 @@ static __thread int F_blk, F_nz, F_abs, F_big, F_um, F_last, F_tam, F_dir, F_lis
 #define INI 960
 #define FIM 7200
 #define MAXR 8
+#define NC 34                                          /* colunas de um MB: id, mb, distancia, bits e 30 caracteristicas */
 typedef struct { u8 *p[3]; } Img;                     /* luma e croma, sem folga entre linhas */
 static Img nova(void) { Img i; i.p[0] = calloc(1, LW1*LH1*3/2); i.p[1] = i.p[0] + LW1*LH1; i.p[2] = i.p[1] + LW1*LH1/4; return i; }
 static u8 *rq[MAXR]; static int rn[MAXR], nr; static Img ref[2]; static P *ck;
@@ -58,7 +67,7 @@ static int monta(u8 *o, long nb, long x) {
 static void um_mb(P *s) { F_blk = F_nz = F_abs = F_big = F_um = F_last = F_dir = F_lis = 0; F_tam = -1; le_mb(s); if (s->pos > nbits + 9) s->morto = 1; }
 static double dif(const Img *a, const Img *b, int x, int y) { long d = 0; for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) d += abs(a->p[0][(y+i)*LW1+x+j] - b->p[0][(y+i)*LW1+x+j]); return d/256.; }
 /* s: depois do MB; a: antes dele (os vizinhos) */
-static int escreve(char *o, char q, int id, const P *s, const P *a, const Img *im, int dist) {
+static void mede_mb(float *o, int id, const P *s, const P *a, const Img *im, int dist) {
     int m = s->mb - 1, mx = m % W, x = mx*16, y = m/W*16, L = mx > 0; const Viz *v = &s->esq, *e = &a->esq, *c = &a->cima[mx];
     int pc = __builtin_popcount(c->cbf), pe = L ? __builtin_popcount(e->cbf) : pc, pa = __builtin_popcount(v->cbf);
     double bl = 0, il = 0, bt = 0, it = 0, bc = 0, ic = 0, tex = 0, med = 0, viz = 0; int clip = 0;
@@ -72,9 +81,42 @@ static int escreve(char *o, char q, int id, const P *s, const P *a, const Img *i
     double de = 0, dc = dif(im, &ref[0], x, y-16), t = dif(im, &ref[1], x, y-16); if (t < dc) dc = t;
     if (L) { de = dif(im, &ref[0], x-16, y); t = dif(im, &ref[1], x-16, y); if (t < de) de = t; } else de = dc;
     int dv = 0, dl = 0; if (!TB && !v->intra) { for (int i = 0; i < 4; i++) { int k = abs(e_v[i].x - e_sk.x) + abs(e_v[i].y - e_sk.y); if (k > dv) dv = k; k = L && a->ve[0].r >= 0 ? abs(e_v[i].x - a->ve[0].x) + abs(e_v[i].y - a->ve[0].y) : 0; if (k > dl) dl = k; } }
-    return sprintf(o, "%c %d %d %d %ld %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %.3f %.3f %.3f %.2f %d %.3f %.3f %.3f\n", q, id, m, dist, s->pos - a->pos,
+    const double r[NC] = {id, m, dist, s->pos - a->pos,
         v->skip, F_dir, v->intra, v->i16, F_tam, F_lis, v->cbp & 15, v->cbp >> 4, v->cipr, F_blk, F_nz, F_abs, F_big, F_um, F_last, e_niv, e_mvd, dv, dl,
-        pa - (pe + pc)/2, (L && e->skip) + c->skip, (L && e->intra) + c->intra, borda, croma, tex/480, fabs(med/256 - viz/(L ? 32 : 16)), clip, dm, dm - (de + dc)/2, fabs(d0 - d1));
+        pa - (pe + pc)/2, (L && e->skip) + c->skip, (L && e->intra) + c->intra, borda, croma, tex/480, fabs(med/256 - viz/(L ? 32 : 16)), clip, dm, dm - (de + dc)/2, fabs(d0 - d1)};
+    for (int i = 0; i < NC; i++) o[i] = r[i];
+}
+static int escreve(char *o, char q, int id, const P *s, const P *a, const Img *im, int dist) {
+    float r[NC]; mede_mb(r, id, s, a, im, dist); int n = sprintf(o, "%c", q); for (int i = 0; i < NC; i++) n += sprintf(o + n, " %.7g", r[i]);
+    return n + sprintf(o + n, "\n");
+}
+static unsigned long long sorte(unsigned long long *z) { *z ^= *z << 13; *z ^= *z >> 7; *z ^= *z << 17; return *z; }
+/* o banco do juiz: ver o cabecalho. ck tem a leitura integra */
+static int banco(int id, long nb, long g, int casos, int NCAND, unsigned long long z) {
+    static int e[1<<16]; long lo = ck[INI].pos, hi = ck[FIM-300].pos; u8 *bom = malloc(nb); memcpy(bom, dado, nb); z = z*0x9E3779B97F4A7C15ULL + id*7919ULL + g; for (int i = 0; i < 20; i++) sorte(&z);
+    _setmode(_fileno(stdout), _O_BINARY);
+    for (int k = 0, tent = 0; k < casos && tent < 20*casos; tent++) {
+        memcpy(dado, bom, nb); long s0 = lo + sorte(&z) % (hi - lo), x = s0 - 1; int ne = 0;
+        for (;;) { x += 1 + (long)(log(1 - (sorte(&z) >> 11)/9007199254740992.0)/log(1 - 1./g)); if (x >= nbits - 100 || ne >= 1<<16) break; dado[x >> 3] ^= 128 >> (x & 7); e[ne++] = x; }
+        if (ne < 2) continue;
+        int k0 = INI; while (ck[k0+1].pos <= s0) k0++;
+        P b = ck[k0]; tr = NULL; while (!b.morto && b.mb < W*H) um_mb(&b);
+        long N = b.pos - s0; if (N < 20 || N >= 2500 || e[0] >= b.pos || b.mb == W*H) continue;
+        k++; int nc = N < NCAND ? N : NCAND; long *u = malloc(nc*sizeof *u); char *ja = calloc(N, 1); u[0] = e[0]; ja[e[0]-s0] = 1;
+        if (nc == N) for (int i = 1, j = 0; i < nc; j++) { if (!ja[j]) u[i++] = s0 + j; } else for (int i = 1; i < nc;) { long j = sorte(&z) % N; if (!ja[j]) { ja[j] = 1; u[i++] = s0 + j; } }
+        for (int i = 0; i < ne; i += 30) { float r[NC] = {-2, k, ne - i < 30 ? ne - i : 30}; for (int j = i; j < ne && j < i + 30; j++) r[4+j-i] = e[j]; fwrite(r, sizeof r, 1, stdout); }
+        #pragma omp parallel
+        { AVCodecContext *cc = abre(); Img im = nova(); u8 *nal = malloc(2*nb + 64); float *o = malloc(201*NC*sizeof *o); P w, a;
+          #pragma omp for schedule(dynamic, 2)
+          for (int i = 0; i < nc; i++) { memset(o, 0, NC*sizeof *o); if (!decodifica(cc, nal, monta(nal, nb, u[i]), &im, NULL)) continue;
+            T t = {{u[i]}, 1}; w = ck[k0]; int n = 0; for (;;) { a = w; tr = &t; um_mb(&w); if (w.morto || w.mb >= FIM) break; if (n < 200) { mede_mb(o + (n+1)*NC, id, &w, &a, &im, n); n++; } } tr = NULL;
+            const float h[11] = {-1, k, u[i]-s0, !i, n, w.pos-s0, e[1]-s0, N, id, w.morto ? a.mb : w.mb, s0}; memcpy(o, h, sizeof h);
+            #pragma omp critical
+            fwrite(o, sizeof(float), (n+1)*NC, stdout); }
+          avcodec_free_context(&cc); free(im.p[0]); free(nal); free(o); }
+        free(u); free(ja);
+    }
+    return 0;
 }
 int main(int c, char **v) {
     if (c < 12) { fprintf(stderr, "uso: evidencia_pb <refs.bin> <rbsp> <bit0> <qp> <B> <cabac_init_idc> <n0> <n1> <id> <trocas> <semente>\n"); return 1; }
@@ -86,7 +128,8 @@ int main(int c, char **v) {
     if (nr < 2) memcpy(ref[0].p[0], ref[1].p[0], LW1*LH1*3/2);
     static char buf[1<<20]; setvbuf(stdout, buf, _IOFBF, sizeof buf); ck = malloc(sizeof(P)*(W*H+1)); P s; inicia(&s, b0);
     for (;;) { ck[s.mb] = s; if (s.mb == W*H) break; int k = s.mb; um_mb(&s); if (s.morto) { fprintf(stderr, "verdade de %d morreu no MB %d\n", id, k); return 1; }
-        if (k >= INI && k < FIM) { char b[600]; escreve(b, 'V', id, &s, &ck[k], &bom, -1); fputs(b, stdout); } }
+        if (k >= INI && k < FIM) { char b[600]; escreve(b, 'V', id, &s, &ck[k], &bom, -1); if (c <= 14) fputs(b, stdout); } }
+    if (c > 14) return banco(id, nb, atol(v[12]), atoi(v[13]), atoi(v[14]), r);
     long lo = ck[INI].pos, hi = ck[FIM].pos, vivos = 0, mortes = 0, falhas = 0;
     #pragma omp parallel reduction(+:vivos,mortes,falhas)
     { AVCodecContext *cc = abre(); Img im = nova(); u8 *nal = malloc(2*nb + 64); char *lin = malloc(40*600); P *w = malloc(sizeof(P)), *a = malloc(sizeof(P));

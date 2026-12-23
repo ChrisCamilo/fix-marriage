@@ -192,6 +192,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       estraga.py        estraga essa cópia como o filme e guarda a resposta
       evidencia_pb.c    quanta evidência a sintaxe e a imagem de P e B dão contra
                         o lixo por bit lido (com evidencia_pb.py)
+      juiz_pb.py        o juiz por essa evidência, com o limiar fixado na cópia,
+                        contra o `borda` em casos de dano plantado
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração

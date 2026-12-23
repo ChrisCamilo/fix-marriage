@@ -32,7 +32,8 @@ IMG = 'borda croma tex dmed clip dif ddif dref'.split()
 NOMES = SINT + IMG
 
 
-def roda(exe, pasta, fonte, trocas, gops):
+def alvos(pasta, fonte, gops, pula=0):
+    """Os quadros a medir de cada GOP: grava os .rbsp e .refs em pasta e devolve ([(quadro, tipo, GOP, argumentos do .c ate o id)], REGRAS)."""
     import cabecalho_slice as CS, estraga as E
     os.makedirs(pasta, exist_ok=True); S = b'\0\0\0\1'
     if fonte == 'filme':
@@ -41,7 +42,7 @@ def roda(exe, pasta, fonte, trocas, gops):
     else:
         import imita
         imita.parametros(fonte); b = open(fonte + '/imita.mp4', 'rb').read(); ix = E.indice(fonte); sps, pps = (bytes.fromhex(l.split('=')[1]) for l in open(fonte + '/sps_pps.txt').read().split()); regras = '15'
-        g = [x[0] for x in ix if x[3]] + [len(ix)]; G = [(u, v) for u, v in zip(g, g[1:]) if v - u == 29]; G = G[::max(1, len(G) // gops)][:gops]
+        g = [x[0] for x in ix if x[3]] + [len(ix)]; G = [(u, v) for u, v in zip(g, g[1:]) if v - u == 29]; G = G[pula::max(1, len(G) // gops)][:gops]
     T = []
     for g, z in G:
         refs = []; n = [0, 0]
@@ -50,16 +51,21 @@ def roda(exe, pasta, fonte, trocas, gops):
             if st < 2 and n[st] < 4 and (st == 0 or (i - g) % 4 != n[1] % 2):
                 n[st] += 1; a = '%s/%d' % (pasta, i); rb = E.rbsp(nal)[0]; open(a + '.rbsp', 'wb').write(rb)
                 R = [(S + sps + S + pps if k == 0 else b'') + S + x for k, x in enumerate(refs)]; open(a + '.refs', 'wb').write(b''.join(struct.pack('<I', len(x)) + x for x in R))
-                T.append((i, st, g, [exe, a + '.refs', a + '.rbsp', str(-(-h['bits'] // 8) * 8), str(CS.PIC_INIT_QP + h['qp_delta']), str(st), str(h['cabac_init']), str(h['n0']), str(h['n1']), str(i), str(trocas), '1']))
+                T.append((i, st, g, [a + '.refs', a + '.rbsp', str(-(-h['bits'] // 8) * 8), str(CS.PIC_INIT_QP + h['qp_delta']), str(st), str(h['cabac_init']), str(h['n0']), str(h['n1']), str(i)]))
             if h['nal_ref_idc']: refs.append(nal)
             if n == [4, 4] or len(refs) > 7: break
+    return T, regras
+
+
+def roda(exe, pasta, fonte, trocas, gops):
+    T, regras = alvos(pasta, fonte, gops)
     def um(t):
-        i, st, g, cmd = t; r = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, OMP_NUM_THREADS='3', HABITO='1', REGRAS=regras))
+        i, st, g, cmd = t; cmd = [exe, *cmd, str(trocas), '1']; r = subprocess.run(cmd, capture_output=True, text=True, env=dict(os.environ, OMP_NUM_THREADS='3', HABITO='1', REGRAS=regras))
         open('%s/%d.txt' % (pasta, i), 'w', newline='\n').write('Q %d %d %d\n' % (i, st, g) + r.stdout); os.remove(cmd[1]); os.remove(cmd[2])
         return '%d: codigo %d %s' % (i, r.returncode, r.stderr.strip()) if r.returncode or r.stderr.strip() else ''
     t0 = time.time()
     with ThreadPoolExecutor(4) as ex: ruim = [x for x in ex.map(um, T) if x]
-    print('%d quadros em %d GOPs, %.0f s' % (len(T), len(G), time.time() - t0)); print('\n'.join(ruim))
+    print('%d quadros em %d GOPs, %.0f s' % (len(T), len({x[2] for x in T}), time.time() - t0)); print('\n'.join(ruim))
 
 
 def carrega(pasta):
@@ -72,6 +78,11 @@ def carrega(pasta):
         x = np.array([l.split()[1:] for l in L[1:-1]], float); y = np.array([l[0] == 'V' for l in L[1:-1]]); n = np.bincount(x[~y, 1].astype(int), minlength=8160)
         w = np.where(y, n[x[:, 1].astype(int)], 1.); k = w > 0; D[st].append((np.full(k.sum(), g), y[k], x[k, 3], x[k, 4:], w[k]))
     return {st: [np.concatenate([d[k] for d in D[st]]) for k in range(5)] + [M[st]] for st in D if D[st]}
+
+
+def tira(v, k=10):
+    """Menos a media dos k vizinhos de cada lado: tira a tendencia da posicao de uma lista ordenada por ela."""
+    return np.array([v[i] - np.mean(np.r_[v[max(0, i - k):i], v[i + 1:i + k + 1]]) for i in range(len(v))])
 
 
 def onehot(X, ref):
