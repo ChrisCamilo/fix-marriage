@@ -11,7 +11,7 @@
  * codificador do filme nunca fez nos 982 quadros P e B que se leem inteiros (2,85 milhoes de MBs
  * nao pulados, 0 excecoes de cada uma):
  *   - mb_qp_delta != 0;
- *   - bit de CBP aceso sem nenhum coeficiente: 8x8 de luma (3,35 milhoes), AC do I16x16
+ *   - bit de CBP aceso sem nenhum coeficiente: 8x8 de luma (3,15 milhoes), AC do I16x16
  *     (51 mil), DC de croma (1,03 milhao), AC de croma (147 mil);
  *   - MB direto de B sem residuo (984 mil): ele escreve pulado;
  *   - em 8x8, sub-bloco menor que 8x8 ou direto (6,8 mil). */
