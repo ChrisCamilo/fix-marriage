@@ -195,6 +195,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       evidencia_idr.c   o mesmo em IDR, sem FFmpeg (com o mesmo evidencia_pb.py)
       juiz_pb.py        o juiz por essa evidência, com o limiar fixado na cópia,
                         contra o `borda` em casos de dano plantado
+      pixels_pb.py      a mesma evidência em B com os pixels crus, numa rede de
+                        convolução em numpy
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração

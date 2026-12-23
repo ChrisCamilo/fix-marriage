@@ -509,6 +509,45 @@ falta. O filtro forte que existe é o lugar do dano no arquivo (`tools/medidas/b
 épocas, 250 mil MBs sorteados da cópia, nota limitada a ±5 bits, média de 2 sorteios. Por isso "tudo" sai
 um pouco abaixo do `cruza`. O script foi avulso e não está no repositório.
 
+## 9. Pixels crus em quadros B: ganham dos resumos, e não alcançam (2026-12-23)
+
+Pergunta do usuário. Até a §8 a rede só via resumos feitos à mão. `tools/lab/pixels_pb.py` lê os pixels: 24x24
+de brilho e 12x12 de cor, com o MB e 8 pixels já lidos em cima e à esquerda, e as duas referências. Duas
+camadas de convolução em numpy. Cada MB de lixo faz par com a verdade do mesmo MB, então o lugar não conta.
+
+Ajuste em 15 GOPs da cópia (105 mil pares), medida nos 24 B íntegros do filme (51 mil pares), sem a morte
+pelas regras (0,008). O **piso** (Donsker-Varadhan) é o que a nota garante; a média só vale se a escala dela
+estiver certa. Médias de 1 a 3 sorteios:
+
+| entrada | média por bit | piso por bit | verdade acima do lixo |
+|---|---|---|---|
+| só o degrau de brilho | 0,027 | 0,009 | 58% |
+| pixels do brilho | 0,036 | 0,013 | 62% |
+| brilho e cor | 0,038 | 0,013 | 63% |
+| brilho, cor e referências | 0,022 | 0,014 | 63% |
+| os 30 resumos | 0,034 | 0,020 | 66% |
+| **resumos e pixels do brilho** | **0,054** | **0,026** | **68%** |
+| resumos, brilho e cor | 0,050 | 0,028 | 68% |
+| controle, rótulos sorteados | -0,001 | 0,000 | 49% |
+
+- **Há coisa nova nos pixels:** o piso sobe uns 30 a 40% sobre os resumos, e a verdade fica acima do lixo mais
+  vezes nos 6 GOPs do filme (de +0,9 ponto no 3426 a +4,4 no 2333).
+- **Cor e referências não somam,** como na §8.
+- **Mais dados ajudam pouco no filme:** com 8, 15 e 30 GOPs de outra amostra da cópia, piso de 0,023, 0,024 e
+  0,029. Os resumos ficam em 0,017 (8) e 0,019 (30). Na cópia o ganho é maior (0,045, 0,052 e 0,063).
+- **A distância que sobra:** com 30 GOPs e a morte pelas regras, 0,061 por bit, 1 erro a cada ~140 bits. Faltam
+  **3,6 vezes** para 0,219, contra 5,7 dos resumos no mesmo ajuste. Pelo piso, 6 vezes.
+
+**Conclusão:** é o melhor sinal medido até aqui, e não abre os blocos ruins; a §5 continua valendo. **Não
+medido:** o efeito no posto do certo (§6), P e IDR, e rede maior.
+
+```bash
+python tools/lab/pixels_pb.py prova                                                  # ~5 s: gradiente e degrau
+python tools/lab/pixels_pb.py roda <exe> logs/lab/pix_filme filme 400 6 2            # ~30 s; <exe>: evidencia_pb
+python tools/lab/pixels_pb.py roda <exe> logs/lab/pix_copia logs/lab/imita 250 18 3  # ~90 s; pix_copia2: 36 GOPs
+python tools/lab/pixels_pb.py mede logs/lab/pix_copia logs/lab/pix_filme yr 1        # ~1 min; r, y, yc, yct, yctrx
+```
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
