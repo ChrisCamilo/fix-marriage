@@ -2284,7 +2284,7 @@ static int modo_verify(int argc, char **argv) {
          * inteiro (patches_irmaos, tools/cabecalho/varre_irmaos.py), e o que faz um
          * P ou B ler ate o fim exato dos dados com a cadeia ainda quebrada
          * (patches_fecho, tools/buscas/pares_pb.py). Das quatorze listas
-         * juntas saem 5.260 pulados. */
+         * juntas saem 5.262 pulados. */
         const char *listas[14] = {
             getenv("DET") ? getenv("DET") : "data/lotes/deterministicos.txt",
             "data/lotes/patches_cabecalho.txt", "data/lotes/patches_cauda.txt",
