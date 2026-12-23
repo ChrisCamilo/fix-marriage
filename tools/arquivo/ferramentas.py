@@ -5,7 +5,8 @@
   base    <orig.mp4> <patches.txt>            gera os patches deterministicos
                                               (prefixos de NAL e cabecalhos)
   build   <orig.mp4> <patches.txt> <out.mp4>  aplica os patches, remonta o moov e cala os
-                                              pacotes de audio danificados
+                                              pacotes de audio danificados (dos que estao na
+                                              borda do dano, fica o comeco limpo)
 
 O MP4 original nunca e alterado. patches.txt e a unica fonte de verdade.
 """
@@ -17,6 +18,7 @@ MVHD_TS, MVHD_DUR, TRAK_DUR = 90000, 10348816, 10345335
 W, H, A_N = 1920, 1080, 5390
 SPS = bytes.fromhex("674d4029965200f0044fcb29010101400000fa40003a9821")
 PPS = bytes.fromhex("68eb7352")
+MEDIDAS = os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","medidas","")
 SILENCIO = bytes.fromhex("21100460 8c1c")   # um pacote AAC-LC estereo sem som
 
 def indice(d):
@@ -28,15 +30,19 @@ def indice(d):
         for _ in range(spc[ci]): pos.append(off); off+=stsz[si]; si+=1
     return pos, stsz, vco
 
+def borda(pacote,bits,zeros,cauda):
+    """O pacote de audio com so os primeiros `bits`, completado como manda a audio_bordas.txt."""
+    b="".join("{:08b}".format(v) for v in pacote)[:int(bits)]+"0"*int(zeros)+cauda; b+="0"*(-len(b)%8)
+    return int(b,2).to_bytes(len(b)//8,"big")
+
 def tamanhos_do_audio(espaco):
     """Pacotes por chunk, tamanho de cada pacote de audio e se ele foi lido no AAC (ou so estimado).
 
     A tabela do MP4 esta num bloco danificado; a data/medidas/audio_tamanhos.txt vem do
     aac_tamanhos.c, que le o tamanho no proprio AAC. espaco = bytes de cada chunk. Para com erro se a lista nao fecha com eles.
     """
-    lista=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","data","medidas","audio_tamanhos.txt")
     nn=[0]*len(espaco); soma=[0]*len(espaco); tam=[]; lido=[]
-    for l in open(lista):
+    for l in open(MEDIDAS+"audio_tamanhos.txt"):
         if l[0]=="#": continue
         c,t,prova=map(int,l.split()); nn[c]+=1; soma[c]+=t; tam.append(t); lido.append(prova>0)
     if soma!=espaco or len(tam)!=A_N:
@@ -146,12 +152,17 @@ def main():
         aco=[struct.unpack_from(">I",d,59728+16+4*i)[0] for i in range(345)]
         nn,astsz,lido=tamanhos_do_audio([(vco[i+1] if i+1<345 else len(d))-aco[i] for i in range(345)])
         # Pacote danificado vira silencio: um deles, perto dos 20 s, estraga o estado do
-        # decodificador e cala o resto do filme. So na copia montada; e reconstrucao, nao reparo.
+        # decodificador e cala o resto do filme. Do que esta na borda do dano fica o comeco limpo.
+        # So na copia montada; e reconstrucao, nao reparo.
+        bordas={int(l.split()[0]):l.split()[1:] for l in open(MEDIDAS+"audio_bordas.txt") if l[0]!="#"}
         k=0
         for ci in range(345):
             q=aco[ci]
             for _ in range(nn[ci]):
-                if not lido[k]: d[q:q+astsz[k]]=SILENCIO.ljust(astsz[k],b"\0")
+                if not lido[k]:
+                    novo=borda(d[q:q+astsz[k]],*bordas[k]) if k in bordas else SILENCIO
+                    if len(novo)>astsz[k]: raise SystemExit("pacote %d de audio_bordas.txt nao cabe"%k)
+                    d[q:q+astsz[k]]=novo.ljust(astsz[k],b"\0")
                 q+=astsz[k]; k+=1
         astsc=[]
         for i,k in enumerate(nn):
