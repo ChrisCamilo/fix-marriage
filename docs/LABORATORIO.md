@@ -291,3 +291,5 @@ Recomendação: não reescrever. As duas acelerações do `borda` estão feitas.
   quadro só tem os dois. Aplicada no 2359 em 2026-12-22: nenhum dos 5,3 milhões
   de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
   par certo fecha o quadro.
+- **Dano denso:** nunca simulado aqui. O plano, com a cópia que imita o filme, está no
+  [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md).
