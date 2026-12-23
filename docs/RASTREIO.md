@@ -2731,6 +2731,19 @@ sub-bloco menor nem direto. Só o lixo quebra essas regras. No 2359, o lixo pass
 viver ~235 bits em vez de ~1.540, e a leitura morre no byte ~19.160, onde o ritmo
 já punha o erro (~19.150).
 
+**Regras de vetor nos P: certas, e sem ganho.** Em P dá para calcular o vetor de cada
+bloco só com o slice; os 389.396 de dois GOPs são iguais aos do FFmpeg. O
+codificador tem dois limites, que batem exatos em vários quadros: vetor até 144
+pixels e bloco até 32 pixels fora da imagem (valem também em 4,9 milhões de vetores
+de B). Estão no leitor, mas o lixo raramente passa deles: em 660 erros plantados em
+P a leitura para em 510 bits na mediana, contra 526, e o tempo da busca fica igual
+(28,7 contra 28,4 s em 6 quadros). O lixo vive mais bits nos P porque cada MB gasta
+mais: ~80 bits, contra ~33 nos B do mesmo GOP. **Testadas e descartadas:**
+- 16x16 com o vetor do pulado e sem resíduo devia ser pulado: 6 exceções em 43.643
+  (cinco no 3336, com o vetor no limite; uma no 3417, sem explicação). Ganharia 1%;
+- bloco com um ±1 solitário jogado fora: o codificador não faz isso, há milhares;
+- duas partições com o mesmo vetor: ele escreve (284 em 18.091).
+
 **Controles, erros plantados em quadros íntegros:** 10 de 10 com dois erros e 4 de 4
 com três, só a combinação plantada fecha. Um 11º caso de dois erros teve empate:
 fechou também um par com o 2º bit 8 posições antes. Fechar com duas trocas aponta

@@ -376,6 +376,11 @@ o que mudou desde então, antes de escrever código.
    que o contexto sujo empurra o decoder para a ocultação — que copia o frame
    anterior, que é justamente a referência contra a qual se mede.
 
+7. **Regras de vetor de movimento nos quadros P** — implementadas em 2026-12-23 no
+   `leitor_pb.h` e **sem ganho de tempo** (28,7 contra 28,4 s): o lixo raramente
+   passa dos limites do codificador. Também não servem o ±1 solitário nem as
+   partições de vetor igual. Medidas no `RASTREIO.md`, "Regras de vetor nos P".
+
 # Planos de ação vindos do CABAC.md
 
 Seis lacunas entre o que a norma permite explorar e o que o `reparador.c` faz
