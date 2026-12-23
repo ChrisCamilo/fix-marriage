@@ -123,6 +123,14 @@ static void idct(int *d, int *r) {
 static inline int norma(int qp, int p) { int x = p & 3, y = p >> 2; return NORM[qp % 6][(x & 1) && (y & 1) ? 1 : (x & 1) || (y & 1) ? 2 : 0]; }
 static inline u8 clp(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
 
+/* A ancora do brilho (IDRS.md 10c): predicao + residuo antes do corte em 0-255. O video usa luma
+ * 9-236 e croma 42-193, e nos 7 IDRs integros nada sai de 0-255 por mais de 2 niveis; o lixo sai.
+ * So vale com faixa = 1 (o idr_pares liga). */
+static int faixa; static __thread int fora;
+#define LUMA_MIN (-10)
+#define LUMA_MAX 250
+#define CROMA_MIN 20
+#define CROMA_MAX 220
 static double SIG2, TETO; static double LP, LQ;
 static inline double lk(int a, int g) { double d = a - g; d = d * d * SIG2; return d < TETO ? -d : -TETO; }
 
@@ -214,7 +222,9 @@ static void comeca_mb(S *s) {
 static u8 *oY,*oU,*oV;
 
 /* Um passo do MB: le a sintaxe dele, reconstroi e soma a nota do bloco. */
-static void passo(S *s, int e) {
+static void passo_sem_faixa(S *s, int e);
+static inline void passo(S *s, int e) { fora = 0; passo_sem_faixa(s, e); if (fora && faixa) s->morto = 1; }
+static void passo_sem_faixa(S *s, int e) {
     int mx = s->mb % W, my = s->mb / W, L = mx > 0, U = my > 0, c[16];
     quer = usa_guia && e <= 18; lpc = 0;
     if (e == 0) {
@@ -282,7 +292,7 @@ static void passo(S *s, int e) {
         else { for (int i=0;i<4;i++) memcpy(p+4*i, &s->Y[4*y+1+i][4*x+1], 4); d[0] = s->dc[4*y+x]; tem |= d[0] != 0; }
         if (tem) idct(d, r); else memset(r, 0, sizeof r);
         const u8 *g = gY ? gY + (my*16+4*y)*W*16 + mx*16+4*x : NULL; double n = 0;
-        for (int i=0;i<4;i++) for (int j=0;j<4;j++) { int v = clp(p[4*i+j]+r[4*i+j]); s->Y[4*y+1+i][4*x+1+j]=v; if (g) n += lk(v, g[i*W*16+j]); }
+        for (int i=0;i<4;i++) for (int j=0;j<4;j++) { int v = p[4*i+j]+r[4*i+j]; fora |= v < LUMA_MIN || v > LUMA_MAX; v = clp(v); s->Y[4*y+1+i][4*x+1+j]=v; if (g) n += lk(v, g[i*W*16+j]); }
         s->nota += n;
     } else if (e <= 37) {
         int cc = e-36; memset(s->cdc[cc], 0, 16);
@@ -300,7 +310,7 @@ static void passo(S *s, int e) {
             if (tem) for (int i=0;i<15;i++) if (c[i]) { int z=SCAN[i+1]; d[z]=(c[i]*norma(QPC,z))<<(QPC/6); } }
         d[0]=s->cdc[cc][k]; if (tem||d[0]) idct(d,r); else memset(r,0,sizeof r);
         const u8 *gp = cc?gV:gU, *g = gp ? gp+(my*8+4*y)*W*8+mx*8+4*x : NULL; double n=0;
-        for (int i=0;i<4;i++) for (int j=0;j<4;j++) { u8 *q=&s->C[cc][4*y+1+i][4*x+1+j]; *q=clp(*q+r[4*i+j]); if (g) n+=lk(*q,g[i*W*8+j]); }
+        for (int i=0;i<4;i++) for (int j=0;j<4;j++) { u8 *q=&s->C[cc][4*y+1+i][4*x+1+j]; int v = *q+r[4*i+j]; fora |= v < CROMA_MIN || v > CROMA_MAX; *q=clp(v); if (g) n+=lk(*q,g[i*W*8+j]); }
         s->nota += n;
     } else {
         int fim = term(s); if (fim != (s->mb == W*H-1)) { s->morto = 1; return; }
