@@ -97,6 +97,8 @@ conferências do topo dele; skill `fm-varredura`.
 | `JANELA2=ini:fim` | com k = 2, o 2º bit noutra faixa |
 | `SEM_CLAMP=1` | não corta o enchimento final da faixa |
 | `PREFIXO=arquivo` | quadros antes do alvo trocados pelos sintéticos do `tools/buscas/prefixo.py`: mesma nota, ~5× mais rápido no fim do GOP. No `borda`, vale só nos cortes do juiz de ritmo (a borda continua na imagem real), com o prefixo gerado para o último quadro do GOP: no 2359, ritmo de 29 s para 6 s, saída idêntica |
+| `SESSAO=0` | um decodificador novo por candidato, como até 2026-12-23. O padrão, em alvo com `nal_ref_idc` 0, sem pisos de imagem nem `CONSUMO`, é ler o GOP uma vez por thread e mandar os candidatos em seguida: mesma nota, 6× mais rápido no 2359 (`MELHORIAS.md`) |
+| `SESSAO_CONFERE=n` | 1 em n candidatos (padrão 500; 0 desliga) roda também do zero; nota diferente para a corrida sem gravar nada |
 | `CORTE_ALVO=n` | o alvo cortado no byte n: a nota vira âncora de posição |
 | `PERMITE_PROIBIDA=1` | deixa passar combinação que cria `00 00 0x` (armadilha 62) — não usar |
 | `PONTUA_CONSUMO=1` | consumo como nota — **refutado**: a busca fabrica consumo (armadilha 53) |
