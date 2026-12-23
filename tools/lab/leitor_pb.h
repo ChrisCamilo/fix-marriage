@@ -7,10 +7,10 @@
  * (guia_pb.py confere).
  *
  * A leitura morre (s->morto) com: ref_idx alem das referencias ativas, I_PCM, nivel de
- * coeficiente ou vetor impossivel, fim de slice fora de hora. E, com HABITO = 1, com o que o
+ * coeficiente ou vetor impossivel, fim de slice fora de hora. E, com as regras ligadas (HABITO), com o que o
  * codificador do filme nunca fez nos 982 quadros P e B que se leem inteiros (2,85 milhoes de MBs
  * nao pulados, 0 excecoes de cada uma):
- *   - mb_qp_delta != 0;
+ *   - mb_qp_delta != 0;                                    [R_DQ; abaixo R_VAZIO, R_DIRETO, R_MENOR com R_SUBDIR, R_VETOR]
  *   - bit de CBP aceso sem nenhum coeficiente: 8x8 de luma (3,15 milhoes), AC do I16x16
  *     (51 mil), DC de croma (1,03 milhao), AC de croma (147 mil);
  *   - MB direto de B sem residuo (984 mil): ele escreve pulado;
@@ -28,7 +28,12 @@
 #define H 68
 typedef unsigned char u8;
 static u8 *dado; static long nbits;
-static int QP, TB, MODELO, NR[2], HABITO = 1;       /* TB: 1 = slice B */
+static int QP, TB, MODELO, NR[2];                   /* TB: 1 = slice B */
+/* regras do codificador ligadas, um bit cada: outro codificador pode quebrar umas e seguir as outras */
+enum { R_DQ = 1, R_VAZIO = 2, R_DIRETO = 4, R_MENOR = 8, R_SUBDIR = 16, R_VETOR = 32, R_TODAS = 63 };
+static int HABITO = R_TODAS;
+/* HABITO=0 (ambiente) desliga todas; senao valem as de REGRAS (ambiente, soma dos bits; padrao: todas) */
+static int regras(int padrao) { const char *h = getenv("HABITO"), *r = getenv("REGRAS"); if (h ? !atoi(h) : !padrao) return 0; return r ? atoi(r) : R_TODAS; }
 
 /* O que um MB deixa para o da direita e o de baixo: blocos da ultima fileira/coluna */
 typedef struct { u8 aqui, skip, direto, intra, i16, cbp, cipr; u8 ref[2][2]; u8 mvd[2][4][2]; unsigned cbf; } Viz;
@@ -101,7 +106,7 @@ static int mvd1(P *s, int k, int soma, int *val) {
     int neg = byp(s); if (++u > e_mvd) e_mvd = u;
     *val = neg ? -u : u;
     if (u > 8192) s->morto = 1;                      /* vetor vai de -2048 a 2047,75: diferenca maxima 16384 quartos */
-    if (HABITO && u > 2*V_MAX) s->morto = 1;
+    if ((HABITO & R_VETOR) && u > 2*V_MAX) s->morto = 1;
     return u > 100 ? 100 : u;
 }
 static int refi(P *s, int inc, int n) {
@@ -153,7 +158,7 @@ static void le_mb(P *s) {
         else { if (bin(s, P_MBT+5)) tam = bin(s, P_MBT+7) ? 1 : 2; else tam = bin(s, P_MBT+6) ? 3 : 0;
             np = tam == 3 ? 4 : tam ? 2 : 1; for (int i = 0; i < np; i++) lis[i] = 1;
             if (tam == 3) for (int i = 0; i < 4; i++) forma[i] = bin(s, P_SUBP+1) ? 0 : !bin(s, P_SUBP+3) ? 1 : bin(s, P_SUBP+4) ? 2 : 3;
-            if (HABITO && (forma[0] | forma[1] | forma[2] | forma[3])) { s->morto = 1; return; } }
+            if ((HABITO & R_MENOR) && (forma[0] | forma[1] | forma[2] | forma[3])) { s->morto = 1; return; } }
     } else if (!bin(s, P_MBB + (E && !E->direto) + (C && !C->direto))) dir = 1;
     else if (!bin(s, P_MBB+4)) { np = 1; lis[0] = bin(s, P_MBB+6) ? 2 : 1; }
     else {
@@ -164,7 +169,7 @@ static void le_mb(P *s) {
                 if (bin(s, P_SUBB)) { if (!bin(s, P_SUBB+1)) q = 1 + bin(s, P_SUBB+3);
                     else { q = 3; if (bin(s, P_SUBB+2)) { if (bin(s, P_SUBB+3)) { q = 11 + bin(s, P_SUBB+3); goto sub; } q += 4; }
                         q += 2*bin(s, P_SUBB+3); q += bin(s, P_SUBB+3); } }
-sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if (HABITO && (!q || q > 3)) { s->morto = 1; return; } } }
+sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if ((!q && (HABITO & R_SUBDIR)) || (q > 3 && (HABITO & R_MENOR))) { s->morto = 1; return; } } }
         else { int q = b < 8 ? b + 3 : b == 14 ? 11 : 0; if (!q) q = ((b << 1) | bin(s, P_MBB+6)) - 4;
             if (q == 3) { np = 1; lis[0] = 3; } else { tam = q & 1 ? 2 : 1; np = 2; lis[0] = BL[(q-4) >> 1][0]; lis[1] = BL[(q-4) >> 1][1]; } }
     }
@@ -198,7 +203,7 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if (HABITO && (!q || q > 3))
                     p.r = ref; }
                 u8 *a = x ? mvd[l][4*y+x-1] : E ? E->mvd[l][y] : NULL, *b = y ? mvd[l][4*y-4+x] : C ? C->mvd[l][x] : NULL; int v[2], dv[2];
                 for (int k = 0; k < 2; k++) { v[k] = mvd1(s, k, (a ? a[k] : 0) + (b ? b[k] : 0), &dv[k]); if (s->morto) return; }
-                if (!TB) { p.x += dv[0]; p.y += dv[1]; for (int yy = y>>1; yy < (y+h+1)>>1; yy++) for (int xx = x>>1; xx < (x+w+1)>>1; xx++) { u[2*yy+xx] = p; if (HABITO && vetor_impossivel(p.x, p.y, mx*16 + xx*8, (s->mb/W)*16 + yy*8)) { s->morto = 1; return; } } }
+                if (!TB) { p.x += dv[0]; p.y += dv[1]; for (int yy = y>>1; yy < (y+h+1)>>1; yy++) for (int xx = x>>1; xx < (x+w+1)>>1; xx++) { u[2*yy+xx] = p; if ((HABITO & R_VETOR) && vetor_impossivel(p.x, p.y, mx*16 + xx*8, (s->mb/W)*16 + yy*8)) { s->morto = 1; return; } } }
                 for (int yy = y; yy < y+h; yy++) for (int xx = x; xx < x+w; xx++) { mvd[l][4*yy+xx][0] = v[0]; mvd[l][4*yy+xx][1] = v[1]; }
             }
         }
@@ -210,8 +215,8 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if (HABITO && (!q || q > 3))
             cbp |= bin(s, P_CBP0 + a + 2*b) << b8; }
         if (bin(s, P_CBP1 + (E && E->cbp > 15) + 2*(C && C->cbp > 15))) cbp += bin(s, P_CBP2 + (E && (E->cbp>>4) == 2) + 2*(C && (C->cbp>>4) == 2)) ? 32 : 16;
     }
-    m.cbp = cbp; e_cbp = cbp; if (!cbp && !m.i16) { if (dir && HABITO) { s->morto = 1; return; } goto fim; }
-    if (bin(s, P_DQ + (s->dq != 0))) { dq = 1; if (bin(s, P_DQ+2)) { dq = 2; while (bin(s, P_DQ+3)) if (++dq > 104) break; } if (dq > e_dq) e_dq = dq; if (HABITO || dq > 52) { s->morto = 1; return; } }
+    m.cbp = cbp; e_cbp = cbp; if (!cbp && !m.i16) { if (dir && (HABITO & R_DIRETO)) { s->morto = 1; return; } goto fim; }
+    if (bin(s, P_DQ + (s->dq != 0))) { dq = 1; if (bin(s, P_DQ+2)) { dq = 2; while (bin(s, P_DQ+3)) if (++dq > 104) break; } if (dq > e_dq) e_dq = dq; if ((HABITO & R_DQ) || dq > 52) { s->morto = 1; return; } }
     int f = m.intra;                                 /* vizinho que nao existe conta 1 em MB intra */
 #define VE(bit) (E ? (E->cbf >> (bit)) & 1 : f)
 #define VC(bit) (C ? (C->cbf >> (bit)) & 1 : f)
@@ -220,13 +225,13 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if (HABITO && (!q || q > 3))
     static const u8 ZX[16]={0,1,0,1,2,3,2,3,0,1,0,1,2,3,2,3}, ZY[16]={0,0,1,1,0,0,1,1,2,2,3,3,2,2,3,3};
     for (int k = 0; k < 16; k++) if (cbp >> (k>>2) & 1) { if (!(k & 3)) ini = m.cbf; int x = ZX[k], y = ZY[k], bit = 1+4*y+x;
         m.cbf |= (unsigned)bloco(s, m.i16 ? 1 : 2, (x ? (m.cbf >> (bit-1)) & 1 : VE(bit+3)) + 2*(y ? (m.cbf >> (bit-4)) & 1 : VC(bit+12))) << bit; if (s->morto) return;
-        if (HABITO && (k & 3) == 3 && !m.i16 && m.cbf == ini) { s->morto = 1; return; } }
-    if (HABITO && m.i16 && (cbp & 15) && !(m.cbf & 0x1FFFE)) { s->morto = 1; return; }
+        if ((HABITO & R_VAZIO) && (k & 3) == 3 && !m.i16 && m.cbf == ini) { s->morto = 1; return; } }
+    if ((HABITO & R_VAZIO) && m.i16 && (cbp & 15) && !(m.cbf & 0x1FFFE)) { s->morto = 1; return; }
     if (cbp > 15) for (int bit = 17; bit < 19; bit++) m.cbf |= (unsigned)bloco(s, 3, VE(bit) + 2*VC(bit)) << bit;
-    if (HABITO && cbp > 15 && cbp < 32 && !(m.cbf >> 17)) { s->morto = 1; return; }
+    if ((HABITO & R_VAZIO) && cbp > 15 && cbp < 32 && !(m.cbf >> 17)) { s->morto = 1; return; }
     if (cbp > 31) for (int k = 0; k < 8; k++) { int x = k&1, y = (k>>1)&1, bit = 19+k;
         m.cbf |= (unsigned)bloco(s, 4, (x ? (m.cbf >> (bit-1)) & 1 : VE(bit+1)) + 2*(y ? (m.cbf >> (bit-2)) & 1 : VC(bit+2))) << bit; }
-    if (HABITO && cbp > 31 && !(m.cbf >> 19)) s->morto = 1;
+    if ((HABITO & R_VAZIO) && cbp > 31 && !(m.cbf >> 19)) s->morto = 1;
     if (s->morto) return;
     if (e_niv > 2063) { s->morto = 1; return; }
     }

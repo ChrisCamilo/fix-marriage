@@ -19,7 +19,7 @@
  *
  * "FECHA k: bits" = le os 8.160 MBs e o bit de parada cai no lugar. "LONGE k: bits mb pos" =
  * nao fecha, mas passa do MB LONGE (ambiente, padrao 8160, isto e, so o que chega sem fechar).
- * HABITO=0 (ambiente) desliga as regras do codificador (leitor_pb.h).
+ * HABITO=0 (ambiente) desliga as regras do codificador; REGRAS=n liga so algumas (leitor_pb.h).
  * Troca e no RBSP: os 03 de escape nao entram, nem se confere se a troca cria 00 00 0x.
  *
  * Compilar: gcc -O3 -march=native -fopenmp -o leitor_pb.exe tools/lab/leitor_pb.c */
@@ -63,7 +63,7 @@ static void abre(P *g, const T *t, int faltam) {
 static int confere(const char *fn) {
     char (*l)[400] = malloc(20000*400); int n = 0; FILE *f = fopen(fn, "r"); if (!f) { perror(fn); return 1; }
     while (n < 20000 && fgets(l[n], 400, f)) n++;
-    fclose(f); HABITO = getenv("HABITO") ? atoi(getenv("HABITO")) : 0;
+    fclose(f); HABITO = regras(0);
     for (int i = 0; i < n; i++) {
         int id; char a[300]; if (sscanf(l[i], "%d %299s %ld %d %d %d %d %d", &id, a, &bit0, &QP, &TB, &MODELO, &NR[0], &NR[1]) != 8) continue;
         long t; dado = le(a, &t); while (t && !dado[t-1]) t--; nbits = 8*t; P s; inicia(&s, bit0); int mv = 0, nv = 0, dq = 0;
@@ -76,7 +76,7 @@ int main(int c, char **v) {
     if (c == 3 && !strcmp(v[1], "confere")) return confere(v[2]);
     if (c < 12 || strcmp(v[1], "busca")) { fprintf(stderr, "uso: leitor_pb confere <lista> | busca <rbsp> <bit0> <qp> <B> <modelo> <n0> <n1> <trocas> <u0> <u1> [amostra]\n"); return 1; }
     long n; dado = le(v[2], &n); while (n && !dado[n-1]) n--; nbits = 8*n; bit0 = atol(v[3]); QP = atoi(v[4]); TB = atoi(v[5]); MODELO = atoi(v[6]); NR[0] = atoi(v[7]); NR[1] = atoi(v[8]);
-    if (getenv("HABITO")) HABITO = atoi(getenv("HABITO"));
+    HABITO = regras(1);
     int k = atoi(v[9]); long u0 = atol(v[10]), u1 = atol(v[11]); if (getenv("LONGE")) longe = atoi(getenv("LONGE")); if (getenv("PASSO2")) passo2 = atoi(getenv("PASSO2"));
     if (k < 1 || k > 3) { fprintf(stderr, "trocas: 1 a 3\n"); return 1; }
     P s; inicia(&s, bit0); ck = malloc(sizeof(P)*(W*H+1));
