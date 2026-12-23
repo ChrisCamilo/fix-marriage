@@ -90,15 +90,23 @@ static inline int bin(S *s, int c) {
 static inline int byp(S *s) { s->off = (s->off << 1) | rd(s); if (s->off >= s->rng) { s->off -= s->rng; return 1; } return 0; }
 static inline int term(S *s) { s->rng -= 2; if (s->off >= s->rng) return 1; while (s->rng < 256) { s->rng <<= 1; s->off = (s->off << 1) | rd(s); } return 0; }
 
+/* Ganchos para quem mede a sintaxe (juiz_evidencia.c): vazios aqui, sem custo. */
+#ifndef CONTA_BLOCO
+#define CONTA_BLOCO()
+#define CONTA_SIG(ns, ultimo)
+#define CONTA_NIVEL(v)
+#endif
 /* tipos de bloco: 0 DC16, 1 AC16, 2 luma 4x4, 3 DC croma, 4 AC croma */
 static const int NC[5]={16,15,16,4,15}, INI[5]={0,1,0,0,1}, C2M[5]={4,4,4,3,4};
 static int bloco(S *s, int t, int inc, int *c) {
     int n = NC[t], sig[16], ns = 0; memset(c, 0, 16 * sizeof(int));
     if (!bin(s, C_BCBP[t] + inc)) return 0;
+    CONTA_BLOCO();
     int i; for (i = 0; i < n - 1; i++) {
         if (bin(s, C_MAP[t] + i + INI[t])) { sig[ns++] = i; if (bin(s, C_LAST[t] + i + INI[t])) break; }
     }
     if (i == n - 1) sig[ns++] = n - 1;
+    CONTA_SIG(ns, sig[ns-1]);
     int c1 = 1, c2 = 0;
     while (ns--) {
         int v = 1;
@@ -111,7 +119,7 @@ static int bloco(S *s, int t, int inc, int *c) {
             }
             v = 2 + k; if (c2 < C2M[t]) c2++; c1 = 0;
         } else if (c1) { if (c1 < 4) c1++; }
-        c[sig[ns]] = byp(s) ? -v : v;
+        c[sig[ns]] = byp(s) ? -v : v; CONTA_NIVEL(v);
     }
     return 1;
 }
