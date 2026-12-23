@@ -3,7 +3,8 @@
  * O leitor guarda o estado no comeco de cada MB, entao um candidato custa so o que vem
  * depois do bit trocado. A leitura morre no que so o lixo faz (guia_idr.c): mb_qp_delta != 0,
  * I_PCM, modo sem vizinho, fim de slice fora de hora. "Fecha" = le os 8.160 MBs e
- * acaba no fim dos dados. Nao olha imagem.
+ * acaba no fim dos dados. "Chega" = le os 8.160 MBs e acaba antes (o IDR 0, integro, e
+ * assim: o resto do NAL e enchimento). Nao olha imagem.
  *
  * uso: idr_pares <rbsp> <bit0> <qp> <janela> <amostra> [u0 u1]
  *        rbsp bit0 qp  do guia_idr.py rbsp
@@ -14,16 +15,18 @@
  * Troca e no RBSP: os bytes 03 de escape nao entram, nem se confere se a troca cria 00 00 0x.
  *
  * Compilar: gcc -O3 -march=native -fopenmp -o idr_pares.exe tools/lab/idr_pares.c -lm
- * OMP_NUM_THREADS limita as threads. */
+ * OMP_NUM_THREADS limita as threads. Corrida longa, que salva e retoma:
+ * tools/buscas/pares_idr.py. */
 #define main main_guia
 #include "guia_idr.c"
 #undef main
 #include <omp.h>
 
 static S *ck; static Lin *cl; static int d; static long bit0;
+/* 0 = morreu, 1 = chega, 2 = fecha */
 static int anda(S *w) {
     while (w->mb < W*H) for (int e = 0; e < NPAS; e++) { passo(w, e); if (w->pos > nbits + 16) w->morto = 1; if (w->morto) return 0; }
-    return w->pos >= nbits - 16;
+    return w->pos >= nbits - 16 ? 2 : 1;
 }
 /* o estado no ultimo MB que comeca antes do bit u; se u e dos 9 bits da partida, parte de novo com a troca */
 static void parte(S *w, Lin *l, long u, const T *t) {
@@ -42,12 +45,12 @@ int main(int c, char **v) {
     long u0 = s.pos - 8*atol(v[4]), u1 = s.pos; if (u0 < bit0) u0 = bit0; if (c > 7) { u0 = atol(v[6]); u1 = atol(v[7]); }
     long N = u1 - u0, *fim = malloc((N+1)*sizeof *fim), fecha = 0; int melhor = 0; double t0 = omp_get_wtime();
     #pragma omp parallel for schedule(dynamic, 64) reduction(+:fecha) reduction(max:melhor)
-    for (long i = 0; i < N; i++) { S w; Lin l; T t = {{u0+i}, 1}; parte(&w, &l, u0+i, &t); if (anda(&w)) { fecha++;
+    for (long i = 0; i < N; i++) { S w; Lin l; T t = {{u0+i}, 1}; parte(&w, &l, u0+i, &t); int r = anda(&w); if (r) { fecha += r == 2;
         #pragma omp critical
-        printf("FECHA 1: %ld\n", u0+i); } tr = NULL; fim[i] = w.pos; if (w.mb > melhor) melhor = w.mb; }
+        printf("%s 1: %ld\n", r == 2 ? "FECHA" : "CHEGA", u0+i); } tr = NULL; fim[i] = w.pos; if (w.mb > melhor) melhor = w.mb; }
     double t1 = omp_get_wtime() - t0; long long p = 0, p3 = 0, p10 = 0;
     for (long i = 0; i < N; i++) { long g = fim[i] - (u0+i) - 1; if (g > 0) { p += g; if (u0+i >= s.pos-2400) p3 += g; if (u0+i >= s.pos-8000) p10 += g; } }
-    printf("morre MB %d byte %ld de %ld | 1 bit: %ld em %.1f s, fecha %ld, melhor MB %d | pares: %lld (300 B %lld, 1000 B %lld)\n", d, s.pos/8, n, N, t1, fecha, melhor, p, p3, p10);
+    printf("morre MB %d byte %ld de %ld bit %ld | 1 bit: %ld em %.1f s, fecha %ld, melhor MB %d | pares: %lld (300 B %lld, 1000 B %lld)\n", d, s.pos/8, n, s.pos, N, t1, fecha, melhor, p, p3, p10);
     int am = atoi(v[5]), b2 = 0; long long f = 0; long f2 = 0; if (am > N) am = N; if (!am) return 0; t0 = omp_get_wtime();
     #pragma omp parallel for schedule(dynamic, 1) reduction(+:f,f2) reduction(max:b2)
     for (int k = 0; k < am; k++) {
@@ -55,9 +58,9 @@ int main(int c, char **v) {
         while (!g.morto && g.mb < W*H) {
             g0 = g; l0 = lg; g0.q = &l0; tr = &t; for (int e = 0; e < NPAS && !g.morto; e++) passo(&g, e);
             for (; x < g.pos; x++) { S w = g0; Lin l = l0; w.q = &l; T t2 = {{u, x}, 2}; tr = &t2; f++; if (x < bit0 + 9) parte(&w, &l, x, &t2);
-                if (anda(&w)) { f2++;
+                int r = anda(&w); if (r) { f2 += r == 2;
                     #pragma omp critical
-                    printf("FECHA 2: %ld %ld\n", u, x); }
+                    printf("%s 2: %ld %ld\n", r == 2 ? "FECHA" : "CHEGA", u, x); }
                 if (w.mb > b2) b2 = w.mb; }
         }
         tr = NULL;
