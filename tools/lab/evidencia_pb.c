@@ -13,6 +13,10 @@
  * Com mais <distancia> <casos> <candidatos>: o banco do juiz (juiz_pb.py). Em cada caso planta erros a
  * essa distancia media, em bits, de um ponto sorteado em diante, e testa trocas de 1 bit dali ate onde a
  * leitura morre: a que desfaz o 1o erro e outras sorteadas. Todas lidas desde o MB do ponto, ate 200 MBs.
+ * PIXELS=<arquivo>, sem o banco: grava tambem os pixels, para o pixels_pb.py. Para cada MB de lixo (1 em cada
+ *   UM_EM, padrao 1), dois registros: o do lixo e o da verdade no mesmo MB. Registro: NC float32 (os da linha) e
+ *   NPIX bytes: brilho 24x24 do quadro e das duas referencias, U e V 12x12 do quadro. O MB esta no canto de
+ *   baixo a direita, com 8 pixels (4 na cor) ja lidos em cima e a esquerda; o que vem depois dele nao entra.
  * Linha: V|L id mb distancia bits e as caracteristicas na ordem de NOMES do evidencia_pb.py;
  *        "M id vividos mortes" no fim: MBs de lixo lidos e quantas leituras morreram.
  *        No banco, binario, NC float32 por linha: um candidato (-1, caso, troca, certo, MBs, morte, 2o erro,
@@ -86,6 +90,13 @@ static void mede_mb(float *o, int id, const P *s, const P *a, const Img *im, int
         pa - (pe + pc)/2, (L && e->skip) + c->skip, (L && e->intra) + c->intra, borda, croma, tex/480, fabs(med/256 - viz/(L ? 32 : 16)), clip, dm, dm - (de + dc)/2, fabs(d0 - d1)};
     for (int i = 0; i < NC; i++) o[i] = r[i];
 }
+#define NPIX (3*24*24 + 2*12*12)
+static float (*verd)[NC];                              /* as medidas da verdade, por MB */
+static void pixels(u8 *o, const Img *im, int m) {
+    int x = m % W * 16 - 8, y = m / W * 16 - 8; const Img *z[3] = {im, &ref[0], &ref[1]};
+    for (int k = 0; k < 3; k++) for (int i = 0; i < 24; i++) for (int j = 0; j < 24; j++) *o++ = z[k]->p[0][(y+i)*LW1 + (x+j < 0 ? 0 : x+j)];
+    for (int k = 1; k < 3; k++) for (int i = 0; i < 12; i++) for (int j = 0; j < 12; j++) *o++ = im->p[k][(y/2+i)*(LW1/2) + (x/2+j < 0 ? 0 : x/2+j)];
+}
 static int escreve(char *o, char q, int id, const P *s, const P *a, const Img *im, int dist) {
     float r[NC]; mede_mb(r, id, s, a, im, dist); int n = sprintf(o, "%c", q); for (int i = 0; i < NC; i++) n += sprintf(o + n, " %.7g", r[i]);
     return n + sprintf(o + n, "\n");
@@ -126,10 +137,11 @@ int main(int c, char **v) {
     ref[0] = nova(); ref[1] = nova(); Img bom = nova(); AVCodecContext *cx = abre(); u8 *al = malloc(2*nb + 64); int na = monta(al, nb, -1);
     if (!decodifica(cx, al, na, &bom, ref)) { fprintf(stderr, "alvo %d sem imagem\n", id); return 1; }
     if (nr < 2) memcpy(ref[0].p[0], ref[1].p[0], LW1*LH1*3/2);
-    static char buf[1<<20]; setvbuf(stdout, buf, _IOFBF, sizeof buf); ck = malloc(sizeof(P)*(W*H+1)); P s; inicia(&s, b0);
+    static char buf[1<<20]; setvbuf(stdout, buf, _IOFBF, sizeof buf); ck = malloc(sizeof(P)*(W*H+1)); verd = malloc(W*H*sizeof *verd); P s; inicia(&s, b0);
     for (;;) { ck[s.mb] = s; if (s.mb == W*H) break; int k = s.mb; um_mb(&s); if (s.morto) { fprintf(stderr, "verdade de %d morreu no MB %d\n", id, k); return 1; }
-        if (k >= INI && k < FIM) { char b[600]; escreve(b, 'V', id, &s, &ck[k], &bom, -1); if (c <= 14) fputs(b, stdout); } }
+        if (k >= INI && k < FIM) { char b[600]; escreve(b, 'V', id, &s, &ck[k], &bom, -1); if (c <= 14) fputs(b, stdout); mede_mb(verd[k], id, &s, &ck[k], &bom, -1); } }
     if (c > 14) return banco(id, nb, atol(v[12]), atoi(v[13]), atoi(v[14]), r);
+    FILE *px = getenv("PIXELS") ? fopen(getenv("PIXELS"), "wb") : NULL; int um = getenv("UM_EM") ? atoi(getenv("UM_EM")) : 1;
     long lo = ck[INI].pos, hi = ck[FIM].pos, vivos = 0, mortes = 0, falhas = 0;
     #pragma omp parallel reduction(+:vivos,mortes,falhas)
     { AVCodecContext *cc = abre(); Img im = nova(); u8 *nal = malloc(2*nb + 64); char *lin = malloc(40*600); P *w = malloc(sizeof(P)), *a = malloc(sizeof(P));
@@ -142,7 +154,13 @@ int main(int c, char **v) {
         for (int d = 0; d < 40 && w->mb < FIM; d++) { *a = *w; tr = &t; um_mb(w); if (w->morto) { mortes++; break; } vivos++;
             const P *g = &ck[w->mb]; int mx = (w->mb-1) % W, my = (w->mb-1)/W, ig = g->pos == w->pos && g->rng == w->rng && g->off == w->off;
             for (int i = 0; ig && i < 16; i++) ig = !memcmp(im.p[0] + (my*16+i)*LW1 + mx*16, bom.p[0] + (my*16+i)*LW1 + mx*16, 16);
-            if (!ig) o2 += escreve(lin + o2, 'L', id, w, a, &im, d); }
+            if (ig) continue;
+            o2 += escreve(lin + o2, 'L', id, w, a, &im, d);
+            if (px && (z = z*6364136223846793005ULL + 1442695040888963407ULL, (z >> 33) % um == 0)) {
+                struct { float f[NC]; u8 p[NPIX]; } g2[2]; int m1 = w->mb - 1; mede_mb(g2[0].f, id, w, a, &im, d); pixels(g2[0].p, &im, m1);
+                memcpy(g2[1].f, verd[m1], sizeof *verd); pixels(g2[1].p, &bom, m1);
+                #pragma omp critical(px)
+                fwrite(g2, sizeof g2, 1, px); } }
         tr = NULL;
         #pragma omp critical
         fwrite(lin, 1, o2, stdout);
@@ -150,6 +168,7 @@ int main(int c, char **v) {
       #pragma omp critical
       { if (!decodifica(cc, al, na, &im, NULL) || memcmp(im.p[0], bom.p[0], LW1*LH1*3/2)) fprintf(stderr, "[!] %d: a verdade nao se repete depois do lixo\n", id); }
       avcodec_free_context(&cc); }
+    if (px) fclose(px);
     printf("M %d %ld %ld\n", id, vivos, mortes); if (falhas) fprintf(stderr, "%d: %ld trocas sem imagem\n", id, falhas);
     return 0;
 }
