@@ -2725,6 +2725,26 @@ se leem. **Quadro de áudio emitido não prova som:** 3.582 saíam, 3.036 mudos.
 **O que falta não volta:** 38,8 s, com ~3,5% dos bits trocados. O silêncio é reconstrução; os
 bits certos do `stsz` não foram para o `patches.txt`.
 
+### Os 38,8 s calados: o que foi testado (2026-12-23)
+
+A trilha é uma música só: "Your Love Is My Home", de The Light The Heat (dito pelo usuário).
+Tem 108 batidas por minuto: os atrasos mais parecidos são múltiplos de 4,4444 s.
+
+| caminho | teste | veredito |
+|---|---|---|
+| pacote gêmeo intacto em outro ponto (3 × 4,4444 s = 625 pacotes exatos) | todos os pares, 600 primeiros bytes | **não há**: 46–47% dos bits diferem; só o silêncio das pontas se repete |
+| consertar os bits do pacote | 206 bons com 3,5% trocados | **não**: nenhum aceito; mesmo desfazendo as trocas que descarrilam, −7,8 dB na mediana, pior que o silêncio |
+| 1 bit por pacote | 1 bit plantado | **não julga**: ~75% das trocas não descarrilam a leitura |
+| repetição da própria música | 150 buracos falsos de 0,21 s | **não**: correlação 0,2 no buraco (o buscador acha 3 de 3 repetições plantadas) |
+| interpolar pelos dois lados | 12 buracos falsos por tamanho | **não**: 2,4 dB em 0,04 s; 0,2 dB em 0,21 s |
+| pacote cortado pela borda do dano: os bytes limpos do começo | 87 pacotes bons por corte | **serve**: 3,1 → 10,4 dB com 220 a 300 bytes; 78 pacotes têm o começo limpo, no máximo ~1,7 s. Não aplicado |
+
+**Ler até o fim não prova pacote sem erro**, pela mesma razão dos 75%. O que prova é estar em
+bytes limpos. Nenhum estalo suspeito no som: os dois maiores (12,74 e 52,74 s) estão a 40 s
+exatos um do outro, 72 batidas.
+
+**Falta tentar:** a gravação original da música como gabarito, alinhada pelos 76 s que temos.
+
 ## Levantamento: onde a busca de 1–2 bits ainda tem chance (2026-12-23)
 
 Medido com o `mapa` sobre o `patches.txt` de 6.608 linhas. Pergunta: que quadro
