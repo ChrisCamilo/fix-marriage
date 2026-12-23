@@ -186,6 +186,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       leitor_pb.c       o mesmo para P e B, 1 a 3 trocas, com os hábitos do
                         codificador (2 a 3 milhões/s em B); com leitor_pb.h,
                         leitor_pb_ctx.h e guia_pb.py
+      pares_falhos.c    se os pares e triplas que falham apontam o erro (com
+                        pares_falhos.py): em dano denso, não
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
