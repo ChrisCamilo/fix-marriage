@@ -419,6 +419,9 @@ regras de hoje já está somada (0,2 a 0,5 bits por MB).
 melhores pegavam 3 a 7% do lixo) a verdade quebra de 1,8 a 6,3% das vezes no IDR de fora. A única
 de um valor só (nível acima de 50) pega 0,2% do lixo.
 
+**Em P e B, medido no mesmo dia** (`LABORATORIO.md` §5), com um modelo aprendido e a imagem: 0,022 e
+0,046 por bit, também longe de 0,219.
+
 **Só reabrir com** um modelo que preveja os bits da cena uns 20% melhor que o próprio CABAC. As
 regras e características daqui chegam a menos de 1%. Mais regras do mesmo tipo, não.
 

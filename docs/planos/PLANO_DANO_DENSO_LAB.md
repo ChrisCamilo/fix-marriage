@@ -1,6 +1,7 @@
 # Plano: dano denso simulado no vídeo auxiliar
 
-Pedido pelo usuário em 2026-12-23. **Aberto; fase 0 feita no mesmo dia, as outras não.**
+Pedido pelo usuário em 2026-12-23. **Aberto: fases 0 e 1 feitas no mesmo dia; a fase 1 encerrou a
+busca, e falta a fase 2, o juiz.**
 
 ## A pergunta
 
@@ -23,7 +24,7 @@ os 7 IDRs e ~160 P e B íntegros do filme.
 | regras e características do codificador, 6 IDRs | ~0,008 bits de evidência por bit lido, de 0,219 | `INVESTIGACOES.md` |
 | busca guiada por imagem vizinha | a verdade sai do feixe em até 27 blocos | `INVESTIGACOES.md` |
 | no vídeo auxiliar | dois erros, a 300 bytes ou mais; **dano denso, nunca** | `LABORATORIO.md` §2 |
-| evidência por bit em P e B, em qualquer vídeo | **nunca medida** | — |
+| evidência por bit em P e B, em qualquer vídeo | não medida até a fase 1 | `LABORATORIO.md` §5 |
 
 ## A régua que decide
 
@@ -78,6 +79,11 @@ quadros dela (o x264 deixa um bit a mais), então lá "ler tudo" é chegar ao MB
   quadro com esse dano, e seguir só se houver;
 - abaixo de 0,03: a busca para aqui, registrada. A fase 2 segue.
 
+**Feita em 2026-12-23** (`LABORATORIO.md` §5): no filme, com o melhor ajuste, 0,022 em P e 0,046 em B.
+P fica abaixo de 0,03. B alcançaria 1 erro a cada ~200 bits, e o trecho mais leve com trocas provadas no
+filme tem 1 a cada 72. **A busca em dano denso para aqui, e a fase 3 não se abre.** Reabrir só com uma
+pista de outro tipo, não com mais dados nem rede maior.
+
 ## Fase 2 — padrões para o juiz
 
 Um banco com erros a 28, 100, 300, 1.000 e 3.000 bits, em P, B e IDR, com listas **com** e **sem** a
@@ -85,7 +91,7 @@ verdade.
 
 1. **Os juízes de hoje** (borda, ritmo, acaso): quantas vezes elegem um falso, e o posto da verdade.
    O juiz do acaso foi calibrado com um segundo erro a 300 bytes ou mais; no denso, não se sabe.
-2. **O juiz novo:** a soma da evidência da fase 1 ao longo do trecho lido, comparada com "até onde
+2. **O juiz novo**, ajustado na cópia, que ensinou o filme melhor que o próprio filme: a soma da evidência da fase 1 ao longo do trecho lido, comparada com "até onde
    chegou", que hoje é a melhor pista: posto 0,42 a 28 bits, 0,22 a 300 e 0,10 a 1.000
    (0 = primeiro, 0,5 = acaso).
 3. **Validação nos íntegros do filme**, com o limiar recalibrado lá: número do laboratório não se

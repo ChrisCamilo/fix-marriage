@@ -316,6 +316,41 @@ O gabarito aplicado de volta devolve a cópia byte a byte. Onde o bloco ruim com
 medida: número de B tirado dela tende a ser pessimista. A taxa por bloco na cópia é quase constante (3,35 a
 3,66%), e no filme se estima de 2 a 5%.
 
+## 5. Evidência por bit em P e B: a busca não alcança, a cópia ajuda (2026-12-23)
+
+Fase 1 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md). Quanto a sintaxe e a imagem de cada
+MB separam a leitura certa do lixo, por bit lido (`tools/lab/evidencia_pb.c` e `.py`). Para consertar os
+3,5% de trocas dos blocos ruins são precisos **0,219**.
+
+| por bit lido, com a morte pelas regras | P | B |
+|---|---|---|
+| ajuste e medida no filme (6 GOPs, um de fora) | 0,015 | 0,033 |
+| ajuste e medida na cópia (18 GOPs, três de fora) | 0,014 | 0,042 |
+| **ajuste na cópia, medida no filme** | **0,022** | **0,046** |
+| dano que o melhor alcança | 1 erro a cada ~470 bits | 1 a cada ~200 |
+| falta para 0,219 | 10 vezes | 4,7 vezes |
+
+- **Controle:** com os rótulos embaralhados, a evidência fica entre 0,0000 e 0,0005.
+- **A imagem diz mais que a sintaxe.** Em B no filme, sozinhas: 0,010 contra 0,003.
+- **Mais dados ajudam cada vez menos:** em B na cópia, o piso vai de 0,024 com 3 GOPs a 0,032 com 6 e
+  0,036 com 12. Rede quatro vezes maior não muda nada.
+- **A cópia ensina o filme:** o ajuste nela vale mais no filme do que o ajuste no próprio filme, que tem
+  poucos quadros. É o ganho que passa para o juiz (fase 2).
+- **O filme não tem dano tão leve.** Em 269 trechos com 6 ou mais trocas provadas, a taxa mais baixa é
+  1,39%, que pede 0,106 bits.
+- **Os números são otimistas:** as referências são íntegras, e a soma supõe que cada MB traga coisa nova.
+
+**O viés que quase passou:** a troca sorteada cai onde há mais bits. Comparar o lixo com a verdade do quadro
+todo fez o modelo reconhecer o lugar, e deu quase o dobro (P 0,028, B 0,057). A verdade tem de sair dos
+mesmos MBs. A medida dos IDRs (`INVESTIGACOES.md`) não tinha esse cuidado: os ~0,008 dela podem ser menos.
+
+```bash
+python tools/lab/evidencia_pb.py roda <exe> logs/lab/evid_filme filme 400               # ~75 s
+python tools/lab/evidencia_pb.py roda <exe> logs/lab/evid_copia logs/lab/imita 250 18   # ~3 min
+python tools/lab/evidencia_pb.py mede logs/lab/evid_filme B
+python tools/lab/evidencia_pb.py cruza logs/lab/evid_copia logs/lab/evid_filme B
+```
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
@@ -329,5 +364,5 @@ medida: número de B tirado dela tende a ser pessimista. A taxa por bloco na có
   quadro só tem os dois. Aplicada no 2359 em 2026-12-22: nenhum dos 5,3 milhões
   de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
   par certo fecha o quadro.
-- **Dano denso:** a cópia estragada existe (§4); falta procurar nela padrões para a busca e para o
-  juiz, as fases 1 e 2 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md).
+- **Dano denso:** a cópia estragada existe (§4); para a busca a evidência não
+  chega (§5); falta o juiz, a fase 2 do [`PLANO_DANO_DENSO_LAB.md`](planos/PLANO_DANO_DENSO_LAB.md).
