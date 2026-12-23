@@ -32,3 +32,6 @@ __pycache__/
 .claude/settings.local.json
 .claude/worktrees/
 .claude/launch.json
+
+# Retrato do dia para começar uma sessão nova: envelhece rápido, fica só na máquina.
+docs/NOVA_SESSAO.md
