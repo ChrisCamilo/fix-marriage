@@ -26,6 +26,10 @@ testes.exe
 output/*.png
 output/*.pgm
 output/*.yuv
+
+# O som do filme, extraido para ouvir: tambem e material da familia.
+output/*.m4a
+output/*.wav
 __pycache__/
 
 # Configuracao local do Claude Code e worktrees: so as skills entram no git.
