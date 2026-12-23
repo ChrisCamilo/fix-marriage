@@ -107,11 +107,45 @@ depois de medido.
    - desligar a ocultação de vetor (`error_concealment` = 2) ou a deblocagem:
      nenhum ganho, dentro do ruído.
 
+6. **Reuso do decodificador no `avanco`** (2026-12-23) — cada candidato abria um
+   decodificador e relia o GOP desde o IDR. No 2359, com `PREFIXO`, cortar o
+   alvo no byte 200 custava o mesmo que lê-lo inteiro: o tempo ia quase todo na
+   cadeia. Alvo com `nal_ref_idc` 0 não entra no DPB, então cada thread lê a
+   cadeia uma vez e manda os candidatos em seguida (`decodifica_sessao`).
+
+   | 2359, 12.000 candidatos | tempo | por segundo |
+   |---|---|---|
+   | antes | 36,6 s | 328 |
+   | **reuso, 12 threads** | **5,9 s** | **2.040** |
+   | reuso, 20 threads | 5,0 s | 2.410 |
+
+   Vale para 2.422 dos 3.445 quadros. Fica no caminho antigo: IDR e quadro de
+   referência, troca antes do byte 16 (cabeçalho), pisos de imagem, `CONSUMO`,
+   `FOLGA`, e o alvo que o decodificador nem emite (o 3041 e o 3187, onde o
+   reuso daria nota a quadro que não sai). Prova: arquivo e saída idênticos aos
+   do programa anterior em 58.680 candidatos de seis quadros (2335, 2359, 2360,
+   2361, 14 e 16) e numa amostra de 93 quadros sorteados, em `THREADS=1` e com
+   20. Em toda corrida, 1 em 500 candidatos roda também do zero, e nota
+   diferente para a corrida sem gravar (`SESSAO_CONFERE`).
+
+   **É o `WARM` (item 6 das descartadas) com outra nota**, e só vale por causa
+   dela. O `WARM` alimentava juízes de imagem, e um candidato que falha deixa
+   ocultação que contamina a imagem do seguinte. Aqui a nota é o macrobloco
+   lido, que não depende de pixel nenhum, e a troca no cabeçalho (`frame_num`,
+   POC) fica no caminho antigo. **Nunca ligar a sessão a um juiz de imagem**
+   (pisos, `vizinho`, `borda`): a reprovação de 2026-09-14 continua valendo lá.
+
+   **O que sobra**, por candidato e por thread: ~3 ms, dos quais 1,3 é abrir e
+   ocultar o quadro, 1,7 é reler o começo do alvo e só ~0,04 é o trecho depois
+   do bit. Um leitor CABAC próprio, que guardasse o estado no bit e não montasse
+   imagem, pagaria só o último (estimativa, não medida).
+
 ### Pendentes
 
 3. **Cache do estado do decoder na âncora** — impossível como descrito, e a
    versão possível foi medida e descartada. Ver item 6 abaixo. Não tente. O que
-   deu certo foi baratear o prefixo em vez de guardá-lo: item 5 das feitas.
+   deu certo foi baratear o prefixo em vez de guardá-lo (item 5 das feitas) e,
+   só para a nota de macrobloco, reusar o decodificador (item 6 das feitas).
 4. **Paralelizar a busca com parada antecipada** (`busca1`) — ainda sequencial.
    Exige a regra do menor índice descrita em `PARALELIZACAO.md`, porque com
    múltiplas soluções "a primeira que chegar" escolheria bit errado.
@@ -259,7 +293,10 @@ Com o `panorama` dando o custo puro de decodificação (**4,45 ms por quadro,
    qual alvo se escolhe.
 
 2. **Não redecodificar o prefixo da cadeia** (a melhoria 2 deste arquivo).
-   Valeria até 94% num alvo de cadeia 17. **Mas provavelmente não é
+   Valeria até 94% num alvo de cadeia 17. **Feito em 2026-12-23 para alvo
+   não-referência**, sem snapshot: ele não entra no DPB, e os candidatos vão um
+   atrás do outro no mesmo decodificador ("Feitas", o reuso do decodificador).
+   Para IDR e quadro de referência vale o que segue. **Provavelmente não é
    implementável:** a libavcodec não expõe snapshot nem clone do estado do
    decoder, e o prefixo termina com o DPB carregado de quadros de referência que
    não há como reinjetar. Antes de tentar, confirmar se existe API para isso —
@@ -282,6 +319,10 @@ de verdade e a taxa caiu para **1.747 cand/s**, 20x. Qualquer estimativa de
 tempo medida antes de uma correção de cabeçalho está otimista demais.
 
 ### Descartada
+
+**Ler esta lista antes de propor ou implementar qualquer aceleração**, e
+procurar o nome da ideia no `docs/` e no `git log -S`. Se já foi tentada, dizer
+o que mudou desde então, antes de escrever código.
 
 5. ~~**Busca de 2 bits**~~ — implementada e testada: 0 soluções em todas as
    corridas. E o `INVESTIGACOES.md` mostra que a premissa estava errada de qualquer forma.
@@ -325,6 +366,10 @@ tempo medida antes de uma correção de cabeçalho está otimista demais.
    Não há limpeza barata: `avcodec_flush_buffers` zera o estado mas leva junto os
    frames de referência, forçando a redecodificação da cadeia que a otimização
    existia para evitar. **A ideia morre no desenho, não na implementação.**
+
+   **Limite dessa conclusão (2026-12-23):** ela vale para nota tirada da
+   **imagem**. Para o macrobloco alcançado a história não pesa, e o reuso
+   entrou no `avanco` (item 6 das feitas), com conferência em toda corrida.
 
    Sinal de alerta a guardar: com 12 threads o resultado contaminado sai
    *melhor* (0,42) que o limpo (0,46–0,47). Ruído que melhora a nota significa

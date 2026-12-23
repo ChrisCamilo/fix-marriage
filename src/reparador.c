@@ -1225,6 +1225,109 @@ static int cria_proibida(const uint8_t *novo, const uint8_t *orig, int len,
     return 0;
 }
 
+/* ---- sessao: o GOP decodificado uma vez so ----
+ * O `avanco` abria um decodificador por candidato e relia do IDR ate o alvo. No
+ * 2359, com PREFIXO, quase todo o tempo ia nisso: cortar o alvo no byte 200
+ * custava o mesmo que le-lo inteiro. Quadro com nal_ref_idc 0 nao entra no DPB
+ * nem mexe em frame_num ou POC de referencia, entao o decodificador que ja leu
+ * os anteriores aceita um candidato atras do outro, cada um como mais um quadro
+ * nao-referencia com o mesmo cabecalho.
+ *
+ * So para nota de macrobloco ou de consumo. O WARM de 2026-09-14 fazia o mesmo
+ * para juiz de imagem e foi reprovado: o candidato que falha deixa ocultacao, e
+ * a imagem do seguinte muda (MELHORIAS.md, "Descartada" 6). */
+static int sessao_ligada = 0;          /* decidido em modo_avanco: sessao_serve() */
+static int sessao_confere = 500;       /* SESSAO_CONFERE=n: 1 em n candidatos nos dois caminhos */
+static atomic_int sessao_falhou = 0;   /* algum candidato deu nota diferente nos dois */
+static _Thread_local AVCodecContext *ses_ctx = NULL;
+
+/* Troca em byte antes deste vai pelo caminho antigo: pode cair no cabecalho do
+ * slice, que mexe no POC e no DPB. O maior cabecalho dos 2.392 nao-referencia
+ * que se leem acaba no byte 13, ja com o prefixo de 4 (2026-12-23). */
+#define SESSAO_INI 16
+
+/* Diz se o `avanco` do alvo pode reusar o decodificador.
+ *
+ *   alvo  indice do quadro no index.txt
+ *
+ * Variavel de ambiente: SESSAO=0 desliga (o caminho antigo, para comparar).
+ *
+ * Devolve: 1 se o alvo e nao-referencia, sai do decodificador sem nenhum flip e
+ * a nota nao depende da imagem nem de outra decodificacao (pisos, CONSUMO,
+ * FOLGA); 0 se nao. */
+static int sessao_serve(int alvo) {
+    if (getenv("SESSAO") && !atoi(getenv("SESSAO"))) return 0;
+    if (ix[alvo].idr || ix[alvo].size < 5 || ((arq[ix[alvo].off + 4] >> 5) & 3)) return 0;
+    if (piso_tarja || piso_topo || piso_base || piso_croma || piso_trinca
+        || tarja_desce || intacto_ate || consumo_t || folga_lookahead || traco) return 0;
+    /* Alvo que o decodificador nem emite (3041, 3187: o POC contradiz a ordem)
+     * vale -1 para todo candidato, e a sessao nao ve isso: ela so le o log. */
+    decodifica(ancora_de(alvo), alvo, NULL, 0, NULL);
+    return cap_w > 0;
+}
+
+/* Manda um quadro ao decodificador da sessao e le o que o log disse dele.
+ *
+ *   src, len  a amostra, com o prefixo de 4 bytes
+ *   pts       indice do quadro
+ *   pkt, fr   pacote e quadro de trabalho, de quem chama
+ *
+ * Devolve: 1 se o decodificador aceitou, 0 se recusou o pacote (nao sai quadro;
+ * no caminho antigo e o cap_w <= 0). Preenche log_* e ocultados_alvo. */
+static int sessao_manda(const uint8_t *src, int len, int pts, AVPacket *pkt, AVFrame *fr) {
+    log_mbx = -1; log_mby = -1; log_bytestream = -1; log_ocultados_quadro = -1;
+    av_new_packet(pkt, len);
+    memcpy(pkt->data, src, len);
+    pkt->pts = pts;
+    int r = avcodec_send_packet(ctx, pkt), q;
+    av_packet_unref(pkt);
+    while ((q = avcodec_receive_frame(ctx, fr)) == 0) av_frame_unref(fr);
+    ocultados_alvo = log_ocultados_quadro;
+    return r == 0 && (q == AVERROR(EAGAIN) || q == AVERROR_EOF);
+}
+
+/* Decodifica um candidato do alvo no decodificador da sessao desta thread; na
+ * primeira chamada, abre e le do IDR ate o quadro antes do alvo.
+ *
+ *   anc, alvo      indices no index.txt; o alvo tem que passar em sessao_serve
+ *   alt, alt_len   a amostra do candidato, ja cortada
+ *   pkt, fr        pacote e quadro de trabalho, de quem chama
+ *
+ * Devolve: 1 se saiu quadro, 0 se nao. A nota sai de mb_alcancado() e do
+ * log_bytestream, como depois de decodifica(). */
+static int decodifica_sessao(int anc, int alvo, const uint8_t *alt, int alt_len,
+                             AVPacket *pkt, AVFrame *fr) {
+    AVCodecContext *outro = ctx;
+    ctx = ses_ctx;
+    if (!ctx) {
+        abre_decoder();
+        /* a nota le o macrobloco do log, nunca a imagem */
+        ctx->skip_loop_filter = AVDISCARD_ALL;
+        for (int i = anc; i < alvo; i++) {
+            if (prefixo_ligado && pre_len[i] < 0) continue;
+            if (prefixo_ligado && pre_nal[i]) sessao_manda(pre_nal[i], pre_len[i], i, pkt, fr);
+            else sessao_manda(arq + ix[i].off, ix[i].size, i, pkt, fr);
+        }
+        ses_ctx = ctx;
+    }
+    int saiu = sessao_manda(alt, alt_len, alvo, pkt, fr);
+    ctx = outro;
+    return saiu;
+}
+
+/* A nota do ultimo candidato decodificado, sem os pisos de imagem.
+ *
+ *   saiu  se saiu quadro
+ *   len   tamanho do NAL do alvo
+ *
+ * Devolve: -1 sem quadro; o macrobloco alcancado; com PONTUA_CONSUMO=1, os
+ * bytes consumidos antes do erro (`len` quando nao ha linha de erro). */
+static int nota_simples(int saiu, int len) {
+    if (!saiu) return -1;
+    if (!pontua_consumo) return mb_alcancado();
+    return (log_bytestream < 0 || log_bytestream > len) ? len : (int)(len - log_bytestream);
+}
+
 /* Varre combinacoes de k bits e pontua por PROGRESSO, para o modo `avanco`.
  *
  *   p  ignorado; a tarefa vem de `prox_combo` e de `combos_k`
@@ -1249,9 +1352,11 @@ static void *worker_avanco(void *p) {
     uint8_t *copia = malloc(len);
     uint8_t *corte = malloc(len);
     cap_buf = malloc((size_t)1920 * 1088);
+    AVPacket *pkt = av_packet_alloc();
+    AVFrame *fr = av_frame_alloc();
     for (;;) {
         long c = atomic_fetch_add(&prox_combo, 1);
-        if (c >= n_combos) break;
+        if (c >= n_combos || atomic_load(&sessao_falhou)) break;
         const int *comb = combos_k + c * prof_k;
         memcpy(copia, arq + ix[alvo].off, len);
         for (int q = 0; q < prof_k; q++)
@@ -1266,6 +1371,16 @@ static void *worker_avanco(void *p) {
         if (!permite_proibida && cria_proibida(copia, arq + ix[alvo].off, len, comb, prof_k)) {
             placar[c] = -1;
             continue;
+        }
+        /* Sessao: os bits da combinacao vem em ordem crescente, entao o
+         * primeiro diz se alguma troca pode cair no cabecalho. */
+        int na_sessao = sessao_ligada && ini_k + comb[0] / 8 >= SESSAO_INI, nota_ses = 0;
+        if (na_sessao) {
+            nota_ses = nota_simples(decodifica_sessao(anc, alvo, copia, corta_amostra(copia, len), pkt, fr), len);
+            if (sessao_confere <= 0 || c % sessao_confere) { placar[c] = nota_ses; continue; }
+            memcpy(copia, arq + ix[alvo].off, len);      /* corta_amostra mexe no tamanho */
+            for (int q = 0; q < prof_k; q++)
+                copia[ini_k + comb[q] / 8] ^= (1 << (comb[q] % 8));
         }
         decodifica(anc, alvo, copia, corta_amostra(copia, len), NULL);
         /* Sem quadro na saida nao ha pontuacao possivel. Se o decoder rejeita o
@@ -1341,8 +1456,14 @@ static void *worker_avanco(void *p) {
             if (mb2 >= 8160) mb = -1;        /* fechou sem o pedaco: atalho */
         }
         placar[c] = mb;
+        if (na_sessao && mb != nota_ses) {
+            fprintf(stderr, "[!] sessao: combinacao %ld deu %d, e %d do zero\n", c, nota_ses, mb);
+            atomic_store(&sessao_falhou, 1);
+        }
     }
     free(copia); free(corte); free(cap_buf); cap_buf = NULL;
+    av_packet_free(&pkt); av_frame_free(&fr);
+    if (ses_ctx) avcodec_free_context(&ses_ctx);
     if (ctx) { avcodec_free_context(&ctx); ctx = NULL; }
     return NULL;
 }
@@ -2610,6 +2731,12 @@ static int modo_corta(int argc, char **argv) {
  *   CORTE_ALVO=n     o NAL do alvo cortado no byte n (da amostra) antes de
  *                    decodificar, base e candidatos: a nota vira o MB onde o
  *                    dado acaba -- ancora de posicao (corta_amostra)
+ *   SESSAO=0         um decodificador novo por candidato, como antes. O padrao,
+ *                    em alvo nao-referencia e sem pisos de imagem nem CONSUMO,
+ *                    e ler o GOP uma vez por thread e mandar os candidatos em
+ *                    seguida: mesma nota, ~6x mais rapido no 2359
+ *   SESSAO_CONFERE=n 1 em n candidatos (padrao 500) roda tambem do zero; nota
+ *                    diferente para a corrida, sem gravar nada
  *   PREFIXO=arquivo  quadros anteriores ao alvo trocados pelos sinteticos do
  *                    tools/buscas/prefixo.py (mesmo cabecalho, corpo pulado;
  *                    os de nal_ref_idc 0 tirados): mesma nota, ~5x mais rapido
@@ -2633,8 +2760,8 @@ static int modo_corta(int argc, char **argv) {
  * primeiras 40.000 na ordem da combinacao, e no 1773 o par da melhor nota
  * (7.652, de 305.175 que passaram) ficou de fora do arquivo.
  *
- * Devolve: 0; 1 se JANELA2 vier malformada ou com k != 2, ou se a faixa
- * ficar vazia.
+ * Devolve: 0; 1 se JANELA2 vier malformada ou com k != 2, se a faixa ficar
+ * vazia, ou se a conferencia da sessao achar nota diferente.
  */
 /* Por que: o criterio binario "decodifica limpo" desperdica a informacao mais
  * util que o decoder da: ATE ONDE ele chegou antes de falhar. Num slice CABAC
@@ -2748,9 +2875,15 @@ static int modo_avanco(int argc, char **argv) {
             free(cap_buf); cap_buf = NULL;
         }
         pthread_t *th = calloc(nthr, sizeof *th);
+        sessao_ligada = sessao_serve(alvok);
+        if (getenv("SESSAO_CONFERE")) sessao_confere = atoi(getenv("SESSAO_CONFERE"));
         for (int i = 0; i < nthr; i++) pthread_create(&th[i], NULL, worker_avanco, NULL);
         for (int i = 0; i < nthr; i++) pthread_join(th[i], NULL);
         free(th);
+        if (atomic_load(&sessao_falhou)) {
+            fprintf(stderr, "[!] o decodificador reusado nao da a mesma nota neste alvo; rodar com SESSAO=0\n");
+            return 1;
+        }
         /* linha de base: sem flip nenhum (e com o mesmo corte dos candidatos) */
         cap_buf = malloc((size_t)1920 * 1088);
         if (corte_alvo) {

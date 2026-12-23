@@ -244,6 +244,12 @@ manual e sem arquivo velho. O custo: o leitor de cabeçalho e o codificador
 CABAC dos pulados em C (as tabelas já estão em `tools/anchor/tabelas_cabac.h`).
 Vale quando o laboratório precisar do prefixo, não antes.
 
+**Atualização (2026-12-23):** o desenho rendeu mais uma vez. O `avanco` reusa o
+decodificador em alvo não-referência e ficou 6× mais rápido no 2359
+(`MELHORIAS.md`). E há um lugar em que C próprio renderia, que esta conta não
+via: um leitor CABAC que retome do bit trocado, em vez do libavcodec inteiro.
+Não está feito.
+
 **Se fosse tudo em Rust,** um workspace assim:
 
 ```
