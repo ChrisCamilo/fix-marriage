@@ -251,6 +251,46 @@ depois de medido.
    atraso mediano 52–84 MBs. Detalhes e a lição (juiz só com a saída do
    decodificador é autoconsistente) em `docs/planos/fechados/PLANO_JUIZ_ENCODER.md`.
 
+6. **Consertar um erro de cada vez, julgado por bits lidos** (proposto em
+   2026-12-23, registrado a pedido do usuário; **não implementado nem medido**).
+
+   **A ideia.** As buscas de 2 e 3 trocas exigem que o quadro feche, e cada erro a
+   mais multiplica as tentativas por centenas. Mas a troca certa, sozinha, já leva a
+   leitura até o erro seguinte. Se ele estiver longe, essa troca se destaca: fixa-se
+   ela e busca-se a próxima dali. O custo passa a somar em vez de multiplicar.
+
+   **O que já existe.** É o item 5 com outro juiz. Lá, com dois erros plantados em
+   IDRs íntegros, a troca certa saiu em 1º em 7 a 9 de 12 casos com o 2º erro a uns
+   3.300 bytes, e em 1 a 4 de 30 com ele a uns 245: o lixo passava ~50 MBs pelo juiz
+   antes de ser pego, e a vantagem da certa sumia dentro desse atraso. O que faltava
+   era "um juiz com atraso de poucos MBs".
+   Além disso, o `avanco` com o `encadeia.py` faz etapas desde setembro,
+   pontuando por macrobloco no FFmpeg. No 2359 deu uma cadeia de quatro bits, toda
+   falsa (armadilha 69): o caminho errado lia corridas de pulados, que andam muitos
+   MBs com poucos bits. **O que mudou:** o leitor rápido testa todas as trocas do
+   quadro em segundos, e o atraso caiu: a leitura do lixo para em 125 bits na mediana
+   em B (uns 4 MBs), 510 em P (uns 6) e 67 bytes em IDR; em 99% dos casos, em até
+   1.668 bits, 6.399 bits e ~700 bytes. Dá para julgar por **bits lidos**.
+   A pergunta é até que distância entre os erros isso passa a funcionar.
+
+   **O limiar tem de contar as tentativas.** Aqueles 99% são de um caminho só. Num
+   quadro se testam milhares de trocas, e o melhor falso vai bem mais longe: em 1,29
+   bilhão de pares, o maior avanço falso foi de 1.439 MBs. O que decide é a distância
+   entre o 1º e o 2º colocados, comparada com a mesma conta feita em erros plantados.
+
+   **Como testar, parando se falhar:**
+   1. *Controle:* em P, B e IDRs íntegros, plantar 2 a 5 erros a 500, 2.000, 5.000 e
+      10.000 bits um do outro (245 bytes, o caso que falhou, são ~2.000 bits). Em que fração a troca certa sai em 1º, e com que folga?
+   2. *Censo:* 1 troca em todos os P, B e IDRs quebrados (~2 min nos P e B, ~3 min nos
+      IDRs), guardando os dois melhores avanços em bits. Quantos passam da folga do
+      controle? Se nenhum, a ideia morre aqui e vai para as descartadas.
+   3. *Etapas:* só nesses, com mais de um candidato por etapa e o juiz de ritmo.
+
+   **Limite conhecido:** não serve em zona densa, onde o erro seguinte está a uns 30
+   bits. Só rende na borda das zonas ou com erros isolados. Nada entra no
+   `patches.txt` por avanço: a cadeia tem de fechar o quadro ou passar pela imagem, e
+   pelo usuário.
+
 ### RETRATADA: "o modelo de cadeia não serve para todo GOP"
 
 **Esta seção afirmava um defeito que não existe. Fica registrada em vez de

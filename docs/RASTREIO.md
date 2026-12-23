@@ -2767,10 +2767,20 @@ o lugar; o bit exato pode empatar.
   regra não vale nele. Três trocas no quadro todo: ~1,1 × 10¹⁰, ~1h30, não feito.
 - **Não repetir:** 1 troca em P e B; 2 trocas com a 1ª nessa janela. Vale enquanto o
   cabeçalho e os patches do quadro forem os de hoje.
-- **Fora da busca:** 67 NALs com cabeçalho inválido.
+- **Fora da busca:** 67 NALs com cabeçalho inválido, e o 1295, que conta como inteiro.
+- **Cabeçalho válido com valor errado, como única causa: não.** 979 dos 2.265 morrem
+  antes de ler 600 bits. Nos 1.071 que morrem antes de 3.000, o corpo foi lido com
+  todo QP (0–51), todo `cabac_init_idc` e n0/n1 de 1 a 3, mudando até dois dos três
+  de cada vez: **nenhum fecha**. Controle: 4 de 4 íntegros com o QP trocado são
+  achados. Não exclui cabeçalho errado somado a erro no corpo.
 
 **Para rodar:** `python tools/buscas/pares_pb.py logs/pares_pb` (salva e retoma;
 `--janela` maior só faz os blocos que faltam).
+
+**IDRs 2304, 3184, 3278 e 2786, 2 trocas do começo até a parada: nenhuma fecha**
+(127.496, 88.982, 99.521 e 149.941 pares). Os quatro morrem no MB 960, o primeiro da
+cena. No 2304 a tarja está certa e o primeiro erro que resta está entre os bits 633 e
+850 do RBSP. O `mapa` dá MB 1.320 porque o FFmpeg demora mais a notar.
 
 **Nos IDRs a regra do bloco vazio também vale**, e está no `idr_pares.c` (`HABITO=0`
 desliga). Os 7 íntegros seguem inteiros; de 245 erros plantados em 5 deles, a leitura
