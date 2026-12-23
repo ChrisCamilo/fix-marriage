@@ -188,6 +188,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         leitor_pb_ctx.h e guia_pb.py
       pares_falhos.c    se os pares e triplas que falham apontam o erro (com
                         pares_falhos.py): em dano denso, não
+      imita.py          a cópia do vídeo auxiliar codificada como o filme
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
