@@ -539,3 +539,5 @@
 109272930 0  # quadro 3260 byte 10 de 7553: 02 -> 03
 109280467 0  # quadro 3260 byte 7547 de 7553: 02 -> 03
 110653781 0  # quadro 3296 byte 8090 de 12574: 02 -> 03
+43634690 0  # quadro 1295 byte 22502 de 22503: 83 -> 80, so zeros depois do bit de parada
+43634690 1  # idem
