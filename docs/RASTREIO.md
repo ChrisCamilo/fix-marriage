@@ -2672,33 +2672,44 @@ plantado fecha. A leitura morreu ~970 bytes depois do 1º erro.
 que morre no 6.950). O maior ganho é de 360 MBs (3097). **Não repetir 1 bit em
 IDR**, com os cabeçalhos de hoje.
 
-**2 bits: não foi feito, só estimado.** 1º bit na janela antes de onde a leitura
-morre, 2º dali até onde aquele caminho morre:
+**2 bits: feito só no 1773 (abaixo); nos outros, estimado.** 1º bit na janela antes
+de onde a leitura morre, 2º dali até onde aquele caminho morre. Com a âncora do
+brilho (`IDRS.md` §10c):
 
-| 1º bit nos últimos | pares nos 124 | a 111 mil/s, 12 threads | quanto cobre |
+| 1º bit nos últimos | quanto cobre, sem → com o brilho | pares nos 124, sem → com | tempo com 12 threads, sem → com |
 |---|---|---|---|
-| 300 bytes | 8,9 × 10⁸ | ~2,2 h | 26% |
-| 1.000 bytes | 3,1 × 10⁹ | ~7,8 h | 74% |
-| 2.000 bytes | 6,3 × 10⁹ | ~15,7 h | 95% |
+| 1.000 bytes | 78% → **95%** | 3,1 → 2,3 × 10⁹ | ~8 h → **~5 h** |
+| 2.000 bytes | 96% → 100% | 6,3 → 4,8 × 10⁹ | ~18 h → ~10 h |
 
-"Quanto cobre" é a fração de 400 pares plantados ao acaso no 2333 (2º bit até
-200 bytes depois do 1º) em que o 1º erro cai na janela. A leitura morre 580
-bytes depois dele na mediana, 1.501 no p90. É medida de um IDR só.
+"Quanto cobre" é a fração de 600 pares plantados em 5 IDRs íntegros (2º bit até
+200 bytes depois do 1º) em que o 1º erro cai na janela.
 
-**Para rodar:** `python tools/buscas/pares_idr.py logs/pares_idr` (2.000 bytes, os
+**Para rodar:** `python tools/buscas/pares_idr.py logs/pares_idr` (1.000 bytes, os
 300 mais perto da parada de todos os IDRs primeiro). Salva a cada bloco de
 segundos e retoma com o mesmo comando; `--resumo` mostra o que já foi feito.
-Validado no 2333 com um par plantado: morta três vezes no meio e retomada, deu os
-mesmos blocos da corrida direta, e só o plantado fecha em 4,2 milhões de pares.
 
-O ritmo saiu de 7,2 milhões de pares em 16 IDRs; nenhum fechou, mas é amostra,
-não veredito. A chance é baixa: as sondas de 2026-09-23 só viram dano denso em
-85 deles. No 1773 os 2 bits próximos já deram zero (2026-10-01).
+**A posição da tarja** não é ideia nova: é o juiz do 1773 de 2026-10-01
+(`CORTE_ALVO` + `sincronia_tarja.py`), agora no leitor rápido e para todo IDR. A
+fileira 60 começa 60 a 77 bytes antes do fim nos 6 íntegros com cena. Par que a
+põe entre 52 e 86 bytes e lê tarja por 15 MBs ou mais sai como TARJA, mesmo sem
+fechar: serve a IDR com mais dano no fim.
+
+**Controles:** no 2333 só o par plantado fecha (3,8 milhões de pares), e a retomada
+dá os mesmos blocos. No 3368 com dois erros na cena e três na cauda, só o plantado
+sai como TARJA (1,6 milhão).
 
 **Limites:** as trocas são no RBSP, sem os bytes `03` de escape. Cabeçalho errado
 invalida o resultado do quadro (o 3290 tem dois QPs empatados). O IDR 0 mostra
 que um slice pode acabar bem antes do fim do NAL (bit 2.418 de 12.456); no
 1 bit isso não esconde nada, porque nenhum chegou aos 8.160.
+
+**IDR 1773, 2 bits: nenhum.** 1º bit nos últimos 2.000 bytes, 2º até onde cada
+caminho morre (o 2º distante, que em outubro ficou de fora por ~5,5 h): 17,5
+milhões de pares em cerca de 1 min, **0 fecham e 0 chegam à tarja**. Que nenhum
+fecharia já se sabia, porque o fim dele tem dano provado além da frente; o que
+responde é o zero na tarja. Sem a regra do brilho, 6 de 6,1 milhões pareciam
+chegar; em 3 deles a imagem é lixo (riscos e blocos na parede, fileiras 58–60).
+**A frente do 1773 não são 2 bits. Não repetir.**
 
 **Dano denso: velocidade não resolve.** A ~3,5%, 300 bytes têm ~80 bits errados,
 e cada erro a mais multiplica a busca por milhares. Um ganho de dezenas de vezes

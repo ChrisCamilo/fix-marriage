@@ -342,6 +342,25 @@ e só desvia depois de dezenas de MBs; a regra semântica do vizinho na coluna 0
 pega o resto no começo da fileira seguinte. Nenhum dos dois diz onde o lixo
 começa: isso é da imagem em modo limpo (armadilha 60).
 
+## 10c. O brilho impossível — âncora por bloco (2026-12-23)
+
+Antes do corte em 0–255, predição + resíduo de um bloco certo quase nunca sai da
+faixa. No lixo sai. Medido com o leitor do `tools/lab/guia_idr.c`:
+
+| | luma | croma |
+|---|---|---|
+| 7 IDRs íntegros, quanto passa de 0–255 antes do corte | no máximo 2 níveis (3319) | 0 |
+| 53 IDRs quebrados com cena, 600 MBs ou mais antes de a leitura morrer | 9 a 236 | 43 a 192 |
+
+**A regra:** a leitura morre com luma fora de −10 a 250 ou croma fora de 20 a 220.
+Em 600 pares de bits plantados em 5 IDRs íntegros, nunca parou antes do erro, e a
+leitura passou a morrer 180 bytes depois dele na mediana, contra 410. Nos 124
+quebrados, adianta a parada em 35, por 977 bytes no máximo (o 87). Quem pega é a
+luma; o croma não adiantou nenhum. Usada no `idr_pares.c`; o `reparador.c` não tem.
+
+**Limite:** é necessária, não suficiente. O lixo pastel de baixo contraste (o ponto
+cego do 1297) passa por ela.
+
 ## 11. Ferramentas
 
 | arquivo | papel |
