@@ -2613,6 +2613,62 @@ plantados a 1.000 bytes, 48.640 pares, só o plantado fecha.
 - **Não repetir:** a zona inteira está coberta. Três bits às cegas seriam
   bilhões de triplas.
 
+## O dano tem período de 48 KB (2026-12-23)
+
+As zonas de dano não caem ao acaso. O arquivo se divide em faixas de **49.152 bytes**, e em
+cada faixa o mesmo bloco de **16 KB** está danificado; os outros 32 KB estão limpos.
+Mapa e provas: `python tools/medidas/blocos_ruins.py` (`confere`, `quadro`, `lista`).
+
+| trecho do MP4 | bloco ruim, em bytes dentro da faixa |
+|---|---|
+| 0 a 75.501.568 | 36.864 a 53.248 (passa para o começo da faixa seguinte) |
+| 75.501.568 a 77.463.552 | nenhum (a ilha do 2333) |
+| 77.463.552 a 81.641.472 | 4.096 a 36.864: dois blocos seguidos. Poucos dados, bordas menos certas |
+| 81.641.472 a 111.230.976 | 4.096 a 20.480 |
+| 111.230.976 ao fim | nenhum (a ilha do 3319 ao 3444) |
+
+**Provas:**
+- *Período:* força 579 em 49.152, contra 1,4 com os mesmos dados embaralhados.
+- *Bordas exatas em 1.536 faixas:* nenhuma troca provada nos 256 bytes antes da entrada,
+  11 nos 64 primeiros depois dela; na saída, 37 nos 64 últimos e nenhuma nos 192 seguintes.
+- *Previsão:* os 7 IDRs íntegros são os 7 que não encostam em bloco ruim; os 124 que
+  encostam estão quebrados. Em P e B, 951 de 968 fora de bloco ruim se leem inteiros, e 30
+  de 2.346 dentro.
+- *A leitura morre logo depois da entrada:* 2359, bloco no byte 19.132 e morte no 19.162;
+  1773, 32.736 e 32.760; 21, 16.188 e 16.198; 215, 22.510 e 22.562.
+
+**Exceções:** 30 blocos fora do padrão têm troca provada (84 bytes de 5.832), e alguns
+blocos que deviam ser ruins estão limpos (o 253 se lê inteiro por cima de um).
+
+**Causa provável, não provada:** memória flash que guarda três páginas de 16 KB por linha
+de células, com uma das três degradada. O período escapou em setembro porque se testou o
+resto da posição por potências de 2, e 48 KB não é uma.
+
+**O que isso encerra.** Cada bloco ruim tem 131.072 bits, uns 2.600 a 6.500 trocados.
+- *Bytes ruins por quadro quebrado:* 2.280 dos 2.390 têm mais de 1.000. O IDR mediano tem
+  49.152. **Busca de poucas trocas não tem onde funcionar**, e isto explica todos os zeros.
+- *Os quatro de cadeia íntegra:* 13 com 5.672 bytes ruins, 2359 com 15.266, 2360 com
+  16.117, 2361 com 20.612. **Não repetir busca de bits neles.**
+- *Por que tantos quadros morrem no começo:* o começo caiu num bloco ruim. Com troca
+  provada nos 60 primeiros bytes, 872 de 946 morrem antes de 600 bits; sem nenhuma, 106
+  de 2.301.
+- *Os vizinhos não ajudam a adivinhar:* em 4.818 trocas provadas, a chance não depende do
+  bit certo, nem dos bits na mesma posição dos dois blocos limpos (razões de 0,88 a 1,10).
+
+**IDR 2304: a zona acaba no byte 2.088 do NAL**, de 124.400. O resto está limpo, e os 28
+quadros seguintes também. Mas são ~2.000 bytes de dano desconhecido depois da tarja, uns
+300 a 800 erros, e sem lê-los o CABAC não se acha no trecho limpo.
+
+**Outros vereditos do mesmo dia:**
+- *2 trocas nos IDRs 1831, 1770, 215, 1069 e 87*, 1ª nos últimos 1.000 bytes: 34,5 milhões
+  de pares, nenhuma fecha. O 1135, o 2065 e o 1230 não foram rodados, e pelo mapa não vale.
+- *67 cabeçalhos inválidos*, corpo lido com todo começo do byte 4 ao 28, QP 8 a 40,
+  `cabac_init_idc` e n0/n1: nenhum fecha. Controle: 12 de 12 íntegros se acham.
+- *1295:* só os 3 últimos bytes estão em bloco ruim. Das combinações de até 5 trocas nesses
+  24 bits, só uma fecha: `43634690 0` e `43634690 1` (o último byte é `83` e a norma pede
+  zeros depois do bit de parada: `80`). **Não aplicado**, espera o usuário. Prova bits, não
+  dá imagem: o IDR 1268 está quebrado.
+
 ## Levantamento: onde a busca de 1–2 bits ainda tem chance (2026-12-23)
 
 Medido com o `mapa` sobre o `patches.txt` de 6.608 linhas. Pergunta: que quadro

@@ -107,6 +107,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
     medidas/            medir o dano e a imagem (skill fm-medida)
       mapa_dano.py      onde o arquivo está danificado, medido em conteúdo
                         conhecido (gera data/medidas/mapa_dano.txt)
+      blocos_ruins.py   quais bytes do MP4 estão em bloco danificado (período de
+                        48 KB), por quadro
       ocultacao.py      quantos macroblocos o ffmpeg oculta em cada quadro
       predicao_intra.py as predições intra exatas, vetorizadas no quadro
       conferir_dump.py  diz se um despejo do modo `cresce` ainda vale
@@ -406,7 +408,18 @@ VISUAL=1 PISO_TRINCA=1 PISO_CROMA=1 BASE=-1 ./reparador.exe "$MP4" index.txt $SB
 VISUAL=1 ./reparador.exe "$MP4" index.txt $SB/cad.txt trinca 3047 <lista>   # mede os sobreviventes
 ```
 
-## 6. Mapa de dano (2026-09-18)
+## 6. Mapa de dano (2026-09-18, período achado em 2026-12-23)
+
+**O dano tem período de 48 KB: em cada faixa de 49.152 bytes, o mesmo bloco de 16 KB está
+danificado e o resto está limpo.** 33% dos bytes de quadro caem em bloco ruim. Os 7 IDRs
+íntegros são exatamente os 7 que não encostam em nenhum. Antes de escolher um alvo:
+
+```bash
+python tools/medidas/blocos_ruins.py quadro 2304 13   # os trechos ruins de cada quadro
+```
+
+Regiões, provas e exceções no `docs/RASTREIO.md`, "O dano tem período de 48 KB". O resto
+desta seção é a medida de setembro, que via as zonas mas não o padrão.
 
 O bit-rot vem em **zonas** de 2–5% dos bits trocados; fora delas o arquivo está
 praticamente limpo. Medido em conteúdo conhecido, no MP4 original
