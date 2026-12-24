@@ -653,12 +653,12 @@
 106235294 3 # quadro 3145, gemeos (linha 6577)
 107414846 7 # quadro 3187, cabecalho (linha 6578)
 107414848 2 # quadro 3187, cabecalho (linha 6579)
-107898497 1 # quadro 3208, cabecalho+gemeos (linha 6580)
+# RETIRADA 2026-12-23: 107898497 1   # frame 3208: o cru ja trazia o frame_num certo (6); a cadencia do frame_num estava adiantada em 1 pelo 3207 lido como P
 107898503 3 # quadro 3208, cabecalho+gemeos (linha 6581)
 107898506 2 # quadro 3208, cabecalho+gemeos (linha 6582)
-107991568 3 # quadro 3213, cabecalho (linha 6583)
-107991568 2 # quadro 3213, cabecalho (linha 6584)
-107991568 1 # quadro 3213, cabecalho (linha 6585)
+# RETIRADA 2026-12-23: 107991568 3   # frame 3213; a cadencia do frame_num estava adiantada em 1 pelo 3207 lido como P
+# RETIRADA 2026-12-23: 107991568 2   # frame 3213; a cadencia do frame_num estava adiantada em 1 pelo 3207 lido como P
+# RETIRADA 2026-12-23: 107991568 1   # frame 3213; a cadencia do frame_num estava adiantada em 1 pelo 3207 lido como P
 107991570 5 # quadro 3213, cabecalho (linha 6586)
 107991571 6 # quadro 3213, cabecalho (linha 6587)
 108483785 0 # quadro 3231, cabecalho (linha 6588)
@@ -684,3 +684,18 @@
 # cabeca aponta os mesmos 2 bits. mapa: 137 de 97 a 970, nada mais muda; serie igual; nenhuma sequencia proibida.
 5508107 5 # quadro 137, gemeo 141 + censo (linha 6606)
 5508112 1 # quadro 137, gemeo 141 + censo (linha 6607)
+# 2026-12-23, aprovado pelo usuario: os cabecalhos do 3207, do 3213 e do 2777, e a retirada da linha do 3208. O 3207 e o 2777 sao B
+# que o molde_slice lia como P (armadilha 63); o 3207, contado como referencia, adiantou em 1 o frame_num esperado dos seguintes, e a
+# varredura errou o 3208 e o 3213. Mapa: 3207 de 100 a 855, 2777 de 350 a 394, nada mais muda; serie igual; nenhuma sequencia proibida.
+# Os numeros de linha acima sao os do dia de cada lote: com estas saidas as linhas andaram. A referencia e o par offset bit.
+107893998 6 # quadro 3207, cabecalho
+107894001 4 # quadro 3207, cabecalho
+107894003 6 # quadro 3207, cabecalho
+107894004 3 # quadro 3207, cabecalho
+107991568 4 # quadro 3213, cabecalho
+92620185 6 # quadro 2777, cabecalho
+92620188 7 # quadro 2777, cabecalho
+92620189 0 # quadro 2777, cabecalho
+92620189 4 # quadro 2777, cabecalho
+92620189 5 # quadro 2777, cabecalho
+92620191 2 # quadro 2777, cabecalho

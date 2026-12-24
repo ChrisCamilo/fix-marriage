@@ -347,7 +347,7 @@
 # RETIRADA 2026-10-01: 88636902 2   # frame 2675: o molde_slice casou o slice_type com o nal_ref_idc corrompido (armadilha 63); o cabecalho remontado pelos irmaos esta em data/lotes/patches_irmaos.txt
 89175775 2
 91677190 3
-92620186 2
+# RETIRADA 2026-12-23: 92620186 2   # frame 2777: o molde_slice casou o slice_type com o nal_ref_idc corrompido (armadilha 63); o cabecalho remontado pelos irmaos esta em data/lotes/patches_irmaos.txt
 92761621 5
 93739980 7
 95570687 3
@@ -379,7 +379,7 @@
 106228102 4
 107653784 6
 107653784 1
-107893999 2
+# RETIRADA 2026-12-23: 107893999 2   # frame 3207: o molde_slice casou o slice_type com o nal_ref_idc corrompido (armadilha 63); o cabecalho remontado pelos irmaos esta em data/lotes/patches_irmaos.txt
 107898496 7
 108047219 6
 108348197 5
