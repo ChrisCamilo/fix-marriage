@@ -2654,6 +2654,11 @@ resto da posição por potências de 2, e 48 KB não é uma.
   de 2.301.
 - *Os vizinhos não ajudam a adivinhar:* em 4.818 trocas provadas, a chance não depende do
   bit certo, nem dos bits na mesma posição dos dois blocos limpos (razões de 0,88 a 1,10).
+- *Nem da física de uma flash* (2026-12-23, script avulso, só leitura). Nos quadros 10, 11 e 12, recodificados
+  inteiros (1.279 trocas em 32.616 bits): a taxa é 3,84% nos uns e 3,98% nos zeros, e de 0,26 a 0,38 troca por byte
+  em todo trecho de 256 bytes, sem trecho limpo de correção de erro. O bit no byte e a posição módulo 3 e 6 não
+  pesam. No mesmo bit da página, em páginas diferentes, o certo coincide em 62,7% de 166 pares, contra 57% do
+  acaso. (O 69% de trocas com o certo 1 no `patches.txt` inteiro vem do conteúdo das tarjas, não do dano.)
 
 **IDR 2304: a zona acaba no byte 2.088 do NAL**, de 124.400. O resto está limpo, e os 28
 quadros seguintes também. Mas são ~2.000 bytes de dano desconhecido depois da tarja, uns
