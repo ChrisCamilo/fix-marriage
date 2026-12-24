@@ -1312,6 +1312,13 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     `deterministicos.txt`. Mais 1 (436) ficou: sozinho, o conserto não muda o
     quadro.
 
+    **Adendo de 2026-12-23: mais 2, e um deles estragou os vizinhos.** O 2777 e
+    o 3207 eram B lidos como P. O 3207, contado como referência, adiantou em 1
+    a cadência de `frame_num` do GOP, e a varredura dos irmãos "consertou" o
+    3208 e o 3213 por ela. Um cabeçalho errado contamina a régua que julga os
+    seguintes: quando vários vizinhos em sequência destoam por 1, olhar primeiro
+    o quadro de referência logo antes deles.
+
 64. **A posição que o JM grava é no RBSP, e adiantada.** O `JM_MBINFO` grava,
     no início de cada MB, o `Dcodestrm_len` do decodificador aritmético: bytes
     já lidos **do RBSP** (sem os `03` de escape) e ~2 bytes à frente do MB (o

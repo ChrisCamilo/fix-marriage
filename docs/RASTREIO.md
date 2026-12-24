@@ -2283,14 +2283,23 @@ deles), o teste reduzido no 1773 — 1º bit nos 160 bytes da frente, 2º até
 - Cada troca cruzada com o `patches.txt` (igual a uma linha existente:
   DESFARIA_PATCH) e com as linhas retiradas.
 
-**O 3207, olhado em 2026-12-23: é um B lido como P, e dois vizinhos também destoam.** Nada foi aplicado; é proposta.
+**O 3207, olhado em 2026-12-23: é um B lido como P, e dois vizinhos também destoam.** Aplicado no mesmo dia, com
+aprovação do usuário, junto com o 2777.
 - *3207:* fica no lugar de um B (3208 e 3209 são os irmãos), o POC 22 repete o do 3203 e o 30 está vago. No arquivo
   cru o `slice_type` já é B; a linha `107893999 2`, determinística, o virou P para concordar com o `nal_ref_idc`
   corrompido. É a armadilha 63 mais uma vez. O molde dos irmãos (`frame_num` 6, POC 30) difere do cru em 5 bits.
 - *3208:* o `frame_num` 6 do cru bate com o do 3209, e a linha `107898497 1` o mudou para 7.
 - *3213:* o molde (`frame_num` 7, como 3211 e 3212) difere do cru em 1 bit no `frame_num`; as linhas
   `107991568 3`, `2` e `1` o levaram a 8.
-- *Ganho esperado:* só o cabeçalho. Os três têm o corpo todo em bloco ruim, e não dão imagem.
+- *A causa é uma só:* como P, o 3207 contava como referência e adiantava em 1 a cadência de `frame_num` do GOP. A
+  varredura usou essa cadência e "consertou" o 3208 e o 3213 para o número errado.
+- *2777:* o mesmo erro (`92620186 2`). É um B de `frame_num` 6 e POC 38, com 26.184 bytes, como os B vizinhos (os P
+  passam de 89 KB). O cabeçalho difere do cru em 6 de 64 bits; o outro POC vago, o 52, fica a 8.
+- *Medido:* 6 linhas saíram e 11 entraram. No `mapa`, o 3207 vai de 100 a 855 e o 2777 de 350 a 394, e nada mais muda;
+  o 3208 e o 3213 não andam, e a prova deles é só a cadência. As 11 incoerências do GOP 3191 caem a 1, o 3216.
+- *Ganho:* só o cabeçalho. Os corpos seguem quebrados, e não há imagem nova.
+- *De fora:* o 3216 (3 bits, o `mapa` não muda) e o 1613, o 2434 e o 3158, que recuam (212 → 150, 1.174 → 1.029 e
+  969 → 961).
 
 520 candidatos em 509 quadros; aplicados juntos e julgados pelo `mapa` do
 filme, iterando até nenhum recuar: 348 andam, 147 não mudam (28 deles quadros
