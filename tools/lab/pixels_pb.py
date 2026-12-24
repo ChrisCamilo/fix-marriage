@@ -19,7 +19,7 @@ uso (da raiz): python tools/lab/pixels_pb.py roda <exe> <pasta> filme|<copia> [t
 
   treina guarda a rede ajustada em todos os GOPs que o banco do juiz_pb.py na copia (12 GOPs) nao usa.
   banco  os casos em B do juiz_pb.py roda (2 por quadro e distancia), com a nota de cada rede no lugar da dele: a
-         media das redes de mesma entrada, em <saida>/<entrada>/notas_B.json, para o mede e o limiar de la. Os
+         media das redes de mesmo nome fora o numero final (yr1 e yr2), em <saida>/<nome>/notas_B.json, para o mede e o limiar de la. Os
          pixels nao vao para o disco. Nao comeca caso novo depois de [segundos]; chamar de novo retoma.
 
 A rede: duas camadas de convolucao no brilho (4x4 e 3x3, 16 e 32 canais) e as mesmas na cor, uma camada densa de
@@ -140,7 +140,7 @@ def treina(pasta, evid, tipo, semente, saida):
 
 def banco(exe, saida, fonte, gops, redes, limite):
     import copy, juiz_pb as J
-    t0 = time.time(); Z = [pickle.load(open(f, 'rb')) for f in redes]; T, regras = E.alvos(saida, fonte, gops, int(fonte != 'filme')); T = [t for t in T if t[1] == 1]; os.makedirs(saida + '/partes', exist_ok=True)
+    t0 = time.time(); Z = [(os.path.basename(f)[:-4].rstrip('0123456789'), *pickle.load(open(f, 'rb'))) for f in redes]; T, regras = E.alvos(saida, fonte, gops, int(fonte != 'filme')); T = [t for t in T if t[1] == 1]; os.makedirs(saida + '/partes', exist_ok=True)
     reg = np.dtype([('f', np.float32, NF), ('p', np.uint8, 576)])
     def um(x):
         (i, st, g, cmd), d = x; a = '%s/partes/%d_%d.json' % (saida, d, i)
@@ -152,7 +152,7 @@ def banco(exe, saida, fonte, gops, redes, limite):
         R = np.frombuffer(r.stdout, reg); mb = np.flatnonzero(R['f'][:, 0] >= 0); C = {}
         if len(R):
             por = {}
-            for (N, t, ref), h, hb in Z: e = np.zeros(len(R)); e[mb] = nota((copy.deepcopy(N), t, ref), R[mb]) + h; por.setdefault(t, []).append((e, hb))
+            for grupo, (N, t, ref), h, hb in Z: e = np.zeros(len(R)); e[mb] = nota((copy.deepcopy(N), t, ref), R[mb]) + h; por.setdefault(grupo, []).append((e, hb))
             C = {t: J.casos(R['f'], np.mean([e for e, _ in v], 0), v[0][1], d, i) for t, v in por.items()}
         json.dump(C, open(a + '.tmp', 'w')); os.replace(a + '.tmp', a); return 'feito'
     with ThreadPoolExecutor(4) as ex: v = list(ex.map(um, [(t, d) for t in T for d in J.DIST]))

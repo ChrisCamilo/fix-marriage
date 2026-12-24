@@ -21,6 +21,10 @@ uso (da raiz): python tools/lab/evidencia_pb.py roda <exe> <pasta> filme|<copia>
          - controle: rotulos embaralhados tem de dar ~0.
          A regua: 0,219 bits por bit lido conserta os 3,5% dos blocos ruins (INVESTIGACOES.md).
 
+  OCULTA=1, no ambiente: em roda, e no roda e no banco do pixels_pb.py, as referencias vem quebradas como no
+         filme (16 KB ruins a cada 48 KB, 3,5% dos bits, fase sorteada por quadro). O quadro medido fica integro.
+         OCULTA=2, 3...: outros sorteios do dano.
+
   cruza  ajusta a rede numa pasta (a copia) e mede na outra (o filme), com tres sorteios.
 
 Limites: as referencias sao integras, o que quase nenhum quadro quebrado do filme tem; e somar a
@@ -39,6 +43,11 @@ IMG_I = 'borda razao croma tex dmed dcor clip'.split()
 COLS = {0: (SINT, IMG), 1: (SINT, IMG), 2: (SINT_I, IMG_I)}          # por tipo: 0 = P, 1 = B, 2 = IDR
 
 
+def quebra(nal, o, rng, taxa=.035):
+    """O NAL, que comeca no byte o do arquivo, com o dano do filme: 16 KB ruins a cada 48 KB, fase o em 0. Os 16 primeiros bytes ficam: os cabecalhos do filme ja foram consertados."""
+    v = np.frombuffer(nal, np.uint8).copy(); k = (np.arange(len(v)) + o) % 49152 < 16384; k[:16] = False; b = np.unpackbits(v).reshape(-1, 8); b ^= ((rng.random(b.shape) < taxa) & k[:, None]).astype(np.uint8); return np.packbits(b).tobytes()
+
+
 def alvos(pasta, fonte, gops, pula=0):
     """Os quadros a medir de cada GOP: grava os .rbsp e .refs em pasta e devolve ([(quadro, tipo, GOP, argumentos do .c ate o id)], REGRAS)."""
     import cabecalho_slice as CS, estraga as E
@@ -52,14 +61,16 @@ def alvos(pasta, fonte, gops, pula=0):
         g = [x[0] for x in ix if x[3]] + [len(ix)]; G = [(u, v) for u, v in zip(g, g[1:]) if v - u == 29]; G = G[pula::max(1, len(G) // gops)][:gops]
     T = []
     for g, z in G:
-        refs = []; n = [0, 0]
+        refs = []; n = [0, 0]; onde = []
         for i in range(g, z):
             nal = bytes(b[ix[i][1] + 4:ix[i][1] + ix[i][2]]); h = CS.le_cabecalho(nal); st = h['slice_type'] % 5
             if st < 2 and n[st] < 4 and (st == 0 or (i - g) % 4 != n[1] % 2):
                 n[st] += 1; a = '%s/%d' % (pasta, i); rb = E.rbsp(nal)[0]; open(a + '.rbsp', 'wb').write(rb)
-                R = [(S + sps + S + pps if k == 0 else b'') + S + x for k, x in enumerate(refs)]; open(a + '.refs', 'wb').write(b''.join(struct.pack('<I', len(x)) + x for x in R))
+                D = refs
+                if os.getenv('OCULTA'): q = np.random.default_rng(i + 100000 * (int(os.environ['OCULTA']) - 1)); f = int(q.integers(49152)); D = [quebra(x, o + f, q) for x, o in zip(refs, onde)]
+                R = [(S + sps + S + pps if k == 0 else b'') + S + x for k, x in enumerate(D)]; open(a + '.refs', 'wb').write(b''.join(struct.pack('<I', len(x)) + x for x in R))
                 T.append((i, st, g, [a + '.refs', a + '.rbsp', str(-(-h['bits'] // 8) * 8), str(CS.PIC_INIT_QP + h['qp_delta']), str(st), str(h['cabac_init']), str(h['n0']), str(h['n1']), str(i)]))
-            if h['nal_ref_idc']: refs.append(nal)
+            if h['nal_ref_idc']: refs.append(nal); onde.append(ix[i][1] + 4)
             if n == [4, 4] or len(refs) > 7: break
     return T, regras
 

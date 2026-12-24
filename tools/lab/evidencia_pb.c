@@ -17,6 +17,7 @@
  *   UM_EM, padrao 1), dois registros: o do lixo e o da verdade no mesmo MB. Registro: NC float32 (os da linha) e
  *   NPIX bytes: brilho 24x24 do quadro e das duas referencias, U e V 12x12 do quadro. O MB esta no canto de
  *   baixo a direita, com 8 pixels (4 na cor) ja lidos em cima e a esquerda; o que vem depois dele nao entra.
+ * OCULTA=n: liga a ocultacao de erro do FFmpeg nas referencias, para quando elas vem quebradas; no alvo, nunca.
  * Linha: V|L id mb distancia bits e as caracteristicas na ordem de NOMES do evidencia_pb.py;
  *        "M id vividos mortes" no fim: MBs de lixo lidos e quantas leituras morreram.
  *        No banco, binario, NC float32 por linha: um candidato (-1, caso, troca, certo, MBs, morte, 2o erro,
@@ -54,9 +55,9 @@ static AVCodecContext *abre(void) {
 static void guarda(const AVFrame *f, Img *o) { for (int k = 0; k < 3; k++) for (int y = 0; y < (k ? LH1/2 : LH1); y++) memcpy(o->p[k] + y*(k ? LW1/2 : LW1), f->data[k] + y*f->linesize[k], k ? LW1/2 : LW1); }
 /* decodifica as referencias e o alvo (Annex B); poe em o a imagem do alvo e, se r, as duas ultimas referencias. 0 = sem imagem */
 static int decodifica(AVCodecContext *c, const u8 *alvo, int n, Img *o, Img *r) {
-    AVPacket *k = av_packet_alloc(); AVFrame *f = av_frame_alloc(); int ok = 0; avcodec_flush_buffers(c);
+    AVPacket *k = av_packet_alloc(); AVFrame *f = av_frame_alloc(); int ok = 0; avcodec_flush_buffers(c); const int oc = getenv("OCULTA") ? FF_EC_GUESS_MVS | FF_EC_DEBLOCK : 0;
     for (int i = 0; i <= nr + 1; i++) {
-        if (i <= nr) { int m = i < nr ? rn[i] : n; av_new_packet(k, m); memcpy(k->data, i < nr ? rq[i] : alvo, m); k->pts = i; c->skip_loop_filter = i < nr ? AVDISCARD_DEFAULT : AVDISCARD_ALL; avcodec_send_packet(c, k); av_packet_unref(k); }
+        if (i <= nr) { int m = i < nr ? rn[i] : n; av_new_packet(k, m); memcpy(k->data, i < nr ? rq[i] : alvo, m); k->pts = i; c->skip_loop_filter = i < nr ? AVDISCARD_DEFAULT : AVDISCARD_ALL; c->error_concealment = i < nr ? oc : 0; avcodec_send_packet(c, k); av_packet_unref(k); }
         else avcodec_send_packet(c, NULL);
         while (avcodec_receive_frame(c, f) >= 0) { if (f->pts == nr) { guarda(f, o); ok = 1; } else if (r && f->pts >= nr - 2) guarda(f, &r[f->pts - (nr - 2)]); av_frame_unref(f); }
     }
