@@ -393,7 +393,7 @@ certos (11 contra 7). São listas de ~150 candidatos, perto do mínimo de 100 da
 **Decisão: não entra no `reparador.c`.** O plano pedia nenhum falso, e houve 3 em P, em 2 casos. Fica como ferramenta
 de laboratório, para ordenar candidatos quando o erro seguinte está a 300 bits ou mais.
 
-**O que não foi medido:** referências quebradas, que são a regra no filme. IDR e listas de milhares de
+**Referências quebradas**, que são a regra no filme: com elas este juiz deixa de servir (§11). IDR e listas de milhares de
 candidatos estão na §7.
 
 **O lugar do certo na janela não infla a nota.** O certo é sempre o 1º erro depois do ponto sorteado, e a
@@ -575,7 +575,7 @@ brilho (`pixels_pb.py treina` e `banco`). Posto do certo no filme:
   nenhum falso nas duas, e nenhum certo a 28 ou a 100 bits. O maior falso do filme tem 25,7.
 
 **Conclusão:** a nota com pixels é a melhor para ordenar em B, e não muda o que dá para fazer nos blocos ruins.
-Não entra no `reparador.c`. **Não medido:** P, IDR, listas de milhares e referências quebradas.
+Não entra no `reparador.c`. **Não medido:** P, IDR e listas de milhares. Referências quebradas: §11.
 
 ```bash
 P=logs/lab/pix_juiz
@@ -583,6 +583,50 @@ python tools/lab/pixels_pb.py treina logs/lab/pix_copia2 logs/lab/evid_copia yr 
 python tools/lab/pixels_pb.py banco <exe> $P/filme filme 6 $P/yr1.pkl $P/yr2.pkl $P/r1.pkl $P/r2.pkl        # ~3 min
 python tools/lab/pixels_pb.py banco <exe> $P/copia logs/lab/imita 12 $P/yr1.pkl $P/yr2.pkl $P/r1.pkl $P/r2.pkl   # ~8,5 min, retoma
 python tools/lab/juiz_pb.py limiar $P/copia/yr $P/filme/yr
+```
+
+## 11. Referências quebradas: treinar no dano recupera a ordem, e só com pixels (2026-12-23)
+
+As §5 a §10 mediram com as referências íntegras, e no filme quase nenhum quadro quebrado as tem. Aqui só as
+referências vêm estragadas como o filme (16 KB ruins a cada 48 KB, 3,5% dos bits, fase sorteada por quadro;
+`OCULTA=1`), decodificadas com a ocultação de erro do FFmpeg. O quadro medido fica íntegro. No filme, ~78%
+dos MBs medidos ficam com a referência mudada em mais de 4 níveis.
+
+Os mesmos 238 casos em B da §10, com os mesmos candidatos. "Treino íntegro" são as redes da §10; "treino
+quebrado", as mesmas redes ajustadas na cópia com as referências estragadas (29 GOPs, 204 mil pares). Posto
+do certo no filme, média de dois sorteios do dano:
+
+| erros a cada | até onde chegou | referência íntegra, pixels (§10) | quebrada: treino íntegro, pixels | quebrada: treino quebrado, resumos | quebrada: treino quebrado, pixels | certo em 1º (última nota) |
+|---|---|---|---|---|---|---|
+| 28 bits | 0,44 | 0,35 | 0,45 | 0,41 | 0,37 | 16% |
+| 100 bits | 0,28 | 0,15 | 0,26 | 0,21 | **0,19** | 21% |
+| 300 bits | 0,14 | 0,03 | 0,28 | 0,14 | 0,11 | 48% |
+| 1.000 bits | 0,06 | 0,02 | 0,29 | 0,10 | **0,03** | 69% |
+| 3.000 bits | 0,01 | 0,02 | 0,28 | 0,03 | 0,02 | 83% |
+| todas | 0,19 | 0,11 | 0,31 | 0,18 | **0,15** | 47% |
+
+Em negrito, onde a última nota ganha de "até onde chegou" com 95% por quadro (todas: -0,042, de -0,069 a -0,017).
+
+- **O juiz treinado com referência íntegra não serve no filme:** nas cinco distâncias juntas fica pior que "até onde
+  chegou". Vale para as redes das §6 e §10. Mudou a imagem da própria verdade, e ele a toma por lixo.
+- **Treinar no dano recupera a maior parte**, e aqui os pixels pesam mais que na §10: -0,036 sobre os
+  resumos (-0,054 a -0,019), nos 6 GOPs. Só com os resumos, o juiz empata com "até onde chegou".
+- **A 28 bits continua sem ganho provado:** -0,07 (-0,16 a +0,02). O primeiro sorteio sozinho dava -0,10 e parecia
+  ganho; o segundo deu -0,03.
+- **A evidência cai a um terço:** 0,019 por bit lido contra 0,054 (piso de 0,009 contra 0,028). Com a morte pelas
+  regras (0,008), faltam umas **8 vezes** para 0,219, e não 3,6.
+
+**Conclusão:** a conta das §5 a §10 era mesmo a do caso favorável. No filme real a distância é maior, e o dano
+denso segue fora do alcance. Para ordenar candidatos num quadro B de referência quebrada, a rede é a treinada
+no dano (`yrq`). **Não medido:** P, IDR (não tem referência), eleição com limiar da cópia, e o dano sorteado contra
+o das referências reais do filme.
+
+```bash
+P=logs/lab/pix_juiz; export OCULTA=1                                                    # 2: outro sorteio do dano
+python tools/lab/pixels_pb.py roda <exe> logs/lab/pixq_filme filme 400 6 2              # ~25 s
+python tools/lab/pixels_pb.py roda <exe> logs/lab/pixq_copia logs/lab/imita 250 36 3    # ~2 min
+python tools/lab/pixels_pb.py treina logs/lab/pixq_copia logs/lab/evid_copia yr 1 $P/yrq1.pkl   # ~2 min; yrq2, rq1, rq2
+python tools/lab/pixels_pb.py banco <exe> $P/filmeq filme 6 $P/yrq1.pkl $P/yrq2.pkl $P/rq1.pkl $P/rq2.pkl   # ~2,5 min
 ```
 
 ## O que falta
@@ -599,4 +643,4 @@ python tools/lab/juiz_pb.py limiar $P/copia/yr $P/filme/yr
   de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
   par certo fecha o quadro.
 - **Dano denso:** encerrado. A cópia estragada existe (§4); nem a busca (§5) nem o
-  juiz (§6 em P e B, §7 em IDR) alcançam os 3,5% dos blocos ruins.
+  juiz (§6 em P e B, §7 em IDR, §11 com referências quebradas) alcançam os 3,5% dos blocos ruins.
