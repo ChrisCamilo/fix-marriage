@@ -2283,6 +2283,15 @@ deles), o teste reduzido no 1773 — 1º bit nos 160 bytes da frente, 2º até
 - Cada troca cruzada com o `patches.txt` (igual a uma linha existente:
   DESFARIA_PATCH) e com as linhas retiradas.
 
+**O 3207, olhado em 2026-12-23: é um B lido como P, e dois vizinhos também destoam.** Nada foi aplicado; é proposta.
+- *3207:* fica no lugar de um B (3208 e 3209 são os irmãos), o POC 22 repete o do 3203 e o 30 está vago. No arquivo
+  cru o `slice_type` já é B; a linha `107893999 2`, determinística, o virou P para concordar com o `nal_ref_idc`
+  corrompido. É a armadilha 63 mais uma vez. O molde dos irmãos (`frame_num` 6, POC 30) difere do cru em 5 bits.
+- *3208:* o `frame_num` 6 do cru bate com o do 3209, e a linha `107898497 1` o mudou para 7.
+- *3213:* o molde (`frame_num` 7, como 3211 e 3212) difere do cru em 1 bit no `frame_num`; as linhas
+  `107991568 3`, `2` e `1` o levaram a 8.
+- *Ganho esperado:* só o cabeçalho. Os três têm o corpo todo em bloco ruim, e não dão imagem.
+
 520 candidatos em 509 quadros; aplicados juntos e julgados pelo `mapa` do
 filme, iterando até nenhum recuar: 348 andam, 147 não mudam (28 deles quadros
 inteiros — a cadência suposta não vale ali; fora), 14 recuam (fora). Dos 348,
