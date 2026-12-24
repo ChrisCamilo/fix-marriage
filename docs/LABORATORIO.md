@@ -629,6 +629,38 @@ python tools/lab/pixels_pb.py treina logs/lab/pixq_copia logs/lab/evid_copia yr 
 python tools/lab/pixels_pb.py banco <exe> $P/filmeq filme 6 $P/yrq1.pkl $P/yrq2.pkl $P/rq1.pkl $P/rq2.pkl   # ~2,5 min
 ```
 
+## 12. Cenas paradas: a evidência sobe, e não chega (2026-12-23)
+
+A média das §5 a §11 podia esconder os quadros parados, em que a verdade é quase a referência. Aqui, a evidência
+quadro a quadro, com a morte pelas regras, pelos bits por MB de cena (fileiras 8 a 59): quanto menos bits, mais
+parado. Os 30 resumos, rede ajustada na cópia (2 sorteios); a própria cópia, com o GOP medido fora do ajuste. O
+**piso** é o que a nota garante. São precisos 0,219.
+
+| quadros | bits por MB | quantos | íntegra: média, piso | quebrada (§11): média, piso |
+|---|---|---|---|---|
+| B do filme | até 4 | 4 | 0,091, 0,075 | 0,021, 0,023 |
+| B do filme | 4 a 8 | 4 | 0,038, 0,034 | 0,018, 0,017 |
+| B do filme | mais de 8 | 12 | 0,028, 0,021 | 0,015, 0,012 |
+| B da cópia | até 4 | 14 | 0,096, 0,062 | 0,056, 0,033 |
+| B da cópia | mais de 16 | 20 | 0,028, 0,037 | 0,009, 0,014 |
+| P do filme | até 25 | 3 | 0,054, 0,030 | 0,026, 0,015 |
+| P do filme | mais de 100 | 4 | 0,012, 0,007 | 0,009, 0,003 |
+| fade do fim (GOP 3426), B | até 4 | 2 | 0,368, 0,112 | 0,094, 0,065 |
+| fade do fim (GOP 3426), P | até 25 | 4 | 0,515, 0,059 | 0,433, 0,038 |
+
+- **Parado ajuda de 3 a 4 vezes com a referência íntegra**, e o melhor B de cena do filme (3370) fica em 0,10: metade
+  do preciso. Com os pixels, os 4 B mais parados vão a 0,11.
+- **Com a referência quebrada o ganho quase some:** esses 4 B ficam em 0,02 (0,03 com os pixels). Faltam 7 a 10 vezes.
+- **Só o fade passa de 0,219, e só pela média.** O piso dele não passa de 0,13. São P e B quase lisos, e o
+  jeito que já funcionou neles é a recodificação (o 11, o 10 e o 12).
+- **O filme quebrado quase não tem quadro tão parado.** Dos 1.483 B com bloco ruim, 6 têm até 4 bits por MB (10,
+  12, 60, 518, 1079 e 3186), e o 10 e o 12 já estão recodificados. Dos 796 P, fora o 11 e o 3207, o mais leve tem 24.
+
+**Conclusão:** cena parada não abre os blocos ruins. **Limites:** poucos quadros parados no filme (4 B e 3 P, do
+GOP 3368); bits por MB mede o quadro inteiro, e não uma região parada dentro dele.
+
+**Como se mediu:** `evid_copia` e `evid_filme` (§5), e os mesmos com `OCULTA=1` (`evidq_*`); o script foi avulso.
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
@@ -643,4 +675,4 @@ python tools/lab/pixels_pb.py banco <exe> $P/filmeq filme 6 $P/yrq1.pkl $P/yrq2.
   de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
   par certo fecha o quadro.
 - **Dano denso:** encerrado. A cópia estragada existe (§4); nem a busca (§5) nem o
-  juiz (§6 em P e B, §7 em IDR, §11 com referências quebradas) alcançam os 3,5% dos blocos ruins.
+  juiz (§6 em P e B, §7 em IDR, §11 com referências quebradas, §12 em cena parada) alcançam os 3,5% dos blocos ruins.
