@@ -2377,6 +2377,11 @@ Primeiro uso do modo `borda` (corrida limpa) num quadro real. `avanco 13 1`,
   20–30% do NAL adiante; aqui, a menos de um MB. E o papel de parede do 13 é
   o ponto cego de baixo contraste (`CRITERIOS.md` §"Juiz de borda").
 
+**Limite de tamanho por bloco (2026-12-26, ideia do usuário): não separa nada no 13.** Nas fileiras 40–52, que estão
+certas, 1.560 blocos têm de 0 a 250 bits (mediana 44); o lixo de 1 troca, 178 mil blocos, tem mediana 35. O limite que
+guarda todos os certos deixa passar todo o lixo, e a curva inteira vale 0,05 bit por bloco contra os 10 precisos. O
+bloco ruim vai do byte 30.856 ao fim, 36.527: ~1.600 trocas a 3,5%.
+
 ## Frame 2359 — o juiz de borda: dois erros perto, sem escolha (2026-12-04)
 
 O único alvo novo do `alvos_borda.py` (B, GOP 2333, referências 2358 e 2354
