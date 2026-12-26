@@ -400,6 +400,12 @@ bits, 50,2% iguais (acaso: 50%), e 51,0% no melhor de 81 desvios. Não é só o 
 logo depois da mudança, e 53% dali em diante. Entre IDRs íntegros, sem cena parada igual, o tipo do bloco coincide em
 38% a 55% e a sintaxe inteira, fora os coeficientes, em 0% a 4%. Os gêmeos só funcionam na tarja, que é idêntica.
 
+**Piso e teto do tamanho do bloco (2026-12-26, ideia do usuário): o padrão existe, e falta ~67 vezes.** Parede do 2333,
+288 blocos certos contra 161 mil lidos até 7 blocos depois de uma troca: os certos têm de 186 a 855 bits (90% entre
+381 e 738), e o lixo tem mediana 370. O limite que guarda todos os certos deixa passar 71% do lixo (0,5 bit por
+bloco); a curva inteira de tamanhos vale 1,9 bit por bloco, 0,0033 por bit lido, contra 130 e 0,219 precisos. É pista
+do tamanho da melhor da imagem, e em parte a mesma coisa que a quantidade de coeficientes, já contada no juiz de regras (abaixo).
+
 **O que fica:** um decodificador de slice I em C (I4x4 e I16x16, CABAC, croma),
 igual ao FFmpeg em todos os pixels do 2333, com estado copiável no meio do
 quadro. Também leu inteiros o 3319 e o 3397, sem comparar os pixels.
