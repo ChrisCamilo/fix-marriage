@@ -1464,3 +1464,13 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     porta)`); quem grava abaixo da base é o `BASE=0`, que eu tinha esquecido
     que existia. No banco ele trouxe de volta as 7 verdades, nenhuma eleita
     pela borda (`LABORATORIO.md` §2e).
+
+    **Adendo de 2026-12-26: em dano denso, recuar no `mapa` não reprova.** Com
+    3,5% dos bits trocados o segundo erro está sempre perto. Em cinco quadros
+    de resposta conhecida, um bit certo fez o quadro parar mais cedo em 35% a
+    52% das vezes, e um errado em 41% a 49% (`LABORATORIO.md` §13). Três
+    cabeçalhos (1613, 2434 e 3158) ficaram de fora em 2026-12-23 só por
+    recuarem: é motivo fraco. Vale também ao contrário: avanço curto não
+    prova. Regra: em bloco ruim quem decide é a prova de estrutura ou de
+    conteúdo. "Nenhum quadro recua" (`AGENTS.md` §3) segue como cautela para
+    entrar no `patches.txt`, e não como prova de que o bit está errado.

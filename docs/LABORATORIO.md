@@ -661,6 +661,37 @@ GOP 3368); bits por MB mede o quadro inteiro, e não uma região parada dentro d
 
 **Como se mediu:** `evid_copia` e `evid_filme` (§5), e os mesmos com `OCULTA=1` (`evidq_*`); o script foi avulso.
 
+## 13. O MB de parada em dano denso: um bit certo recua quase metade das vezes (2026-12-26)
+
+A pergunta: um bit certo pode fazer o quadro parar mais cedo no `mapa`? Pode, e dentro de bloco ruim é comum. Cinco
+quadros com a resposta conhecida: o 11, com o dano real (as 873 linhas de `patches_f11.txt`), e quatro quadros bons com
+3,5% dos bits trocados do byte 40 em diante, até 16 KB. Em cada teste os `k` primeiros erros já estão consertados, e
+se compara onde o quadro para antes e depois de trocar mais um bit:
+
+- **certo:** o primeiro erro que falta;
+- **errado:** um bit são sorteado do último erro consertado até 27 bits depois do primeiro que falta.
+
+| quadro | testes | certo: avança, igual, recua | errado: avança, igual, recua |
+|---|---|---|---|
+| 11 (dano real) | 75 | 52%, 13%, **35%** | 33%, 25%, 41% |
+| 2334 (P) | 150 | 47%, 3%, **51%** | 59%, 0%, 41% |
+| 2335 (B) | 150 | 46%, 2%, **52%** | 51%, 0%, 49% |
+| 3320 (P) | 150 | 49%, 1%, **50%** | 53%, 3%, 44% |
+| 3321 (B) | 150 | 51%, 1%, **48%** | 49%, 2%, 49% |
+
+- **Por quê:** o MB de parada é onde o decodificador percebe o erro, não onde o erro está. O trecho lido certo nunca
+  encolhe com um bit certo, mas o erro seguinte pode ser percebido mais cedo.
+- **O tamanho do recuo:** mediana de 45 (o 11) a 111 MBs, máximo de 747.
+- **Fora de ordem** (um dos 9 erros seguintes, com o primeiro ainda errado): recua em 21% no 11 e em 45% a 54% nos outros.
+- **Só no 11 o avanço separa um pouco** o certo do errado (52% contra 33%); nos quatro de cena, não separa.
+
+**Conclusão:** em dano denso, um passo do `mapa` não prova nem reprova um bit. **Limites:** dois sorteios do
+dano por quadro (o 11 tem o real), ±8 pontos em 150 testes e ±11 em 75, e trocas que criariam `00 00 0x` ficaram fora. Com um
+erro só no quadro não vale: ali o bit certo o leva até o fim.
+
+**Como se mediu:** o `mapa` sobre uma cópia temporária do MP4 com as versões no fim do arquivo, cada uma depois do seu
+IDR e do que ela referencia; sem dano, as cinco dão 8.160. O script é avulso (`logs/lab/recuo.py` e `recuo2.py`, só na máquina).
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em

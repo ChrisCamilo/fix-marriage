@@ -2299,7 +2299,8 @@ aprovação do usuário, junto com o 2777.
   o 3208 e o 3213 não andam, e a prova deles é só a cadência. As 11 incoerências do GOP 3191 caem a 1, o 3216.
 - *Ganho:* só o cabeçalho. Os corpos seguem quebrados, e não há imagem nova.
 - *De fora:* o 3216 (3 bits, o `mapa` não muda) e o 1613, o 2434 e o 3158, que recuam (212 → 150, 1.174 → 1.029 e
-  969 → 961).
+  969 → 961). *Em 2026-12-26:* recuar é motivo fraco em dano denso (`LABORATORIO.md` §13), e os três seguem em aberto.
+  Pelo mesmo motivo, os 44 MBs do 2777 não contam como prova; ele se apoia no tamanho, no tipo e na posição no GOP.
 
 520 candidatos em 509 quadros; aplicados juntos e julgados pelo `mapa` do
 filme, iterando até nenhum recuar: 348 andam, 147 não mudam (28 deles quadros
