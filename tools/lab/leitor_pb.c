@@ -7,9 +7,10 @@
  *               fim = 1 se leu os 8.160 MBs e o bit de parada esta no lugar, so com zeros depois
  *               HABITO=1 (ambiente) liga as regras do codificador: o que era 1 tem de seguir 1
  *      leitor_pb busca <rbsp> <bit0> <qp> <B> <modelo> <n0> <n1> <trocas> <u0> <u1> [amostra]
- *        trocas   2 ou 3 (1 = so a primeira passada)
+ *        trocas   de 1 a 6 (1 = so a primeira passada)
  *        u0 u1    o 1o bit trocado fica em [u0, u1) do RBSP; u1 = 0 vai ate onde a leitura morre,
  *                 e u0 < 0 conta bits para tras desse ponto
+ *        ZONA=n (ambiente): nenhuma troca do bit n em diante, para dano que acaba num lugar sabido
  *        amostra  quantos 1os bits abrir, espacados na faixa (padrao: todos); com 3 trocas, dos
  *                 2os bits se abre 1 em PASSO2 (ambiente, padrao 1): mede o ritmo
  *
@@ -26,7 +27,7 @@
 #include "leitor_pb.h"
 #include <omp.h>
 
-static P *ck; static int d, longe = W*H, passo2 = 1; static long bit0;
+static P *ck; static int d, longe = W*H, passo2 = 1; static long bit0, zona = 1L << 30;
 static __thread long long feitas; static __thread int topo;
 
 static int fim_certo(const P *s) {
@@ -53,7 +54,7 @@ static void abre(P *g, const T *t, int faltam) {
     T n = *t; n.n++; long x = t->t[t->n-1] + 1; P g0;
     while (!g->morto && g->mb < W*H) {
         copia(&g0, g); tr = t; le_mb(g); if (g->pos > nbits + 9) g->morto = 1;
-        for (; x < g->pos && x < nbits; x++) {
+        for (; x < g->pos && x < nbits && x < zona; x++) {
             if (faltam > 1 && x % passo2) continue;
             n.t[n.n-1] = x; P w; if (x < bit0 + 9) parte(&w, x, &n); else copia(&w, &g0); abre(&w, &n, faltam-1);
         }
@@ -78,11 +79,12 @@ int main(int c, char **v) {
     long n; dado = le(v[2], &n); while (n && !dado[n-1]) n--; nbits = 8*n; bit0 = atol(v[3]); QP = atoi(v[4]); TB = atoi(v[5]); MODELO = atoi(v[6]); NR[0] = atoi(v[7]); NR[1] = atoi(v[8]);
     HABITO = regras(1);
     int k = atoi(v[9]); long u0 = atol(v[10]), u1 = atol(v[11]); if (getenv("LONGE")) longe = atoi(getenv("LONGE")); if (getenv("PASSO2")) passo2 = atoi(getenv("PASSO2"));
-    if (k < 1 || k > 3) { fprintf(stderr, "trocas: 1 a 3\n"); return 1; }
+    if (getenv("ZONA")) zona = atol(getenv("ZONA"));
+    if (k < 1 || k > MAXT) { fprintf(stderr, "trocas: 1 a %d\n", MAXT); return 1; }
     P s; inicia(&s, bit0); ck = malloc(sizeof(P)*(W*H+1));
     for (;;) { d = s.mb; ck[d] = s; if (d == W*H) break; le_mb(&s); if (s.morto || s.pos > nbits + 9) break; }
     if (d == W*H) { printf("INTEIRO: bit %ld de %ld, fim %d\n", s.pos, nbits, fim_certo(&s)); return 0; }
-    long m = s.pos < nbits ? s.pos : nbits; if (!u1 || u1 > m) u1 = m; if (u0 < 0) u0 += m; if (u0 < bit0) u0 = bit0;
+    long m = s.pos < nbits ? s.pos : nbits; if (!u1 || u1 > m) u1 = m; if (u1 > zona) u1 = zona; if (u0 < 0) u0 += m; if (u0 < bit0) u0 = bit0;
     long N = u1 - u0; if (N <= 0) { printf("faixa vazia\n"); return 0; }
     long am = c > 12 ? atol(v[12]) : N; if (am > N) am = N;
     printf("morre MB %d bit %ld de %ld | 1o bit em [%ld, %ld), %ld abertos\n", d, s.pos, nbits, u0, u1, am);
