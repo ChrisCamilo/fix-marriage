@@ -2892,6 +2892,22 @@ o lugar; o bit exato pode empatar.
 **Para rodar:** `python tools/buscas/pares_pb.py logs/pares_pb` (salva e retoma;
 `--janela` maior só faz os blocos que faltam).
 
+**765 e 2792, até 4 trocas no trecho ruim: nenhuma fecha (2026-12-26).** São B em que o bloco ruim só pega o começo
+(até o byte 51 do NAL) e o resto está limpo: a combinação certa se provaria sozinha, lendo até o fim, mesmo que cada
+troca do caminho fizesse o quadro recuar. A tarja de cima acaba no bit ~93 do RBSP e o trecho ruim no 400: sobram ~307
+bits, com uns 11 erros esperados a 3,5%.
+
+| quadro | 3 trocas | 4 trocas | tempo | melhor MB |
+|---|---|---|---|---|
+| 765 | 544.637 | 45,5 milhões | 38 s | 1.880 |
+| 2792 | 233.513 | 21,6 milhões | 30 s | 1.578 |
+
+- **Controle:** em 4 de 4 B íntegros com 3 ou 4 erros plantados num trecho igual, só a combinação plantada fecha.
+- **A chance era pequena:** 4 erros ou menos em 307 bits é ~2% a 3,5% de dano, e ~26% a 2% de dano.
+- **Com 5 trocas** seriam ~5 bilhões de tentativas nos dois, uns 40 min. Não foi feito: nenhum dos dois daria imagem,
+  porque a cadeia deles está quebrada. **Não repetir até 4.**
+- **Para rodar:** `ZONA=400 ./leitor_pb.exe busca <rbsp> 56 <qp> 1 0 <n0> <n1> 4 0 0`, com o rbsp do `guia_pb.py lista`.
+
 **IDRs 2304, 3184, 3278 e 2786, 2 trocas do começo até a parada: nenhuma fecha**
 (127.496, 88.982, 99.521 e 149.941 pares). Os quatro morrem no MB 960, o primeiro da
 cena. No 2304 a tarja está certa e o primeiro erro que resta está entre os bits 633 e
