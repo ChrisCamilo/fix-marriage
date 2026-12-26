@@ -394,6 +394,12 @@ busca escolheu 480 trocas e 15 eram verdadeiras, contra 16 esperadas por sorteio
 regra não aponta bit nenhum. **Não repetir.** No 2333, os 16 mil bits do trecho cobrem só uns 21 dos 120 blocos da
 1ª fileira de cena.
 
+**Comparar os bits da 1ª fileira do 2304 com os do 2333 (2026-12-26, ideia do usuário): não há o que casar.** Em 15 mil
+bits, 50,2% iguais (acaso: 50%), e 51,0% no melhor de 81 desvios. Não é só o dano, nem só o QP (10 no 2304, 13 no
+2333): a imagem do 2333 codificada duas vezes no x264 com o mesmo QP, com um único pixel mudado, dá bits iguais só até
+logo depois da mudança, e 53% dali em diante. Entre IDRs íntegros, sem cena parada igual, o tipo do bloco coincide em
+38% a 55% e a sintaxe inteira, fora os coeficientes, em 0% a 4%. Os gêmeos só funcionam na tarja, que é idêntica.
+
 **O que fica:** um decodificador de slice I em C (I4x4 e I16x16, CABAC, croma),
 igual ao FFmpeg em todos os pixels do 2333, com estado copiável no meio do
 quadro. Também leu inteiros o 3319 e o 3397, sem comparar os pixels.
