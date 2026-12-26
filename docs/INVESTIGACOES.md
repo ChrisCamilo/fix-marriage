@@ -386,6 +386,14 @@ medida. Foi testado o 2333, com ruído sintético, e não o 2304.
 **Só reabrir com** um guia muito melhor que o quadro vizinho, ou com um juiz
 que não seja a semelhança com a imagem. Mais feixe ou mais ajuste, não.
 
+**Sem guia, só com a regra "nenhum quadrado colorido" (2026-12-26, a pedido do usuário):** a mesma busca na 1ª
+fileira de cena do 2304, com a nota premiando bloco que continua os vizinhos em brilho e cor. A cor forte some, e a
+imagem é inventada. Com a regra sozinha a fileira sai quase preta, que é a continuação da tarja; cobrando também o
+brilho médio do 2333 borrado, ela imita esse borrão. **Controle no 2333, 3,5% de trocas plantadas no mesmo trecho:** a
+busca escolheu 480 trocas e 15 eram verdadeiras, contra 16 esperadas por sorteio (470 plantadas em 14.232 bits). A
+regra não aponta bit nenhum. **Não repetir.** No 2333, os 16 mil bits do trecho cobrem só uns 21 dos 120 blocos da
+1ª fileira de cena.
+
 **O que fica:** um decodificador de slice I em C (I4x4 e I16x16, CABAC, croma),
 igual ao FFmpeg em todos os pixels do 2333, com estado copiável no meio do
 quadro. Também leu inteiros o 3319 e o 3397, sem comparar os pixels.
