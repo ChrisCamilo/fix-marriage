@@ -544,7 +544,7 @@ estiver certa. Médias de 1 a 3 sorteios:
   **3,6 vezes** para 0,219, contra 5,7 dos resumos no mesmo ajuste. Pelo piso, 6 vezes.
 
 **Conclusão:** é o melhor sinal medido até aqui, e não abre os blocos ruins; a §5 continua valendo. **Não
-medido:** IDR, e rede maior; em P, só o quadro 13 (0,054 por bit, `RASTREIO.md`). O efeito no posto do certo está na §10.
+medido:** IDR, e rede maior; em P, só o quadro 13 (até 0,069 por bit com sintaxe e cor, `RASTREIO.md`). O efeito no posto do certo está na §10.
 
 ```bash
 python tools/lab/pixels_pb.py prova                                                  # ~5 s: gradiente e degrau

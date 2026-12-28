@@ -2437,7 +2437,28 @@ Mesma prova do juiz de continuidade, 23 pontos e 4.000 falsas em cada um:
 - **A fileira 54 continua fechada:** nenhum ponto chega ao que a janela pede. Num ponto típico sobrariam da ordem de
   cem mil falsas acima da verdadeira.
 - **Lixo antes da parada:** nos IDRs do molde, a última fileira lida já vem estragada. O corte ficou uma fileira acima.
-- Não medido: a cor, e o desenho do homem e da cortina (o molde só cobre a parede). Roteiro em `logs/lab/juiz13/`.
+- A cor e o lado do homem: medidos no mesmo dia, logo abaixo. Roteiro em `logs/lab/juiz13/`.
+
+**A cor e o lado do homem (2026-12-28, pedido do usuário): a cor ajuda, e faltam 2 vezes.** Mesma prova, com a cor (U e V,
+20x20 por MB) e mais 24 pontos sobre o homem e a cortina (fileiras 44–53, colunas 2–53). Média de 3 redes, salvo onde diz:
+
+| juiz | parede: em 1º, de 23 | parede: vale (precisa 30,9) | homem: em 1º, de 24 | homem: vale (precisa 29,7) |
+|---|---|---|---|---|
+| molde e sintaxe | 16 | 12,8 | 5 | 8,3 |
+| **molde, sintaxe e cor** | **19** | **15,1** | **10** | **10,0** |
+| sintaxe e cor, sem molde (1 rede) | 18 | 14,7 | 10 | 11,4 |
+| controle: cor sorteada (1 rede) | 13 | 12,4 | 3 | 7,8 |
+
+- **A cor vale +2,1 bits nos dois lados** (95%: +1,0 a +3,3 na parede; +0,9 a +3,5 no homem). É o contrário do medido
+  em B (`LABORATORIO.md` §9), onde não somava.
+- **O molde não ajuda em lado nenhum** (-0,6 na parede e -1,4 no homem, uma semente, intervalos que incluem o zero). Do lado
+  do homem ele acerta o trecho com correlação de só 0,46: nos IDRs nítidos ele aparece do queixo para cima, e o que
+  falta no 13 é braço, mão e cortina.
+- **O homem é mais difícil que a parede,** e cada fileira nova começa por ele. É por ali que a leitura teria de passar.
+- **Repetir o ajuste muda ~1 bit:** molde e sintaxe deram 13,7 na tabela de cima e 12,8 aqui. 14 pontos de treino da
+  beirada esquerda (1%) tinham o recorte deslocado na primeira vez; aqui estão certos.
+- **A fileira 54 continua fechada:** no ponto típico sobram dezenas de milhares de falsas acima da verdadeira na
+  parede, e centenas de milhares no homem.
 
 ## Frame 2359 — o juiz de borda: dois erros perto, sem escolha (2026-12-04)
 
