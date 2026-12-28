@@ -2481,20 +2481,26 @@ mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O
   estragada. O juiz novo já via as emendas sem suavização.
 - Roteiro em `logs/lab/juiz13/` (`br.py`, `juiz5.py`, `resumo5.py`).
 
-**Fileira 54: o dano começa no MB 44, e o primeiro trecho não abre com até 3 trocas (2026-12-28, pedido do usuário).**
+**Fileira 54: o dano começa no MB 44, e o primeiro trecho não abre com até 3 trocas, todas julgadas (2026-12-28, pedido do usuário).**
 
 - **Onde começa:** o juiz passado MB a MB na leitura de hoje dá nota média de 4,9 nas colunas 37–40 e 6,1 nas 41–43, e cai para -12,9 na 44; as
   12 seguintes ficam todas negativas (média de 1,6 nas fileiras 48–53). O mapa de 48 KB põe o começo do bloco ruim no bit 246.848 do RBSP, no fim
   do MB 43: os dois batem. O "perto do MB 56" dos registros antigos é onde o estrago fica visível. São 76 MBs ruins na fileira.
 - **A busca:** MBs 43 a 45 (o braço do homem), todos os conjuntos de até 3 trocas do bit 246.848 em diante (260 bits), que leem os 3 MBs. Com até
-  2 passam 4.372, todos julgados. Com 3 passam 171.716; foram julgados os 90.000 de melhor sintaxe (de 176.088 no total).
-- **Resultado:** a melhor nota é 1,4 com até 2 trocas e 4,3 com 3 (bits 5, 20 e 63 do trecho); a leitura de hoje tem -16,9. As cinco
+  2 passam 4.372; com 3, 171.716. Os 176.088 foram julgados: primeiro os 90.000 de melhor sintaxe, depois o resto, a pedido.
+- **Resultado:** a melhor nota é 1,4 com até 2 trocas e 4,3 com 3 (bits 5, 20 e 63 do trecho); a leitura de hoje tem -16,9. A segunda
+  metade não passou disso (3,9, bits 15, 32 e 33). As cinco
   melhores famílias têm manchas ou pontos à vista nos 3 blocos.
 - **Controle, 14 trechos vizinhos com 3 erros ou mais, em que a certa não está na lista de até 2:** a melhor falsa tira 7,4 na
   mediana, e em 11 dos 14 passa de 1,4. O que apareceu na 54 é o que o acaso dá. **Nada é candidato a lote.**
 - **Controle com 1 ou 2 erros no trecho:** a certa sai em primeiro em 7 de 14. Mesmo com poucos erros ali, metade se perderia.
-- **Não coberto:** 4 trocas ou mais (o esperado são uns 5 erros no trecho) e metade dos conjuntos de 3.
-- Roteiro em `logs/lab/juiz13/` (`linha54.py`, `trecho.py`, `t54.py`, `controle54.py`). **Não repetir até 2 trocas.**
+- **A continuação não desempata:** de cada uma das 8 melhores famílias, a melhor leitura dos MBs 46 a 48 com até 2 trocas
+  (3.000 conjuntos cada). Três se destacam: 4,7 (15, 32, 33), 4,6 (11, 22, 78, a que o usuário escolheu a olho) e 2,6 (7, 21,
+  102); as outras cinco, de -9,1 a -5,1; oito tiradas do meio da lista, de -23,7 a -5,2. No máximo uma pode ser a certa, e um começo liso já
+  favorece a continuação.
+- **Trechos certos também tiram nota baixa:** nos 14 vizinhos, sem erro nenhum, 7 somam menos de zero. A nota sozinha não reprova.
+- **Não coberto:** 4 trocas ou mais (o esperado são uns 5 erros no trecho).
+- Roteiro em `logs/lab/juiz13/` (`linha54.py`, `trecho.py`, `t54.py`, `controle54.py`). **Não repetir até 3 trocas.**
 
 **Com poucos erros o juiz funciona (2026-12-28, pedido do usuário), mas não há quadro real para ele.** Nos mesmos 47
 pontos, 1, 2 ou 3 erros plantados em 3 MBs (176 bits na parede, 128 no homem, medianas). Candidatos: todos os
