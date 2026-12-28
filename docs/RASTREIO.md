@@ -2382,6 +2382,13 @@ certas, 1.560 blocos têm de 0 a 250 bits (mediana 44); o lixo de 1 troca, 178 m
 guarda todos os certos deixa passar todo o lixo, e a curva inteira vale 0,05 bit por bloco contra os 10 precisos. O
 bloco ruim vai do byte 30.856 ao fim, 36.527: ~1.600 trocas a 3,5%.
 
+**Teste cego a olho no 13 (2026-12-28): o olho vê algo, e não basta.** Dez pontos da parede em fileiras certas (44–53),
+estragados a 3,5%; em cada um, a leitura verdadeira de 3 blocos entre as 7 falsas mais limpas de 260 conjuntos de 5
+trocas que passam na sintaxe. Quem olhou foi o agente, com as letras gravadas antes de abrir a chave: **7 de 10**, contra
+1,25 no chute (chance de 4 em 100 mil). A conta automática de borda, textura e brilho: 5 de 10. Nas três erradas (rodadas
+3, 4 e 10) a verdadeira não era a mais limpa: 8ª, 3ª e 3ª das 8 pela conta. Limite: 260 falsas por ponto, e uma janela
+real (155 a 340 bits, 5 trocas) tem de centenas de milhões a dezenas de bilhões de conjuntos. Não foi medido contra mais falsas.
+
 ## Frame 2359 — o juiz de borda: dois erros perto, sem escolha (2026-12-04)
 
 O único alvo novo do `alvos_borda.py` (B, GOP 2333, referências 2358 e 2354
