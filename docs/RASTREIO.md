@@ -2417,6 +2417,28 @@ em 23 pontos das fileiras 44–53, 4.000 falsas em cada um (um 24º saiu: ali to
 - **Conclusão:** a continuidade é pista de verdade, e sozinha não abre a fileira 54. Não medido: somar os resumos de
   sintaxe (em B o piso subiu uns 30%) e a cor. Roteiro em `logs/lab/juiz13/`, fora do git.
 
+**Molde da parede em outros quadros, e a sintaxe (2026-12-28, ideia do usuário): melhora, e faltam 2,3 vezes.** A
+parede do 13 aparece nítida nas fileiras de cima dos IDRs 87, 128, 352, 381, 564 e 982 (o 87 encaixa com correlação
+0,90, escala 0,98). O molde: procurar as 96 linhas acima do alvo nessas fontes e no próprio 13, em várias escalas, e
+continuar para baixo. Nos 24 pontos de prova ele acerta o trecho com correlação mediana de **0,75**, sem olhar o alvo.
+Mesma prova do juiz de continuidade, 23 pontos e 4.000 falsas em cada um:
+
+| juiz | verdadeira em 1º | vale (bits por ponto; precisa de 30,9) |
+|---|---|---|
+| rede anterior, média de 3 | 10 de 23 | 11,8 |
+| com molde, média de 3 | 13 de 23 | 12,4 |
+| com sintaxe, 1 rede | 16 de 23 | 12,6 |
+| **com molde e sintaxe, média de 3** | **20 de 23** | **13,7** (0,062 por bit) |
+| controle: molde de outro lugar, com sintaxe, 1 rede | 12 de 23 | 11,9 |
+
+- **A sintaxe ajuda:** +1,1 bit, rede contra rede (95%: +0,3 a +1,9). **O molde não se distingue de zero:** +0,2 com a
+  sintaxe (-0,8 a +1,2). Ele acerta o desenho, mas a continuidade com o que está acima já dizia quase o mesmo.
+- **Acima de 12 bits é estimativa** (cauda exponencial das 80 melhores falsas): 4.000 falsas não medem mais que isso.
+- **A fileira 54 continua fechada:** nenhum ponto chega ao que a janela pede. Num ponto típico sobrariam da ordem de
+  cem mil falsas acima da verdadeira.
+- **Lixo antes da parada:** nos IDRs do molde, a última fileira lida já vem estragada. O corte ficou uma fileira acima.
+- Não medido: a cor, e o desenho do homem e da cortina (o molde só cobre a parede). Roteiro em `logs/lab/juiz13/`.
+
 ## Frame 2359 — o juiz de borda: dois erros perto, sem escolha (2026-12-04)
 
 O único alvo novo do `alvos_borda.py` (B, GOP 2333, referências 2358 e 2354
