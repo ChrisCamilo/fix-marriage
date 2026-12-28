@@ -2389,6 +2389,17 @@ trocas que passam na sintaxe. Quem olhou foi o agente, com as letras gravadas an
 3, 4 e 10) a verdadeira não era a mais limpa: 8ª, 3ª e 3ª das 8 pela conta. Limite: 260 falsas por ponto, e uma janela
 real (155 a 340 bits, 5 trocas) tem de centenas de milhões a dezenas de bilhões de conjuntos. Não foi medido contra mais falsas.
 
+**O mesmo teste, mais difícil: 10 de 10 (2026-12-28).** Dez pontos novos, 8.000 falsas em cada um, e as 7 mostradas
+escolhidas para ter a mesma nota automática de trechos verdadeiros da parede; assim a limpeza não entrega a resposta.
+Letras gravadas antes da chave: **10 de 10** (chute: 1 em 1 bilhão). O olho usa a continuidade do desenho, que a conta
+de borda, textura e brilho não vê: nela, de 0,1% a 81% das falsas ficam mais limpas que a verdadeira (mediana 9%).
+
+- **O que prova:** há na imagem uma pista que as nossas notas não captam. Ao menos 3 bits por ponto (1 em 8).
+- **O que não prova:** que ela baste. Separar a verdadeira numa janela real de 3 blocos pede uns 30 bits, e o olho só
+  viu 7 falsas por ponto, escolhidas por uma nota fraca, não as mais convincentes das 8.000.
+- **O que falta medir:** um juiz automático de continuidade, e o posto da verdadeira contra as 8.000. Pixels crus em P
+  não foram medidos (`LABORATORIO.md` §9).
+
 ## Frame 2359 — o juiz de borda: dois erros perto, sem escolha (2026-12-04)
 
 O único alvo novo do `alvos_borda.py` (B, GOP 2333, referências 2358 e 2354
