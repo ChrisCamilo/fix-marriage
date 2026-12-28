@@ -254,6 +254,8 @@ processos de Python com FFTs grandes já estouraram a memória e derrubaram a co
 - **ver quanto há livre** e calcular o pico de um processo (vezes o número deles); o total fica **abaixo de metade do
   que está livre**, porque o computador está em uso enquanto a corrida roda;
 - **medir um processo sozinho** antes de abrir vários, quando a conta não for óbvia;
+- **Python com numpy: sempre com `OMP_NUM_THREADS=2` ou `4`.** Sem ela, a OpenBLAS do MSYS2 reserva **3,6 GB por
+  processo** só ao importar; com `OMP_NUM_THREADS=2`, 274 MB. `OPENBLAS_NUM_THREADS` não muda a reserva (medido);
 - **poucos processos** (até 4) se cada um passa de ~300 MB. Threads do C dividem a memória; processos do Python não;
 - **trabalhar em partes:** ler com `mmap`, montar os lotes na hora, guardar em `uint8` e soltar o que já foi usado.
   Quadro inteiro em `float64` ocupa 16 MB; cem deles, 1,6 GB;
