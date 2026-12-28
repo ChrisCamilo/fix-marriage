@@ -2460,6 +2460,25 @@ Mesma prova do juiz de continuidade, 23 pontos e 4.000 falsas em cada um:
 - **A fileira 54 continua fechada:** no ponto típico sobram dezenas de milhares de falsas acima da verdadeira na
   parede, e centenas de milhares no homem.
 
+**Com poucos erros o juiz funciona (2026-12-28, pedido do usuário), mas não há quadro real para ele.** Nos mesmos 47
+pontos, 1, 2 ou 3 erros plantados em 3 MBs (176 bits na parede, 128 no homem, medianas). Candidatos: todos os
+conjuntos de até esse número de trocas que passam na sintaxe. Juiz com molde, sintaxe e cor, 3 redes, sem ajuste novo:
+
+| erros no trecho | candidatas (parede / homem) | parede: falsas acima da certa | homem: falsas acima da certa | menos de 10 acima |
+|---|---|---|---|---|
+| 1 | 76 / 60 | 0 (1ª em 22 de 23) | 0,5 (1ª em 12 de 24) | 22 de 23 / 22 de 24 |
+| 2 | 8.330 / 2.832 | 5,6 | 11,8 | 16 de 23 / 12 de 24 |
+| 3 | 461.768 / 185.446 | 139 | 97 | 4 de 23 / 4 de 24 |
+
+- **Medianas.** Com 1 erro todas foram julgadas; com 2 e 3, uma amostra de 1.200 por ponto, e o número é a
+  estimativa pela cauda das 40 melhores falsas. "Primeira na amostra" enganaria: com 3 erros daria 19 de 23.
+- **Onde serve:** 1 erro a cada ~130 a 180 bits (0,6% a 0,8%), guardando umas 10 candidatas por passo. Os blocos
+  ruins têm 2% a 5%, uns 5 erros por trecho.
+- **É o caso favorável:** as redes foram ajustadas neste mesmo quadro, com todas as referências íntegras.
+- **Não há alvo:** só 13, 2359, 2360 e 2361 têm as referências íntegras, e os quatro estão em bloco ruim denso.
+  Com referência quebrada a evidência cai a um terço (`LABORATORIO.md` §11).
+- Roteiro em `logs/lab/juiz13/` (`esparso.py`, `esparso_resumo.py`).
+
 ## Frame 2359 — o juiz de borda: dois erros perto, sem escolha (2026-12-04)
 
 O único alvo novo do `alvos_borda.py` (B, GOP 2333, referências 2358 e 2354
