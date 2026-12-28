@@ -2,7 +2,7 @@ As convenções deste repositório estão em [AGENTS.md](AGENTS.md) — leia ant
 começar. O contexto técnico e o estado atual do reparo estão em
 [README.md](README.md).
 
-Quatro coisas que não podem ser esquecidas:
+Cinco coisas que não podem ser esquecidas:
 
 1. **Repositório privado.** Material pessoal de família. Existe **um** remoto,
    privado, criado pelo usuário em 2026-09-18:
@@ -21,6 +21,10 @@ Quatro coisas que não podem ser esquecidas:
    `python tools/medidas/painel.py --confere` dando 0 (`AGENTS.md` §4; comandos
    na skill `fm-relatorio`). O painel nunca é publicado: só números, mas fica
    na máquina.
+5. **Cuidado com a memória do computador.** São 15,7 GB, e sobram uns 5. Antes
+   de rodar em paralelo, ver quanto há livre, calcular o pico de cada processo
+   e ficar abaixo da metade; poucos processos, e trabalhar em partes
+   (`AGENTS.md` §7).
 
 Commits no formato `tipo: Descrição` (tabela de tipos no `AGENTS.md` §8).
 

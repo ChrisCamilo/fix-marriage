@@ -246,6 +246,19 @@ O determinismo vem do desenho, não de sorte de escalonamento:
   Nunca "a primeira que chegar" — há frames com milhares de soluções válidas, e
   a escolha por ordem de chegada pegaria bit errado.
 
+### Cuidado com a memória
+
+A máquina tem **15,7 GB**, e com o uso normal sobram uns 5 (medido em 2026-12-28). Núcleo sobra, memória não: 12
+processos de Python com FFTs grandes já estouraram a memória e derrubaram a corrida. Antes de rodar em paralelo:
+
+- **ver quanto há livre** e calcular o pico de um processo (vezes o número deles); o total fica **abaixo de metade do
+  que está livre**, porque o computador está em uso enquanto a corrida roda;
+- **medir um processo sozinho** antes de abrir vários, quando a conta não for óbvia;
+- **poucos processos** (até 4) se cada um passa de ~300 MB. Threads do C dividem a memória; processos do Python não;
+- **trabalhar em partes:** ler com `mmap`, montar os lotes na hora, guardar em `uint8` e soltar o que já foi usado.
+  Quadro inteiro em `float64` ocupa 16 MB; cem deles, 1,6 GB;
+- **corrida longa grava o parcial**, para não perder tudo se for interrompida.
+
 ### Validação obrigatória
 
 **Toda paralelização se prova comparando `THREADS=1` com o default.** Não é
