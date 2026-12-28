@@ -2397,8 +2397,25 @@ de borda, textura e brilho não vê: nela, de 0,1% a 81% das falsas ficam mais l
 - **O que prova:** há na imagem uma pista que as nossas notas não captam. Ao menos 3 bits por ponto (1 em 8).
 - **O que não prova:** que ela baste. Separar a verdadeira numa janela real de 3 blocos pede uns 30 bits, e o olho só
   viu 7 falsas por ponto, escolhidas por uma nota fraca, não as mais convincentes das 8.000.
-- **O que falta medir:** um juiz automático de continuidade, e o posto da verdadeira contra as 8.000. Pixels crus em P
-  não foram medidos (`LABORATORIO.md` §9).
+- **O juiz automático:** medido no mesmo dia, logo abaixo.
+
+**Juiz de continuidade no 13 (2026-12-28): o melhor até aqui, e faltam 2,5 vezes.** A rede de `pixels_pb.py` (só brilho,
+40x40 por MB, com 24 linhas acima e 12 colunas antes), ajustada em 1.227 pontos das fileiras 8–43 do próprio 13 e medida
+em 23 pontos das fileiras 44–53, 4.000 falsas em cada um (um 24º saiu: ali todas as falsas dão a mesma imagem):
+
+| nota | falsas acima da verdadeira (mediana) | verdadeira em 1º |
+|---|---|---|
+| borda (conta antiga) | ~148 de 4.000 | 0 ou 1 |
+| **média de 3 redes** | **2 de 4.000** | **10 de 23** |
+| controle, rótulos embaralhados | ~1.530 de 4.000 | 0 ou 1 |
+
+- **Quanto vale:** 11,8 bits por ponto em média (mediana 10,1), com a cauda das falsas prolongada por uma exponencial
+  acima do teto de 12: é estimativa. Dá 0,054 por bit lido, como em B (`LABORATORIO.md` §9).
+- **Quanto precisa:** 29,9 bits em média para separar a verdadeira de todos os conjuntos de 5 trocas da janela que
+  passam na sintaxe. Chega em 1 de 23 pontos. Num ponto típico sobrariam da ordem de um milhão de falsas acima dela.
+- **Conferência:** 143 de 144 falsas iguais na decodificação de um quadro por vez; gradiente da rede com erro de 2e-6.
+- **Conclusão:** a continuidade é pista de verdade, e sozinha não abre a fileira 54. Não medido: somar os resumos de
+  sintaxe (em B o piso subiu uns 30%) e a cor. Roteiro em `logs/lab/juiz13/`, fora do git.
 
 ## Frame 2359 — o juiz de borda: dois erros perto, sem escolha (2026-12-04)
 
