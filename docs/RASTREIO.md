@@ -2460,6 +2460,27 @@ Mesma prova do juiz de continuidade, 23 pontos e 4.000 falsas em cada um:
 - **A fileira 54 continua fechada:** no ponto típico sobram dezenas de milhares de falsas acima da verdadeira na
   parede, e centenas de milhares no homem.
 
+**Somar os juízes de borda e de ritmo não muda o quadro (2026-12-28, pedido do usuário).** Mesma prova de 5 trocas, nos
+mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O ritmo original não se aplica, porque o
+13 não tem irmão que sirva; no lugar, os bits do MB contra os vizinhos já lidos, em cima e à esquerda, no próprio 13.
+
+| juiz | parede: em 1º, de 23 | parede: vale (precisa 30,9) | homem: em 1º, de 24 | homem: vale (precisa 29,7) |
+|---|---|---|---|---|
+| só borda | 0 | 4,7 | 1 | 5,3 |
+| só ritmo | 0 | 1,3 | 0 | 1,8 |
+| molde, sintaxe e cor (3 redes) | 19 | 15,1 | 10 | 10,0 |
+| o mesmo, com borda e ritmo somados por fora | 19 | 15,1 | 10 | 11,2 |
+| o mesmo, com borda e ritmo dentro da rede (3 redes) | 19 | 14,4 | 9 | 11,4 |
+| controle: borda e ritmo embaralhados (1 rede) | 19 | 13,7 | 10 | 8,9 |
+
+- **Na parede, nada:** -0,1 por fora (95%: -0,3 a +0,1) e -0,5 na rede (-1,3 a +0,2).
+- **No homem, no máximo ~1 bit:** +1,2 por fora (+0,2 a +2,6); na rede, +0,4 na média das redes (-1,1 a +2,3). A certa não
+  sai em primeiro mais vezes. Por fora, o peso escolhido é quase todo do ritmo.
+- **A soma por fora** usa peso escolhido sem o ponto medido; o centro do ritmo foi olhado nos próprios pontos.
+- **O filtro de blocos está desligado no 13** (QP 10): com e sem ele a imagem é a mesma, fora de pixels na parte
+  estragada. O juiz novo já via as emendas sem suavização.
+- Roteiro em `logs/lab/juiz13/` (`br.py`, `juiz5.py`, `resumo5.py`).
+
 **Com poucos erros o juiz funciona (2026-12-28, pedido do usuário), mas não há quadro real para ele.** Nos mesmos 47
 pontos, 1, 2 ou 3 erros plantados em 3 MBs (176 bits na parede, 128 no homem, medianas). Candidatos: todos os
 conjuntos de até esse número de trocas que passam na sintaxe. Juiz com molde, sintaxe e cor, 3 redes, sem ajuste novo:
