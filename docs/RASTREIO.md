@@ -3010,6 +3010,20 @@ bits, com uns 11 erros esperados a 3,5%.
   porque a cadeia deles está quebrada. **Não repetir até 4.**
 - **Para rodar:** `ZONA=400 ./leitor_pb.exe busca <rbsp> 56 <qp> 1 0 <n0> <n1> 4 0 0`, com o rbsp do `guia_pb.py lista`.
 
+**Os 17 quebrados sem nenhum byte em bloco ruim do mapa: até 3 trocas, nenhum fecha (2026-12-28).** São B: 628, 629,
+641, 915, 934, 1083, 1084, 1305, 1354, 1361, 1636, 2027, 2393, 2521, 2632, 2676 e 3268. Todas as combinações de 3 trocas
+até o bit 600 do RBSP: 344 mil a 9,5 milhões por quadro, 0,5 a 3 s cada; melhor MB entre 1.247 e 1.705 (4.648 no 2393).
+
+- **O mapa marca zero, mas o dano ali não é pouco:** 16 dos 17 morrem entre os bits 97 e 1.129, e o 2393 no 36.958. No
+  começo, onde o conteúdo é conhecido (cabeçalho e tarja, ~120 bits por quadro), já há 25 trocas em ~2.000
+  bits, 1,2%. São blocos ruins fora do padrão de 48 KB, do mesmo tipo das exceções já registradas.
+- **Tamanho dessas zonas: não medido.** Só no 1084 há quadro inteiro no mesmo bloco de 16 KB, a 4,6 KB da morte.
+- **Todos em GOP de IDR quebrado:** mesmo fechando, não dariam imagem limpa.
+- **4 trocas não foi feito:** 3268, 2521 e 2676 começaram e foram cortados aos 55 s, sem terminar.
+- **Outros 10 com pouco dano o têm no fim** (60, 363, 942, 1010, 1242, 1836, 2214, 2580, 2726 e 3013): 70 a 244 bytes, e
+  a leitura chega ao MB 7.092 ou além, na última fileira de cena ou na tarja de baixo.
+- **Para rodar:** `ZONA=600 ./leitor_pb.exe busca <rbsp> 56 <qp> 1 0 <n0> <n1> 3 0 0`. **Não repetir até 3.**
+
 **IDRs 2304, 3184, 3278 e 2786, 2 trocas do começo até a parada: nenhuma fecha**
 (127.496, 88.982, 99.521 e 149.941 pares). Os quatro morrem no MB 960, o primeiro da
 cena. No 2304 a tarja está certa e o primeiro erro que resta está entre os bits 633 e
