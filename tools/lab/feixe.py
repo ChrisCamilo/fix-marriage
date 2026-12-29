@@ -14,7 +14,8 @@ uso (da raiz): python tools/lab/feixe.py novo <nome> <pai> <bloco> <posicoes, co
   --vagas 60       hipoteses vivas por bloco
   --processos 8    feixe_bloco ao mesmo tempo (57 MB cada). No i7-14700HX, 6, 8 e 10 levam 15,2, 12,8 e 13,0 s
   --tres 0         quantas das primeiras hipoteses testam ate 3 trocas no bloco, e nao 2 (demora: fica para o 1o bloco)
-  --indicio brilho desconto somado ao contorno: brilho, liso, contorno (so o contorno) ou nenhum (so o juiz)
+  --indicio brilho desconto somado ao contorno: brilho, liso, tudo (os dois), contorno (so o contorno) ou nenhum (so o juiz)
+  --peso 1         multiplica o indicio inteiro. Com `tudo` e 3, do bloco 100 ao 119, a textura piorou (0,59 -> 0,49)
 
 TUDO QUE SAI DAQUI E HIPOTESE. Nos controles da parede a leitura certa se perde no 3o bloco, porque o juiz da nota melhor
 as falsas (docs/RASTREIO.md, quadro 13). Nada daqui vai para o patches.txt sem prova e sem o usuario.
@@ -187,9 +188,9 @@ class Indicio:
         e = np.load(os.path.join(PASTA, 'estampa.npz')); self.janelas, self.estampa = e['blocos'].tolist(), e['E']      # E[janela, fileira-48, 3, 8, 96]
         m = np.load(os.path.join(PASTA, 'contorno.npz')); self.media, self.desvio, self.peso = m['media'], m['desvio'], m['peso']
         q = tira(fita, fita.rbsp, 42, 53)
-        if tipo == 'liso':
+        if tipo in ('liso', 'tudo'):
             v = np.array([self.textura(q, r, c) for r in range(48, 54) for c in range(66, 119)]); self.liso = float(np.quantile(v, .25)), float(v.std())
-        if tipo == 'brilho':
+        if tipo in ('brilho', 'tudo'):
             onde = [(r, c) for r in range(48, 54) for c in range(60, 119)]
             self.clareia = np.quantile(np.abs([self.degrau(q, *x) for x in onde]), [.75, .95]); self.escuro = np.quantile(np.array([self.segue_escuro(q, *x) for x in onde]), [.25, .02])
 
@@ -219,8 +220,8 @@ class Indicio:
         """O indicio do bloco c para o RBSP r; 0 antes do 66, onde ainda nao ha 3 blocos com estampa."""
         if self.tipo == 'nenhum' or c - 2 < self.janelas[0]: return 0.
         q = tira(self.fita, r, fil - 6, fil); v = float(np.clip(self.contorno(q, fil, c)/3, -1, 1)); corta = lambda x: float(np.clip(x, 0, 1))
-        if self.tipo == 'liso': v -= corta((self.liso[0] - self.textura(q, fil, c))/self.liso[1])
-        if self.tipo == 'brilho':
+        if self.tipo in ('liso', 'tudo'): v -= corta((self.liso[0] - self.textura(q, fil, c))/self.liso[1])
+        if self.tipo in ('brilho', 'tudo'):
             (d1, d2), (e1, e2) = self.clareia, self.escuro; v = v - corta((abs(self.degrau(q, fil, c)) - d1)/(d2 - d1)) - corta((e1 - self.segue_escuro(q, fil, c))/(e1 - e2))
         return v
 
@@ -268,7 +269,7 @@ def avanca(nome, d, blocos, op, fil=FILEIRA, col=COLUNA, certos=None, pos=None):
         def escolhe(h, a, q):                           # as a melhores so pelo juiz e, do resto, as q melhores com o indicio
             um_ = h[:a]; ja = {x[2] for x in um_}; return um_ + [x for x in sorted(h, key=lambda x: -x[0] - x[5]) if x[2] not in ja][:q]
         olha = [x for f in fs for x in escolhe([x for x in H if fam(x[2]) == f], 3*V//2//nf, 3*V//2//nf)]
-        with ThreadPoolExecutor(op.processos) as ex: k = list(ex.map(lambda x: ind.nota(troca(base, x[2]), fil, c), olha))
+        with ThreadPoolExecutor(op.processos) as ex: k = list(ex.map(lambda x: op.peso*ind.nota(troca(base, x[2]), fil, c), olha))
         olha = sorted([x[:5] + (x[5] + y,) for x, y in zip(olha, k)], key=lambda x: -x[0]); N = []
         for f in fs:
             a = escolhe([x for x in olha if fam(x[2]) == f], V//2//nf, V//nf - V//2//nf); N += a; m1 = max(a, key=lambda x: x[0] + x[5])
@@ -313,7 +314,7 @@ def main():
     x = s.add_parser('novo'); x.add_argument('nome'); x.add_argument('pai'); x.add_argument('bloco', type=int); x.add_argument('posicoes'); x.add_argument('--familia', action='append', default=[])
     for m, q in (('avanca', str), ('controle', int)):
         x = s.add_parser(m); x.add_argument('nome', type=q); x.add_argument('blocos', type=int); x.add_argument('--vagas', type=int, default=60); x.add_argument('--processos', type=int, default=8)
-        x.add_argument('--tres', type=int, default=0); x.add_argument('--indicio', choices=('brilho', 'liso', 'contorno', 'nenhum'), default='brilho')
+        x.add_argument('--tres', type=int, default=0); x.add_argument('--indicio', choices=('brilho', 'liso', 'tudo', 'contorno', 'nenhum'), default='brilho'); x.add_argument('--peso', type=float, default=1.)
     x = s.add_parser('lista'); x.add_argument('nome'); x.add_argument('bloco', type=int, nargs='?'); x.add_argument('quantas', type=int, nargs='?', default=10)
     op = a.parse_args(); os.makedirs(os.path.join(PASTA, 'tmp'), exist_ok=True)
     if op.modo == 'novo': return novo(op.nome, op.pai, op.bloco, [int(i) for i in op.posicoes.split(',')], {f.split('=')[0]: tuple(map(int, f.split('=')[1].split(','))) for f in op.familia})
