@@ -2572,6 +2572,12 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   e a busca escolhe olhando o contorno. Teste limpo, com o contorno desligado (`PESO=0`): 0,48 na família 3 e 0,62 na 5. Ou seja, o
   juiz aponta a 3, a estampa sem viés aponta a 5, e nada prova nenhuma. São 35 trocas na opção 1 (família 3) e 37 na 5 (família 5).
   Roteiros: `opcoes_f.py`, `flores2.py`, `limpo.py`; opções em `logs/hipoteses_q13/opcoes_76_81.txt`. Nada é candidato a lote.
+- **Blocos 82 a 87 com as famílias A e B (a 1 e a 5 de 76–81; pedido do usuário, 2026-12-29):** o juiz abre distância para a A (−16,7 contra −25,9),
+  mas as 30 da A têm mancha no MB 84 e as 30 da B, nenhuma. A estampa inverteu: com o contorno desligado, 0,49 na A e 0,36 na B (em 76–81 era 0,48 e
+  0,62); repetir a linha de cima dá 0,43. **Sinal novo contra o caminho, a textura** (desvio do brilho em janelas de 3 MBs, `textura.py`): em
+  82–87 as fileiras certas têm de 0,60 a 0,82, a A de 0,27 a 0,35 e a B de 0,44 a 0,54; em 61–69, certas de 0,42 a 0,50 e o nosso caminho 0,23. A
+  busca escolhe blocos lisos demais, e as folhas escuras somem. De 37 a 44 trocas ao todo. Opções em
+  `logs/hipoteses_q13/opcoes_82_87.txt`. Nada é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
