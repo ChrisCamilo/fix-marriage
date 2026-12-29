@@ -2535,6 +2535,14 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   98% dos certos têm. Dos 76 MBs, destoam 53 hoje, 23 com 15/32/33/111/188 (o 1º só no MB 55) e 19 com
   7/32/37/43/147/160/205/244; nos certos são 4,5%. Mas 6 trocas ao acaso também dão isso: das 195 de 300 que leem a fileira toda, 10% têm 26 ou menos, e a melhor,
   13. Fileira mais lisa ou leitura mais longe não prova.
+- **Bloco a bloco até a parede, com 60 hipóteses vivas (pedido do usuário, 2026-12-28):** `feixe.py` avança 1 MB por vez, com até 2 trocas
+  por MB (3 em parte dos primeiros), e soma a nota do juiz menos 3,3 por troca. Do MB 49 ao 57 (a parede começa no 55), a partir de
+  15/32/33/111/188: 10 trocas novas, soma −14,7, nenhum MB destoa até o 57 (na fileira inteira, 23 de 76, igual à partida). A partir de
+  11/22/78/145/205: 8 trocas novas, soma +1,5, 26 de 76. 5/14/35/70/186/201 foi só até o 54, com −12,4.
+  **Não prova nada:** em 4 fileiras boas com 3,5% de erros plantados e começo certo, a leitura certa saiu das 60 em todas (em 3 já no 1º MB, na
+  outra no 3º), porque a certa tira nota pior que as falsas: −14,5 contra −0,4, −36,3 contra 3,8, −41,4 contra −5,6 e −54,7 contra 3,3.
+  Chegar à parede com imagem lisa é o que a busca faz também quando erra. As 10 melhores de cada MB ficam em `logs/hipoteses_q13/`
+  (fora do git), como hipóteses. Roteiros: `feixe.py`, `q1b.c`, `feixe_verdade.py`, `guarda.py`, `chegada.py`.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
