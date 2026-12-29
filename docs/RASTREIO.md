@@ -2647,6 +2647,29 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   - **Final preferida, a 2:** 66 trocas, juiz 28,6, textura do fim 0,79 (certas 0,61 a 0,91), degrau +0,11. As quatro só diferem do bloco 112 em diante.
   - **O juiz na borda direita foi conferido:** nas fileiras 51 e 53, blocos 106 a 119, a leitura certa sem dano fica em 1º entre as de até 2 trocas em 19 de 19 (`borda_teste.py`).
   - Tudo hipótese: nada é candidato a lote. O quadro 13 segue certo só até a fileira 53.
+- **Fim da fileira 54 refeito com peso 3 no contorno e na textura: pior (2026-12-29, busca `olho99f`, do bloco 100 ao 119).** O usuário notou o fim
+  liso e fora do contorno, e a medida confirma: nos blocos 106 a 108 a textura é 0,10 (certas, 0,61 ou mais) e o contorno -3,2 (mínimo das certas, -2,3).
+  Com o peso, a textura do 100 ao 119 cai de 0,59 para 0,49 (certas, 0,67 a 0,80) e as 60 têm mancha. A final 2 continua a preferida. **Não repetir.**
+- **Três ideias para trocas maiores, testadas nas fileiras boas 44 a 53 (2026-12-29, pedido do usuário). Nenhuma melhora a busca: o limite é o juiz.**
+  - **Ensinar o juiz com os erros dele:** 199 trechos das fileiras 10 a 43, com erros a 3,5% e as 24 falsas do topo de cada um; as 3 redes seguiram o
+    treino com metade dos falsos vindo daí. Controle: o mesmo treino a mais, só com os falsos antigos. Cada juiz fez a própria busca nos mesmos 46 trechos:
+
+    | juiz | certa em 1º, no 1º, 2º e 3º bloco | vale (precisa 30,9) |
+    |---|---|---|
+    | atual | 20, 20, 12 | 15,1 |
+    | com os erros dele | 26, 19, 13 | 16,1 |
+    | controle | 22, 20, 14 | 15,8 |
+
+    Ele passa a recusar as falsas que enganavam o atual (de 70% para 84%; controle 72%), mas outras tomam o lugar delas. O ganho de 1 bit não se separa do
+    acaso (95%: -0,8 a +3,1). O juiz atual fica. As falsas do topo não são mais lisas que as certas nessas fileiras (44% são).
+  - **Pré-filtro pela sintaxe:** prevê a nota do juiz (correlação 0,65) antes de montar a imagem. Com 1 ou 2 erros, guardando 1000 leituras, perde a certa em
+    13% dos blocos. Com erros ao natural, em 67 blocos, a certa fica entre as 8 melhores em 30 com todas as leituras de 2 trocas, e em 26 com as 1500
+    melhores de até 3. Nenhum bloco de 3 erros a mais.
+  - **Cortar no meio do bloco:** não foi programado, porque o teto já reprova. Em 24 blocos com 3 erros, julgando todas as leituras de até 3 trocas, a certa
+    fica entre as 8 melhores em 2 e entre as 60 em 6; posição mediana, 139. Nenhum corte passa disso.
+  - **Ganho que ficou:** reler menos o heap (150 leituras seguidas e depois a cada 500, em vez de 400 e 4000) deixa a busca 25% a 34% mais rápida, com as
+    mesmas notas e imagens em 3 blocos. Com 60, uma saída mudou.
+  - **Onde os erros caem, refeito sem querer:** o resultado de 2026-12-23 ("Os vizinhos não ajudam a adivinhar") se repete em 6.491 trocas.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
