@@ -2638,6 +2638,15 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   - **Preferida, a A1:** trocas novas 3057, 3148, 3216 e 3331 (58 ao todo), juiz 11,6, textura 0,46 (a maior), degrau +0,32 (certas de −0,26 a +0,53).
     Depois a A2: 3074, 3105, 3224, 3247 e 3431 (59 ao todo), juiz 10,3, textura 0,30. As 8 estão em `logs/hipoteses_q13/opcoes_106_111b.txt`.
     Tudo hipótese: nada é candidato a lote.
+- **Fileira 54 lida até o fim, blocos 112 a 119 pela A1 (2026-12-29, busca `olho111b`): bonita, e quase com certeza errada.** 57 das 60 sem mancha do 112 ao 119;
+  as 4 finais não têm nenhum bloco destoando do 44 ao 119 (o original tem 53 de 76; as fileiras certas, de 1 a 7). Estão em `logs/hipoteses_q13/final_54.txt`.
+  - **Faltam trocas:** as finais têm 66 ou 67 em uns 4.050 a 4.100 bits, 1,6%. O trecho todo está no bloco ruim de 16 KB, onde o dano medido é ~3,5%: seriam umas 143, com desvio de 12.
+  - **A busca nem podia achar a certa:** ela testa até 2 trocas por bloco (3 só no começo de cada etapa), e a 3,5% uns 30% dos blocos de 54 bits têm 3 erros ou mais.
+  - **Lisa demais:** textura 0,51 do 55 ao 119; certas de 0,62 a 0,68. Usa 54 bits por bloco; certas de 57 a 65. A nota do juiz (soma 26,9 a 29,7) e a falta
+    de manchas não provam nada: a busca escolheu por elas.
+  - **Final preferida, a 2:** 66 trocas, juiz 28,6, textura do fim 0,79 (certas 0,61 a 0,91), degrau +0,11. As quatro só diferem do bloco 112 em diante.
+  - **O juiz na borda direita foi conferido:** nas fileiras 51 e 53, blocos 106 a 119, a leitura certa sem dano fica em 1º entre as de até 2 trocas em 19 de 19 (`borda_teste.py`).
+  - Tudo hipótese: nada é candidato a lote. O quadro 13 segue certo só até a fileira 53.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
