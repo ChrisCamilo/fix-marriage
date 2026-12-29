@@ -2617,6 +2617,11 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
     Depois a 4: 2150, 2168, 2207, 2240, 2328, 2384 e 2469 (49 ao todo), juiz −18,1, degrau +0,01, 86% do escuro continua.
   - A 1, a primeira do juiz, clareia mais que as certas (+0,23): de novo o juiz sozinho não escolhe bem. As 8 estão em `logs/hipoteses_q13/opcoes_88_93b.txt`.
   - **3 trocas no bloco 88** (132.759 leituras, contra 4.233 com 2) não mudaram nenhuma das 60, nem no 88 nem até o 93. Tudo hipótese: nada é candidato a lote.
+- **Blocos 94 a 99, com as opções 2 (família A) e 4 (família B) juntas (2026-12-29, busca `olho93b`):** 30 vagas para cada. No juiz empatam: melhor −6,7 na A
+  e −6,9 na B. A B sai mais limpa: 29 de 30 sem mancha no trecho, contra 14 de 30 na A; contorno mediano 1,72 contra 0,38 (certas de −0,43 a 1,25).
+  A estampa não decide: 0,56 e 0,58, e só repetir a linha de cima dá 0,57. O brilho está dentro das certas nas duas (degrau 0,00 e −0,07; certas de −0,29 a +0,42).
+  - **Preferida, a B2:** só duas trocas novas, 2513 e 2548 (51 ao todo), juiz −7,2, estampa 0,60, degrau −0,05. Depois a A1: 2455, 2485, 2625, 2685, 2709 e 2751
+    (52 ao todo), juiz −7,6. As 8 estão em `logs/hipoteses_q13/opcoes_94_99b.txt`. Tudo hipótese: nada é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
