@@ -2622,6 +2622,13 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   A estampa não decide: 0,56 e 0,58, e só repetir a linha de cima dá 0,57. O brilho está dentro das certas nas duas (degrau 0,00 e −0,07; certas de −0,29 a +0,42).
   - **Preferida, a B2:** só duas trocas novas, 2513 e 2548 (51 ao todo), juiz −7,2, estampa 0,60, degrau −0,05. Depois a A1: 2455, 2485, 2625, 2685, 2709 e 2751
     (52 ao todo), juiz −7,6. As 8 estão em `logs/hipoteses_q13/opcoes_94_99b.txt`. Tudo hipótese: nada é candidato a lote.
+- **Blocos 100 a 105 pela B2 (2026-12-29, busca `olho99b`):** as 60 vêm de dois caminhos que se separam no bloco 100. O das trocas 2746 e 2831 tem 45 vagas,
+  todas com desvio de cor no bloco 100 (1,25 na melhor; limite 1,00); o das trocas 2748 e 2893 tem 15, nenhuma com mancha, e a melhor nota do juiz (−2,3 contra −3,7).
+  O contorno prefere o caminho manchado (1,73 contra 0,71): ele só olha brilho, e o indício não vê cor.
+  - **Atenção, está liso:** textura mediana 0,48 nas duas, abaixo de todas as fileiras certas (0,55 a 0,78); repetir a linha de cima dá 0,58.
+    A estampa não decide: 0,87 e 0,81, contra 0,87 só repetindo a linha de cima.
+  - **Preferida, a B3:** 2748, 2893 e 2985 (54 ao todo), juiz −5,2, textura 0,52, degrau −0,19 (certas de −0,18 a +0,45). Depois a B2: 2748, 2893 e 2981, juiz −4,8,
+    degrau −0,23. As 8 estão em `logs/hipoteses_q13/opcoes_100_105b.txt`. Tudo hipótese: nada é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
