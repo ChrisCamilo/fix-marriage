@@ -2598,6 +2598,17 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   1682, 1717, 1763, 1813, 1883, 1910 e 1977) tem degrau −0,07, textura 0,71 (certas 0,60 a 0,82), nenhuma mancha no trecho e 6 de 76 na fileira; juiz −18,7,
   contra −16,7 da antiga. **Contra ela:** estampa 0,02 (a antiga tinha 0,49; ao acaso, mediana 0,17). As 4 opções da B são as mesmas de antes. Melhorar no
   brilho era esperado, já que a busca passou a pedir isso; não é prova. Opções em `logs/hipoteses_q13/opcoes_82_87b.txt`. Nada é candidato a lote.
+- **Busca bloco a bloco 2,1 vezes mais rápida, com a mesma resposta (`feixe_r.py` e `q1c.c`, 2026-12-29, etapas 1 a 3 do plano aprovado):** os blocos 82 a 93
+  foram refeitos e as 60 hipóteses saíram iguais, na mesma ordem e com as mesmas notas, nos 12 blocos: 420 s antes, 198 s agora.
+  - **O maior ganho não estava no plano:** a imagem para a nota de contorno decodificava e devolvia os 14 quadros inteiros por hipótese, uns 17 s por bloco.
+    Agora só sai a tira das 7 fileiras do último quadro (`tira.py`), uns 3 s. Com 6 a 8 juntos, 0 erradas em 576. O jeito antigo errava 1 ou 2 em 100 em
+    paralelo; nos 6 casos em que se olhou onde, só depois de a leitura parar, em blocos que a busca não usa.
+  - **Repetidas:** cada processo calcula uma impressão do estado (CABAC, contextos, vizinhos e pontos já lidos); quem repete copia a resposta. No bloco 86,
+    10 de 60, todas com filhos idênticos, e nenhuma repetida escapou. Descartá-las para abrir vagas (`JUNTA=1`) não mudou nada no controle testado
+    (`ctl4`): a certa se perde no 3º bloco, antes de haver repetidas. Fica desligado.
+  - **Cortar pares sem chance: não serve.** Mesmo supondo no máximo 8 de nota por bloco (já se viu 9,1), nenhuma das 60 pode ser poupada no bloco 86: as
+    somas ficam a menos de 6 pontos umas das outras em cada família.
+  - **Processos juntos:** 6, 8 e 10 levam 15,2, 12,8 e 13,0 s no bloco 86. Fica em 8 (57 MB cada).
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
