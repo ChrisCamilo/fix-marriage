@@ -2528,6 +2528,9 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
 - **7 e 32, vistos com o usuário:** a olho, os blocos 43 e 44 ficam mais limpos que com 5 e 20 (4% da chance contra 33%). A melhor extensão com 4
   trocas, 7, 32, 37 e 43, tem nota 4,4 e aparência plausível até o MB 48; a leitura para no 53. Mas os MBs 46 a 48 tiram -4,4, -6,4 e -8,0,
   e com até 2 trocas a mais chegam só a -5,2 (as outras finalistas, 4,7 a 5,1). Não é candidato a lote.
+- **Seguir até o MB 51 não desempata:** das 6 melhores continuações de cada finalista em 46–48, a melhor em 49–51 (até 2 trocas em cada
+  trecho). Soma dos 9 MBs: 15/32/33 e 5/14/35/70 com 11,6, 11/22/78 com 11,2, 7/32/37/43 com 3,8. De 12 começos ao acaso, um tira 8,1 nos
+  MBs 49–51, mais que qualquer finalista. A de 15/32/33 com mais os bits 111 e 188 é a mais limpa a olho do 43 ao 48. Nada provado.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
