@@ -211,21 +211,24 @@ static inline float lim6(float v) { return v < -6 ? -6 : v > 6 ? 6 : v; }
 /* A nota do MB j da janela, com a imagem que le_imagem() deixou: log da razao certa/falsa.
  *   j      0 a 2
  *   S      as contas de le_conta()
+ * Depois da borda direita repete a ultima coluna, como no molde.
  * Devolve a nota; acima de zero, mais parecido com as leituras certas do treino. */
 static float nota(int j, const int *S) {
     static float x[40*40*2], c[20*20*2], y0[19*19*16], y1[9*9*32], z0[9*9*16], z1[4*4*32];
-    int X0 = col0*16 - 12 + 16*j, Y0 = fileira*16 - 24; float m = 0;
-    for (int i = 0; i < 24; i++) for (int k = 0; k < 40; k++) m += Yp[(Y0 + i)*passoY + X0 + k];
+    int X0 = col0*16 - 12 + 16*j, Y0 = fileira*16 - 24, X[40], XC[20]; float m = 0;
+    for (int k = 0; k < 40; k++) X[k] = X0 + k < 16*W ? X0 + k : 16*W - 1;
+    for (int k = 0; k < 20; k++) XC[k] = X0/2 + k < 8*W ? X0/2 + k : 8*W - 1;
+    for (int i = 0; i < 24; i++) for (int k = 0; k < 40; k++) m += Yp[(Y0 + i)*passoY + X[k]];
     m /= 960;
     for (int i = 0; i < 40; i++) for (int k = 0; k < 40; k++) {
         int o = (i*40 + k)*2; if (i >= 24 && k >= 28) { x[o] = x[o + 1] = 0; continue; }     /* o que ainda nao foi lido */
-        float v = Yp[(Y0 + i)*passoY + X0 + k]; x[o] = lim6((v - m)/2); x[o + 1] = lim6((v - molde[i][16*j + k])/2);
+        float v = Yp[(Y0 + i)*passoY + X[k]]; x[o] = lim6((v - m)/2); x[o + 1] = lim6((v - molde[i][16*j + k])/2);
     }
     for (int p = 0; p < 2; p++) {
-        const uint8_t *q = (p ? Vp : Up) + (fileira*8 - 12)*passoC + col0*8 - 6 + 8*j; float s = 0;
-        for (int i = 0; i < 12; i++) for (int k = 0; k < 20; k++) s += q[i*passoC + k];
+        const uint8_t *q = (p ? Vp : Up) + (fileira*8 - 12)*passoC; float s = 0;
+        for (int i = 0; i < 12; i++) for (int k = 0; k < 20; k++) s += q[i*passoC + XC[k]];
         s /= 240;
-        for (int i = 0; i < 20; i++) for (int k = 0; k < 20; k++) c[(i*20 + k)*2 + p] = i >= 12 && k >= 14 ? 0 : lim6(q[i*passoC + k] - s);
+        for (int i = 0; i < 20; i++) for (int k = 0; k < 20; k++) c[(i*20 + k)*2 + p] = i >= 12 && k >= 14 ? 0 : lim6(q[i*passoC + XC[k]] - s);
     }
     int f[9], b = nent - nsint;
     for (int i = 0; i < 9; i++) { int u = 0; while (u < ncorte[i] && corte[i][u] <= S[CONTA_DE[i]]) u++; f[i] = b + u; b += ncorte[i] + 1; }

@@ -249,6 +249,7 @@ def avanca(nome, d, blocos, op, fil=FILEIRA, col=COLUNA, certos=None, pos=None):
     fam = lambda t: next((f for f, b in d['familias'].items() if {INI + x for x in b} <= set(t)), '-'); soma = d['indicio']; V = op.vagas
     for _ in range(blocos):
         n = len(d['etapas']) - 1; c = col + n; j = n % 3; B = d['etapas'][-1]; t0 = time.time()
+        if c > 119: print('fim da fileira'); break
         if (fil, c - j) not in moldes: print('sem molde para o bloco %d' % c); break
         senha = os.path.join(PASTA, 'tmp', '%d_senha%d_' % (os.getpid(), c))
         def de(i): return op.exe, fita, troca(base, B[i][2]), fil, c - j, j, B[i][1], moldes[fil, c - j]
