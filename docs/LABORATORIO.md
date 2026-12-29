@@ -692,6 +692,26 @@ erro só no quadro não vale: ali o bit certo o leva até o fim.
 **Como se mediu:** o `mapa` sobre uma cópia temporária do MP4 com as versões no fim do arquivo, cada uma depois do seu
 IDR e do que ela referencia; sem dano, as cinco dão 8.160. O script é avulso (`logs/lab/recuo.py` e `recuo2.py`, só na máquina).
 
+## 14. A busca bloco a bloco do quadro 13: `feixe.py` e `feixe_bloco.c` (2026-12-29)
+
+**O que é:** a busca da fileira 54 do quadro 13, que anda um bloco por vez e guarda as 60 melhores hipóteses. O que ela achou está no
+`RASTREIO.md`; aqui fica só a ferramenta. **Tudo o que sai dela é hipótese:** nos controles da parede a leitura certa se perde no 3º bloco.
+
+```bash
+python tools/lab/feixe.py lista olho81b 87 5          # as 5 melhores do bloco 87, com `offset bit`
+python tools/lab/feixe.py novo olho93b olho81b 87 1   # busca nova, só com a 1ª da lista
+python tools/lab/feixe.py avanca olho93b 6 --tres 1   # seis blocos adiante (~15 s cada)
+python tools/lab/feixe.py controle 4 3 --tres 4       # o mesmo numa fileira boa, com erros plantados
+```
+
+- **O que fica só na máquina:** as redes do juiz, os moldes da parede e as buscas, em `logs/lab/feixe13/` (vêm de imagem da família). Sem essa
+  pasta a ferramenta não roda. O treino do juiz continua em roteiros avulsos, em `logs/lab/juiz13/`.
+- **Só serve ao quadro 13:** o cabeçalho, a fileira e o começo do dano estão fixos no topo do `feixe.py`.
+- **Depende da `avcodec-62.dll`:** o `feixe_bloco.c` congela o FFmpeg no meio do quadro. Com outra versão ele foi feito para parar com o código 6, em vez de errar calado (não testado).
+- **Prova:** os blocos 82 a 93 refeitos desde a partida dão as mesmas hipóteses que os roteiros avulsos, na mesma ordem e com os mesmos bits e notas,
+  nos 12 blocos; a soma muda na 6ª casa decimal, por arredondamento. O controle 4 também saiu igual nos 2 blocos comparados. As imagens das opções
+  e a cópia em `logs/hipoteses_q13/` ainda saem dos roteiros avulsos.
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em

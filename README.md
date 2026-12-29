@@ -197,6 +197,9 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         contra o `borda` em casos de dano plantado
       pixels_pb.py      a mesma evidência em B com os pixels crus, numa rede de
                         convolução em numpy
+      feixe.py          a busca bloco a bloco na fileira 54 do quadro 13, com
+                        feixe_bloco.c (até 3 trocas por bloco, com o FFmpeg
+                        congelado); dá hipóteses, não consertos
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração

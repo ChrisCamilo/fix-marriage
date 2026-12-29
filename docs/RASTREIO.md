@@ -2609,6 +2609,7 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   - **Cortar pares sem chance: não serve.** Mesmo supondo no máximo 8 de nota por bloco (já se viu 9,1), nenhuma das 60 pode ser poupada no bloco 86: as
     somas ficam a menos de 6 pontos umas das outras em cada família.
   - **Processos juntos:** 6, 8 e 10 levam 15,2, 12,8 e 13,0 s no bloco 86. Fica em 8 (57 MB cada).
+  - **O código está em `tools/lab/feixe.py` e `feixe_bloco.c`** (`LABORATORIO.md` §14), com a mesma resposta nos 12 blocos.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
