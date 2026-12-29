@@ -2525,6 +2525,9 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   imagem. Se o 44 está errado, o erro está em bits que a leitura já consumiu no 43. Aceitar o melhor de cada bloco e seguir trava ali.
 - **43 e 44 juntos, até 3 trocas:** 46.092 conjuntos. O primeiro (bits 5 e 20) tem 33% da chance, contra 5% do segundo; as chances valem só
   entre os testados. Não prova. Partindo dele, a melhor nota do 45 com 4 trocas ao todo foi -1,3. **Nada é candidato a lote.**
+- **7 e 32, vistos com o usuário:** a olho, os blocos 43 e 44 ficam mais limpos que com 5 e 20 (4% da chance contra 33%). A melhor extensão com 4
+  trocas, 7, 32, 37 e 43, tem nota 4,4 e aparência plausível até o MB 48; a leitura para no 53. Mas os MBs 46 a 48 tiram -4,4, -6,4 e -8,0,
+  e com até 2 trocas a mais chegam só a -5,2 (as outras finalistas, 4,7 a 5,1). Não é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
