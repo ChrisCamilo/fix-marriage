@@ -2514,6 +2514,19 @@ mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O
 - **Não coberto:** 5 trocas ou mais (o esperado são uns 5 erros no trecho).
 - Roteiro em `logs/lab/juiz13/` (`linha54.py`, `trecho.py`, `t54.py`, `controle54.py`, `q4.c`, `q4_54.py`, `q4_ctl.py`). **Não repetir até 4 trocas.**
 
+**Um bloco por vez, até 5 trocas: rápido, e aponta a certa em poucos casos (2026-12-28, pergunta do usuário).** Cada conjunto pesa pela
+nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mesma imagem.
+
+- **Controle, 25 blocos vizinhos (28 a 138 bits), erros sorteados a 3,5%, 1 ou mais no bloco:** a certa sai em primeiro em 3, todos com 1 erro só
+  (3 de 6), com chance de 47%, 53% e 79%. Com 2 erros, 0 de 5; com 3 ou mais, 0 de 14. Conjuntos de 3 e 4 trocas em amostra; 3 completas em
+  parte dos casos de até 2 erros.
+- **Bloco 43:** 258.701 conjuntos de 0 a 5 trocas (as de 5, amostra de 1 em 5), 55 s. A leitura de hoje fica com 81%; a segunda, com 3%.
+- **Mas o 44 não aceita essa leitura:** com o 43 como está, ele gasta 6 bits, tem nota -10,5, e nenhuma troca nesses 6 bits muda a
+  imagem. Se o 44 está errado, o erro está em bits que a leitura já consumiu no 43. Aceitar o melhor de cada bloco e seguir trava ali.
+- **43 e 44 juntos, até 3 trocas:** 46.092 conjuntos. O primeiro (bits 5 e 20) tem 33% da chance, contra 5% do segundo; as chances valem só
+  entre os testados. Não prova. Partindo dele, a melhor nota do 45 com 4 trocas ao todo foi -1,3. **Nada é candidato a lote.**
+- Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
+
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
 depois do dano (MB 44). Nas fileiras íntegras esses 11 MBs gastam 431 bits na média das 44–53 e 927 na das 51–53: a 3,5%, uns 15 a 32
 erros a acertar antes de chegar nela. Pular exige o estado do CABAC. Caso favorável, em 110 entradas nas fileiras 44–53, colunas 55–105,
