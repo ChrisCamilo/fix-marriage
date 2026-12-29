@@ -2531,6 +2531,10 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
 - **Seguir até o MB 51 não desempata:** das 6 melhores continuações de cada finalista em 46–48, a melhor em 49–51 (até 2 trocas em cada
   trecho). Soma dos 9 MBs: 15/32/33 e 5/14/35/70 com 11,6, 11/22/78 com 11,2, 7/32/37/43 com 3,8. De 12 começos ao acaso, um tira 8,1 nos
   MBs 49–51, mais que qualquer finalista. A de 15/32/33 com mais os bits 111 e 188 é a mais limpa a olho do 43 ao 48. Nada provado.
+- **A fileira 54 inteira, a olho e medida (pedido do usuário):** destoa o bloco cujo degrau de brilho, de cor ou de textura com o de cima passa do que
+  98% dos certos têm. Dos 76 MBs, destoam 53 hoje, 23 com 15/32/33/111/188 (o 1º só no MB 55) e 19 com
+  7/32/37/43/147/160/205/244; nos certos são 4,5%. Mas 6 trocas ao acaso também dão isso: das 195 de 300 que leem a fileira toda, 10% têm 26 ou menos, e a melhor,
+  13. Fileira mais lisa ou leitura mais longe não prova.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
