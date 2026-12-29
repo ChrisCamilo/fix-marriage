@@ -2481,7 +2481,7 @@ mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O
   estragada. O juiz novo já via as emendas sem suavização.
 - Roteiro em `logs/lab/juiz13/` (`br.py`, `juiz5.py`, `resumo5.py`).
 
-**Fileira 54: o dano começa no MB 44, e o primeiro trecho não abre com até 3 trocas, todas julgadas (2026-12-28, pedido do usuário).**
+**Fileira 54: o dano começa no MB 44, e o primeiro trecho não abre com até 4 trocas, todas julgadas (2026-12-28, pedido do usuário).**
 
 - **Onde começa:** o juiz passado MB a MB na leitura de hoje dá nota média de 4,9 nas colunas 37–40 e 6,1 nas 41–43, e cai para -12,9 na 44; as
   12 seguintes ficam todas negativas (média de 1,6 nas fileiras 48–53). O mapa de 48 KB põe o começo do bloco ruim no bit 246.848 do RBSP, no fim
@@ -2499,8 +2499,20 @@ mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O
   102); as outras cinco, de -9,1 a -5,1; oito tiradas do meio da lista, de -23,7 a -5,2. No máximo uma pode ser a certa, e um começo liso já
   favorece a continuação.
 - **Trechos certos também tiram nota baixa:** nos 14 vizinhos, sem erro nenhum, 7 somam menos de zero. A nota sozinha não reprova.
-- **Não coberto:** 4 trocas ou mais (o esperado são uns 5 erros no trecho).
-- Roteiro em `logs/lab/juiz13/` (`linha54.py`, `trecho.py`, `t54.py`, `controle54.py`). **Não repetir até 3 trocas.**
+- **4 trocas, todas (2026-12-28, pedido do usuário):** 7.953.206 conjuntos, em 3 min (os que não
+  chegariam a 1 nem com nota 6 em cada bloco que falta foram cortados antes do fim). A melhor nota sobe de 4,3 para 6,4 (bits 7, 21, 116 e
+  118); 101 passam de 4, em 32 famílias, e nenhuma se destaca. São 13 acima de 4 por milhão de conjuntos. Nos 14 vizinhos com 5 erros ou mais,
+  só com falsas, a mediana é 237 por milhão, e 11 dos 14 passam de 13; numa amostra de 1 em 200, 6 já têm falsa acima de 6,4.
+- **Controle com exatamente 4 erros:** a certa tira de -30,1 a 16,5, abaixo de zero em 7 dos 14 e abaixo de 6,4 em 9. Só em 4 a amostra de 1 em 200 não
+  tem falsa acima dela (em 2 desses, por 0,1 ou menos); em 2 dos de nota negativa não dá para saber, porque só se guardou de 0 para cima. Mesmo com a certa na
+  lista, na maioria das vezes a nota não a aponta.
+- **Continuação nos MBs 46–48, até 2 trocas:** nas 24 melhores famílias, a melhor é 4,9 (5, 14, 35, 70); em 24 ao acaso, -0,5. A de 3
+  trocas do usuário (11, 22, 78) tem 5,1, agora com a lista inteira. Não desempata. **Nada é candidato a lote.**
+- **Como ficou rápido:** `q4.c` congela o FFmpeg no fim da fileira 53 (fibra, pilha e heap guardados) e só lê dali em diante; a nota de cada
+  bloco é guardada por prefixo de trocas. As 171.716 notas de 3 trocas saem iguais (diferença até 0,0005) em 14 s; 600 das de 4, refeitas pelo
+  caminho antigo, também (0,0003). O ponto de volta (`k=4`) vale só para a avcodec-62.dll desta máquina.
+- **Não coberto:** 5 trocas ou mais (o esperado são uns 5 erros no trecho).
+- Roteiro em `logs/lab/juiz13/` (`linha54.py`, `trecho.py`, `t54.py`, `controle54.py`, `q4.c`, `q4_54.py`, `q4_ctl.py`). **Não repetir até 4 trocas.**
 
 **Com poucos erros o juiz funciona (2026-12-28, pedido do usuário), mas não há quadro real para ele.** Nos mesmos 47
 pontos, 1, 2 ou 3 erros plantados em 3 MBs (176 bits na parede, 128 no homem, medianas). Candidatos: todos os
