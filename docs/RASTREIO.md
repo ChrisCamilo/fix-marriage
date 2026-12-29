@@ -2566,6 +2566,12 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   trocas ao todo) deixa 8 de 76 blocos destoando. Mas a estampa segue sem apoiar: a melhor das 60 tira 0,16, as certas de 0,07 a 0,74, e 10% das
   leituras ao acaso passam de 0,21. O contorno das hipóteses (0,40 na mediana; certas de −0,63 a 1,59) não conta como confirmação, porque a
   busca escolheu por ele. Controles na parede (fileiras 51 e 53): a certa dura até o 2º bloco e se perde no 3º. Nada é candidato a lote.
+- **Blocos 76 a 81 com as opções 3 e 5 juntas (pedido do usuário, 2026-12-29):** metade das 60 vagas para cada família (`feixe_f.py`), todas sem
+  mancha no trecho. O juiz prefere a família da 3 (−17,2 contra −23,3; na partida, −18,4 contra −21,1). A estampa subiu (0,69 na mediana da
+  família 3, 0,61 na da 5; certas de 0,15 a 0,70; 10% das leituras ao acaso acima de 0,48), **mas só repetir a linha de cima já dá 0,64 na 54**,
+  e a busca escolhe olhando o contorno. Teste limpo, com o contorno desligado (`PESO=0`): 0,48 na família 3 e 0,62 na 5. Ou seja, o
+  juiz aponta a 3, a estampa sem viés aponta a 5, e nada prova nenhuma. São 35 trocas na opção 1 (família 3) e 37 na 5 (família 5).
+  Roteiros: `opcoes_f.py`, `flores2.py`, `limpo.py`; opções em `logs/hipoteses_q13/opcoes_76_81.txt`. Nada é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
