@@ -2559,6 +2559,13 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   sem troca nenhuma, já tira 0,78 ali, então o 0,86 da opção 4 quase não vale como indício. No caminho todo (55–69) a opção 1 tira 0,32, as
   certas de 0,36 a 0,50 e a melhor ao acaso 0,29, mas ela foi escolhida entre muitas olhando esse mesmo guia. O guia agora vai até o fim da
   parede (`guia2.py`: em 6 blocos, certa 0,44 a 0,66 na mediana, outro lugar da parede até 0,08). Roteiros: `opcoes3.py`, `guia_caminho.py`.
+- **Blocos 70 a 75 com o contorno das flores como indício, não prova (pedido do usuário, 2026-12-29):** nota nova (`contorno.py`: estampa, bordas e
+  textura em 3 blocos), que separa fileira certa de leitura errada mas lisa com 0,76 fora do treino (0,5 é sorte; 0,67 a 0,81 por fileira). A borda
+  que atravessa a divisa, sozinha, não separa (0,40 e 0,45). Na busca (`feixe_c.py`), 30 das 60 vagas ficam só pelo juiz e 30 por juiz mais
+  contorno, com peso limitado. A partir da opção 2 de 64–69: 60 hipóteses sem mancha no trecho; a opção 3 (mais 1074, 1105, 1154, 1210 e 1297; 32
+  trocas ao todo) deixa 8 de 76 blocos destoando. Mas a estampa segue sem apoiar: a melhor das 60 tira 0,16, as certas de 0,07 a 0,74, e 10% das
+  leituras ao acaso passam de 0,21. O contorno das hipóteses (0,40 na mediana; certas de −0,63 a 1,59) não conta como confirmação, porque a
+  busca escolheu por ele. Controles na parede (fileiras 51 e 53): a certa dura até o 2º bloco e se perde no 3º. Nada é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
