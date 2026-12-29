@@ -2514,6 +2514,23 @@ mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O
 - **Não coberto:** 5 trocas ou mais (o esperado são uns 5 erros no trecho).
 - Roteiro em `logs/lab/juiz13/` (`linha54.py`, `trecho.py`, `t54.py`, `controle54.py`, `q4.c`, `q4_54.py`, `q4_ctl.py`). **Não repetir até 4 trocas.**
 
+**Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
+depois do dano (MB 44). Nas fileiras íntegras esses 11 MBs gastam 431 bits na média das 44–53 e 927 na das 51–53: a 3,5%, uns 15 a 32
+erros a acertar antes de chegar nela. Pular exige o estado do CABAC. Caso favorável, em 110 entradas nas fileiras 44–53, colunas 55–105,
+sem dano: posição, motor e vizinhos certos, e só os contextos trocados.
+
+| contextos | diferem do certo (mediana) | entradas sem nem o 1º MB certo | com 3 MBs certos ou mais |
+|---|---|---|---|
+| certos (controle) | 0 | 0 de 110 | 110 |
+| de 1 MB antes | 20 | 107 | 0 |
+| de 11 MBs antes (o que se tem na 54) | 82 | 109 | 0 |
+| da fileira de cima | 136 | 109 | 0 |
+| certos, 1 errado por 1 estado | 1 | 89 | 10 |
+| certos, 3 errados por 1 estado | 3 | 108 | 1 |
+
+Igual ao 2333 e ao 3397 ("Retomar a leitura no trecho limpo"), agora num P e com distância curta. E na 54 a parede também está no bloco
+ruim: mesmo entrando certo, sobrariam ~5 erros a cada 3 MBs. Roteiro em `logs/lab/juiz13/pula.c`. **Não repetir.**
+
 **Com poucos erros o juiz funciona (2026-12-28, pedido do usuário), mas não há quadro real para ele.** Nos mesmos 47
 pontos, 1, 2 ou 3 erros plantados em 3 MBs (176 bits na parede, 128 no homem, medianas). Candidatos: todos os
 conjuntos de até esse número de trocas que passam na sintaxe. Juiz com molde, sintaxe e cor, 3 redes, sem ajuste novo:
