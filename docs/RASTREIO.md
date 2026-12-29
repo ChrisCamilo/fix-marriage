@@ -3239,6 +3239,23 @@ bits, com uns 11 erros esperados a 3,5%.
   porque a cadeia deles está quebrada. **Não repetir até 4.**
 - **Para rodar:** `ZONA=400 ./leitor_pb.exe busca <rbsp> 56 <qp> 1 0 <n0> <n1> 4 0 0`, com o rbsp do `guia_pb.py lista`.
 
+**765 e 2792, busca em feixe pelo trecho ruim com a prova no trecho limpo: reprovada no controle, não rodada neles (2026-12-29).** A
+ideia: andar de 8 em 8 bits do fim da tarja ao bit 400, até 3 trocas por passo, guardar as melhores pela sintaxe e pelo número de
+trocas, e ler o trecho limpo com cada sobrevivente. Erros plantados em B íntegros das ilhas:
+
+| erros | hipóteses vivas | resultado |
+|---|---|---|
+| 1% (1 a 4 erros) | 20 mil, sem a sintaxe | achou 3 de 5; perdeu uma com 2 erros e a de 4 |
+| 3,5% (5 a 15 erros) | 100 mil, sem a sintaxe | 0 de 6: a certa se perde entre os bits 40 e 152 dos ~307 |
+| 3,5% | 20 mil, com a sintaxe | 0 de 14: entre os bits 32 e 168 |
+
+- **A sintaxe não serve de guia ali:** ajustada na cópia (1.407 B, 214 mil MBs), a evidência por bit no filme sai -0,007 e -0,002; ajustada num grupo
+  de GOPs do filme e medida no outro, também negativa. Sem guia, o feixe vira a busca por número de trocas.
+- **O tamanho da conta:** em 307 bits a 3,5%, até 5 erros é 4% de chance (2 × 10¹⁰ combinações); até 8, 25% (2 × 10¹⁵).
+- **Ler até o fim não aponta uma combinação só:** com 1 ou 2 erros plantados, 36 a 39 das 20 mil sobreviventes fecham. São a certa e outras com
+  trocas a mais que não descarrilam a leitura. Os controles de 2026-12-26 só tinham testado o número exato de trocas.
+- **Não repetir** sem uma pista nova que valha uns 0,2 bit por bit. Roteiros em `logs/lab/guiada/`.
+
 **Os 17 quebrados sem nenhum byte em bloco ruim do mapa: até 3 trocas, nenhum fecha (2026-12-28).** São B: 628, 629,
 641, 915, 934, 1083, 1084, 1305, 1354, 1361, 1636, 2027, 2393, 2521, 2632, 2676 e 3268. Todas as combinações de 3 trocas
 até o bit 600 do RBSP: 344 mil a 9,5 milhões por quadro, 0,5 a 3 s cada; melhor MB entre 1.247 e 1.705 (4.648 no 2393).
