@@ -292,7 +292,7 @@ static void julga(int n) {
     int o[NSINT]; P w = le_com(n, o);
     if (w.morto || w.pos > fim || (n && troca.t[n - 1] >= w.pos)) return;
     le_imagem(n, troca.t); validas++;
-    if (validas <= 400 || validas % 4000 == 0) aprende();
+    if (validas <= 150 || validas % 500 == 0) aprende();     /* cada aprende() rele o heap: com 400 seguidas era 40% do tempo */
     float z = nota(janela_j, o); int r[6] = { -1, -1, -1, -1, -1, (int)(w.pos - no_bloco.pos) };
     for (int i = 0; i < n; i++) r[i] = troca.t[i] - ini;
     fwrite(r, 4, 6, saida); fwrite(&z, 4, 1, saida);
