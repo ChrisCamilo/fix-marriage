@@ -116,10 +116,14 @@ def comecos(exe, r, mb):
     finally: os.remove(f)
 
 
-def le_bloco(exe, fita, r, fil, col, j, ini, molde, k, nome, senha):
+class Demora(Exception): """Uma parte com 3 trocas passou do tempo."""
+
+
+def le_bloco(exe, fita, r, fil, col, j, ini, molde, k, nome, senha=None, parte=(0, 1)):
     """Todas as leituras do MB col+j com ate k trocas. r: o RBSP da hipotese; ini: o bit em que o MB comeca.
-    Devolve (registros, impressao); registros None = repetida, outro processo tem a resposta."""
-    d = os.path.join(PASTA, 'tmp', '%d_%s_' % (os.getpid(), nome)); fim = ini + 200; arq = {x: d + x for x in ('pacotes', 'rbsp', 'molde', 'saida')}
+    parte: (qual, de quantas), para repartir o trabalho. Devolve (registros, impressao); registros None = repetida, outro
+    processo tem a resposta. Com 3 trocas, passar de 90 s levanta Demora."""
+    d = os.path.join(PASTA, 'tmp', '%d_%s_%d_' % (os.getpid(), nome, parte[0])); fim = ini + 200; arq = {x: d + x for x in ('pacotes', 'rbsp', 'molde', 'saida')}
     open(arq['rbsp'], 'wb').write(r); molde.astype(np.float32).tofile(arq['molde'])
     open(arq['pacotes'], 'wb').write(b''.join(struct.pack('i', len(x)) + x for x in fita.antes + [fita.quadro(r, fim//8 + 80)]))
     travou = 0
@@ -127,9 +131,9 @@ def le_bloco(exe, fita, r, fil, col, j, ini, molde, k, nome, senha):
         for vez in range(4):
             if os.path.exists(arq['saida']): os.remove(arq['saida'])
             cmd = [exe, 'busca', arq['pacotes'], arq['rbsp'], os.path.join(PASTA, 'redes.bin'), arq['molde'], *SLICE, str(fil*120 + col), str(j), str(ini), str(fim), str(k), arq['saida']]
-            try: p = subprocess.run(cmd + ([senha + '%d_' % k] if vez == 0 else []), capture_output=True, text=True, timeout=45 if k >= 3 else 20)
-            except subprocess.TimeoutExpired:           # ha leitura que trava o decodificador; com 3 trocas pode ser so demora
-                if k >= 3: k = 2; continue
+            try: p = subprocess.run(cmd + [senha if senha and vez == 0 else '-', *map(str, parte)], capture_output=True, text=True, timeout=90 if k >= 3 else 20)
+            except subprocess.TimeoutExpired:           # ha leitura que trava o decodificador
+                if k >= 3: raise Demora
                 travou += 1
                 if travou < 2: continue
                 print('   PULADA: a hipotese %s travou o decodificador 2 vezes' % nome, flush=True); return np.zeros(0, REGISTRO), 'morta' + nome
@@ -140,6 +144,16 @@ def le_bloco(exe, fita, r, fil, col, j, ini, molde, k, nome, senha):
         for f in arq.values():
             if os.path.exists(f): os.remove(f)
     raise SystemExit('o feixe_bloco caiu: %s' % p)
+
+
+def le_com_tres(ex, partes, nome, *resto):
+    """O le_bloco com ate 3 trocas, repartido em `partes` processos pelo executor ex; se demorar, fica com 2 trocas e avisa.
+    resto: de exe a molde. Devolve o mesmo que o le_bloco, na ordem de um processo so."""
+    F = [ex.submit(le_bloco, *resto, 3, nome, None, (p, partes)) for p in range(partes)]
+    try: R = [f.result() for f in F]
+    except Demora: print('   CORTADA: a hipotese %s passou de 90 s com 3 trocas; fica com 2' % nome, flush=True); return ex.submit(le_bloco, *resto, 2, nome).result()
+    y = np.concatenate([r[0] for r in R]); t = y['t']
+    return y[np.lexsort([t[:, i] for i in range(4, -1, -1)] + [(t >= 0).sum(1)])], R[0][1]
 
 
 # ---- o indicio: contorno, liso e brilho, na imagem em meia resolucao ----
@@ -237,8 +251,10 @@ def avanca(nome, d, blocos, op, fil=FILEIRA, col=COLUNA, certos=None, pos=None):
         n = len(d['etapas']) - 1; c = col + n; j = n % 3; B = d['etapas'][-1]; t0 = time.time()
         if (fil, c - j) not in moldes: print('sem molde para o bloco %d' % c); break
         senha = os.path.join(PASTA, 'tmp', '%d_senha%d_' % (os.getpid(), c))
-        def um(i): return le_bloco(op.exe, fita, troca(base, B[i][2]), fil, c - j, j, B[i][1], moldes[fil, c - j], 3 if i < op.tres else 2, '%s_%d' % (nome, i), senha)
-        with ThreadPoolExecutor(op.processos) as ex: R = list(ex.map(um, range(len(B))))
+        def de(i): return op.exe, fita, troca(base, B[i][2]), fil, c - j, j, B[i][1], moldes[fil, c - j]
+        with ThreadPoolExecutor(op.processos) as ex:
+            R = [le_com_tres(ex, op.processos, '%s_%d' % (nome, i), *de(i)) for i in range(min(op.tres, len(B)))]
+            R += ex.map(lambda i: le_bloco(*de(i), 2, '%s_%d' % (nome, i), senha), range(len(R), len(B)))
         for f in glob.glob(glob.escape(senha) + '*'): os.remove(f)
         dono = {(i < op.tres, h): y for i, (y, h) in enumerate(R) if y is not None}; repetidas = sum(y is None for y, _ in R)
         R = [dono[i < op.tres, h] if y is None else y for i, (y, h) in enumerate(R)]; t1 = time.time(); H = []

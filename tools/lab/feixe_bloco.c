@@ -3,7 +3,7 @@
  *
  * uso: feixe_bloco pos <rbsp> <bit0> <qp> <n0> <mb_fim>
  *        imprime o bit do RBSP em que comeca cada MB, um por linha, ate mb_fim ou ate a leitura morrer
- *      feixe_bloco busca <pacotes> <rbsp> <redes> <molde> <bit0> <qp> <n0> <mb> <j> <ini> <fim> <trocas> <saida> [senha]
+ *      feixe_bloco busca <pacotes> <rbsp> <redes> <molde> <bit0> <qp> <n0> <mb> <j> <ini> <fim> <trocas> <saida> [senha] [parte partes]
  *        pacotes  o que o FFmpeg recebe, do IDR ao quadro alvo: int32 tamanho + bytes (Annex B), por pacote
  *        rbsp     o RBSP do quadro alvo, ja com as trocas da hipotese
  *        redes    as 3 redes do juiz (feito fora daqui; fica em logs/lab/feixe13)
@@ -15,7 +15,8 @@
  *        saida    registros de 28 bytes: int32 t[5] (posicao da troca - ini; -1 = nao ha), int32 bits lidos,
  *                 float32 nota
  *        senha    prefixo de arquivo: quem primeiro cria <senha><impressao> faz a conta; outro processo com a
- *                 mesma impressao sai na hora com codigo 7 (feixe.py copia a resposta)
+ *                 mesma impressao sai na hora com codigo 7 (feixe.py copia a resposta); - = sem senha
+ *        parte    de 0 a partes-1: so um pedaco do trabalho, repartido pela 2a troca; as partes somadas dao tudo
  *        imprime  leituras_validas impressao
  *        codigos  0 certo; 3 a hipotese morre antes do bloco; 7 repetida; outros: falha do congelamento
  *
@@ -273,7 +274,7 @@ static uint64_t impressao(const P *s, int j) {
     return h;
 }
 
-static P no_bloco; static T troca; static long ini, fim, validas; static int janela_j; static FILE *saida;
+static P no_bloco; static T troca; static long ini, fim, validas, conta_parte; static int janela_j, parte, partes = 1; static FILE *saida;
 
 /* Le o bloco com as n primeiras trocas de `troca`.
  *   n      quantas valem
@@ -297,11 +298,11 @@ static void julga(int n) {
 /* Todas as escolhas de trocas em ordem crescente: cada uma fica entre a anterior e o fim da leitura que ela muda.
  *   d      quantas ja estao escolhidas
  *   n      quantas ao todo
- * Devolve nada. */
+ * So segue as da sua parte (ver o uso). Devolve nada. */
 static void escolhe(int d, int n) {
     if (d == n) { julga(n); return; }
     int o[NSINT]; long l = le_com(d, o).pos; if (l > fim) l = fim;
-    for (long t = d ? troca.t[d - 1] + 1 : ini; t < l; t++) { troca.t[d] = t; escolhe(d + 1, n); }
+    for (long t = d ? troca.t[d - 1] + 1 : ini; t < l; t++) { if (d == (n > 1) && conta_parte++ % partes != parte) continue; troca.t[d] = t; escolhe(d + 1, n); }
 }
 
 /* Os dois modos do uso. Devolve o codigo de saida descrito no topo. */
@@ -333,12 +334,13 @@ int main(int c, char **v) {
 
     while (s.mb < mb + janela_j) { le_mb(&s); if (s.morto) return 3; }
     no_bloco = s; uint64_t h = impressao(&s, janela_j);
-    if (c > 15) {
+    if (c > 17) { parte = atoi(a[10]); partes = atoi(a[11]); }
+    if (c > 15 && strcmp(a[9], "-")) {
         char nome[600]; snprintf(nome, sizeof nome, "%s%016llx", a[9], (unsigned long long)h);
         HANDLE q = CreateFileA(nome, GENERIC_WRITE, 0, 0, CREATE_NEW, 0, 0);
         if (q == INVALID_HANDLE_VALUE && GetLastError() == ERROR_FILE_EXISTS) { printf("0 %llu\n", (unsigned long long)h); fflush(stdout); ExitProcess(7); }
         CloseHandle(q);
     }
-    for (int i = 0; i <= k; i++) escolhe(0, i);
+    for (int i = parte ? 1 : 0; i <= k; i++) escolhe(0, i);
     fclose(saida); printf("%ld %llu\n", validas, (unsigned long long)h); fflush(stdout); ExitProcess(0);
 }
