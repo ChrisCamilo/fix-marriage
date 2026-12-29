@@ -2549,6 +2549,10 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   outro lugar da parede, 0,04. Das 60 hipóteses, a mediana é 0,61 e só uma passa de 0,70: a opção 4 (mais 621, 628 e 653), com 0,86. Mas
   só repetir a linha de cima já dá 0,71: é indício fraco, e vale só se as 15 trocas anteriores estiverem certas. Nada é candidato a lote.
   Roteiros: `guia.py`, `guia_ctl.py`, `opcoes.py`; opções em `logs/hipoteses_q13/opcoes_58_60.txt`.
+- **Blocos 61 a 63, a partir da opção 4, escolhida pelo usuário (2026-12-29):** 60 hipóteses, 15 sem mancha nos 3 blocos. A opção 1 (mais 726, 738,
+  831 e 842; 22 trocas ao todo) é a mais limpa a olho e na estampa, com 0,34; a leitura certa tira de 0,31 a 0,71 nessa coluna, e repetir a linha de
+  cima, 0,11. Na fileira inteira destoam 18 de 76 (53 no original, 23 na partida), mas 6 trocas ao acaso já chegaram a 13. Nada provado, nada
+  é candidato a lote. Roteiros: `opcoes2.py`, `largura.py`, `moldeh61.py`; opções em `logs/hipoteses_q13/opcoes_61_63.txt`.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
