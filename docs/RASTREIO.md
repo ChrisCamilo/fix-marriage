@@ -2543,6 +2543,12 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   outra no 3º), porque a certa tira nota pior que as falsas: −14,5 contra −0,4, −36,3 contra 3,8, −41,4 contra −5,6 e −54,7 contra 3,3.
   Chegar à parede com imagem lisa é o que a busca faz também quando erra. As 10 melhores de cada MB ficam em `logs/hipoteses_q13/`
   (fora do git), como hipóteses. Roteiros: `feixe.py`, `q1b.c`, `feixe_verdade.py`, `guarda.py`, `chegada.py`.
+- **Blocos 58 a 60, para o usuário escolher a olho (2026-12-29):** a partir da melhor até o 57 (15/32/33/111/188 mais 10 trocas), 60 hipóteses e
+  8 opções bem diferentes lado a lado. Guia novo: a estampa da parede achada mais acima no próprio 13, com a continuação para baixo. Em 60
+  janelas de 3 blocos certos (fileiras 48–53) ele parece com a leitura certa 0,45 na mediana (na coluna 58, de 0,43 a 0,79); com um pedaço de
+  outro lugar da parede, 0,04. Das 60 hipóteses, a mediana é 0,61 e só uma passa de 0,70: a opção 4 (mais 621, 628 e 653), com 0,86. Mas
+  só repetir a linha de cima já dá 0,71: é indício fraco, e vale só se as 15 trocas anteriores estiverem certas. Nada é candidato a lote.
+  Roteiros: `guia.py`, `guia_ctl.py`, `opcoes.py`; opções em `logs/hipoteses_q13/opcoes_58_60.txt`.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
