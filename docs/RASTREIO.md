@@ -2629,6 +2629,15 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
     A estampa não decide: 0,87 e 0,81, contra 0,87 só repetindo a linha de cima.
   - **Preferida, a B3:** 2748, 2893 e 2985 (54 ao todo), juiz −5,2, textura 0,52, degrau −0,19 (certas de −0,18 a +0,45). Depois a B2: 2748, 2893 e 2981, juiz −4,8,
     degrau −0,23. As 8 estão em `logs/hipoteses_q13/opcoes_100_105b.txt`. Tudo hipótese: nada é candidato a lote.
+- **Blocos 106 a 111 pela B3 (família A) e B2 (família B) juntas (2026-12-29, busca `olho105b`):** 59 das 60 sem mancha; melhor juiz 11,6 na A e 8,4 na B.
+  - **O juiz sobe e a imagem fica lisa:** a soma foi de −5 a +11 em seis blocos, com textura mediana 0,32; as certas têm de 0,64 a 0,85. A estampa equivalente
+    em outros lugares da parede explica só parte (`liso_guia.py`): prevê para a 54 0,35, e para as certas de 0,39 a 0,46, que na verdade têm 1,5 a 2 vezes isso;
+    pela mesma conta, a 54 deveria ter uns 0,5 a 0,7. Nota alta aqui não é sinal de acerto.
+  - **Descontar o liso não resolve:** a mesma busca com `--indicio liso` (`olho105l`) dá mediana 0,31 e quase as mesmas hipóteses. Nenhuma com textura normal
+    sobrevive às 60 vagas. **Não repetir com esse desconto.**
+  - **Preferida, a A1:** trocas novas 3057, 3148, 3216 e 3331 (58 ao todo), juiz 11,6, textura 0,46 (a maior), degrau +0,32 (certas de −0,26 a +0,53).
+    Depois a A2: 3074, 3105, 3224, 3247 e 3431 (59 ao todo), juiz 10,3, textura 0,30. As 8 estão em `logs/hipoteses_q13/opcoes_106_111b.txt`.
+    Tudo hipótese: nada é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
