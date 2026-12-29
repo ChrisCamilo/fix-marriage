@@ -2610,6 +2610,13 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
     somas ficam a menos de 6 pontos umas das outras em cada família.
   - **Processos juntos:** 6, 8 e 10 levam 15,2, 12,8 e 13,0 s no bloco 86. Fica em 8 (57 MB cada).
   - **O código está em `tools/lab/feixe.py` e `feixe_bloco.c`** (`LABORATORIO.md` §14), com a mesma resposta nos 12 blocos.
+- **Blocos 88 a 93 refeitos pela nova A1 (2026-12-29, busca `olho87b`, com desconto de brilho):** 53 das 60 não têm mancha no trecho. Juiz da melhor −14,3
+  (−18,7 no fim do 87; −23,6 pelo caminho antigo). Medianas das 60, entre parênteses as fileiras certas 48 a 53: estampa 0,61 (0,28 a 0,62; só repetir a linha
+  de cima já dá 0,61, então não decide), textura 0,59 (0,56 a 0,82), degrau de brilho +0,08 (−0,10 a +0,11), escuro que continua 68% (65 a 88%). O clareamento não voltou.
+  - **Preferida, a opção 2:** trocas novas 2118, 2192, 2236 e 2304 (46 ao todo), juiz −15,2, degrau +0,04, textura 0,71, a pétala segue escura até embaixo.
+    Depois a 4: 2150, 2168, 2207, 2240, 2328, 2384 e 2469 (49 ao todo), juiz −18,1, degrau +0,01, 86% do escuro continua.
+  - A 1, a primeira do juiz, clareia mais que as certas (+0,23): de novo o juiz sozinho não escolhe bem. As 8 estão em `logs/hipoteses_q13/opcoes_88_93b.txt`.
+  - **3 trocas no bloco 88** (132.759 leituras, contra 4.233 com 2) não mudaram nenhuma das 60, nem no 88 nem até o 93. Tudo hipótese: nada é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
