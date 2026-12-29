@@ -2587,6 +2587,17 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   (22%) repetem outra, e o maior grupo tem 8. Não foi conferido se o estado do CABAC também coincide, condição para poder juntá-las.
 - **Falha corrigida no `feixe_f.py`:** arquivo temporário de uma corrida interrompida podia ser lido pela seguinte. Agora cada corrida tem os seus, com
   limite de tempo por hipótese. As 8 opções de 88–93 foram refeitas bloco a bloco (`integra_op.py`): notas e tamanhos iguais aos guardados.
+- **A fileira 54 clareia nos blocos 82 a 87 (visto pelo usuário, medido em 2026-12-29):** degrau = brilho médio do bloco menos o das 8 linhas de
+  cima. Em 82–87 a A1 e a B2 sobem 0,35 e 0,34 níveis; só 5% das janelas de 6 blocos das fileiras 30 a 53 sobem tanto. Onde o desenho de cima
+  é escuro, 0% das colunas segue escuro nas duas (certas: mediana 85%, 5% ficam em 38% ou menos). A cor também sai um pouco em 55–60 (U −0,19; 3% das
+  janelas certas caem tanto).
+- **Como indício, o brilho é fraco:** nos 6 controles, a certa tem degrau menor que quase todas as falsas em 3 (0, 1 e 0 de 60 ganham dela), fica no meio
+  em 2 (28 e 24) e perde em 1 (59). "Escuro continua escuro" não separou em trechos de 3 blocos. Entra só com desconto de até 1 ponto cada, na metade das
+  vagas que já olha o contorno (`BRILHO=1` no `feixe_f.py`), no lugar do desconto de bloco liso.
+- **82 a 87 refeitos com esse desconto:** a mediana do degrau das 60 cai de 0,34 para 0,09, e a do escuro que continua sobe de 6% para 67%. A nova A1 (mais
+  1682, 1717, 1763, 1813, 1883, 1910 e 1977) tem degrau −0,07, textura 0,71 (certas 0,60 a 0,82), nenhuma mancha no trecho e 6 de 76 na fileira; juiz −18,7,
+  contra −16,7 da antiga. **Contra ela:** estampa 0,02 (a antiga tinha 0,49; ao acaso, mediana 0,17). As 4 opções da B são as mesmas de antes. Melhorar no
+  brilho era esperado, já que a busca passou a pedir isso; não é prova. Opções em `logs/hipoteses_q13/opcoes_82_87b.txt`. Nada é candidato a lote.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
