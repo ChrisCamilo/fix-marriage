@@ -2578,6 +2578,15 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   82–87 as fileiras certas têm de 0,60 a 0,82, a A de 0,27 a 0,35 e a B de 0,44 a 0,54; em 61–69, certas de 0,42 a 0,50 e o nosso caminho 0,23. A
   busca escolhe blocos lisos demais, e as folhas escuras somem. De 37 a 44 trocas ao todo. Opções em
   `logs/hipoteses_q13/opcoes_82_87.txt`. Nada é candidato a lote.
+- **Blocos 88 a 93, da A1 e da B2 de 82–87 (pedido do usuário, 2026-12-29):** o juiz agora empata as famílias (A −24,1, B −23,6): a A levou −9,2 num
+  bloco só, o 88, em todas as opções mostradas. Sem mancha no trecho em 27 de 30 na A e 27 de 30 na B. A estampa não decide: opções de 0,53 a 0,70,
+  e repetir a linha de cima já dá 0,61. **O desconto de bloco liso** (até 1 ponto, só nas vagas do contorno) **quase não mudou nada:** textura
+  mediana 0,63 na A com e sem ele, 0,71 contra 0,68 na B; as certas têm de 0,56 a 0,82, então este trecho já sairia menos liso. De 41 a 47 trocas
+  ao todo. Opções em `logs/hipoteses_q13/opcoes_88_93.txt`. Nada é candidato a lote.
+- **Vagas repetidas na busca (2026-12-29, `repetidas.py`):** das 60 hipóteses do bloco 93, 47 são diferentes em imagem e ponto de leitura; 13 vagas
+  (22%) repetem outra, e o maior grupo tem 8. Não foi conferido se o estado do CABAC também coincide, condição para poder juntá-las.
+- **Falha corrigida no `feixe_f.py`:** arquivo temporário de uma corrida interrompida podia ser lido pela seguinte. Agora cada corrida tem os seus, com
+  limite de tempo por hipótese. As 8 opções de 88–93 foram refeitas bloco a bloco (`integra_op.py`): notas e tamanhos iguais aos guardados.
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
