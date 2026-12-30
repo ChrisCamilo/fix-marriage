@@ -700,14 +700,16 @@ IDR e do que ela referencia; sem dano, as cinco dão 8.160. O script é avulso (
 ```bash
 python tools/lab/feixe.py lista olho81b 87 5          # as 5 melhores do bloco 87, com `offset bit`
 python tools/lab/feixe.py novo olho93b olho81b 87 1   # busca nova, só com a 1ª da lista
-python tools/lab/feixe.py avanca olho93b 6 --tres 1   # seis blocos adiante (~15 s cada)
+python tools/lab/feixe.py avanca olho93b 6            # seis blocos adiante (~2 s cada; com --tres 60, ~14 s)
 python tools/lab/feixe.py controle 4 3 --tres 4       # o mesmo numa fileira boa, com erros plantados
 ```
 
 - **O que fica só na máquina:** as redes do juiz, os moldes da parede e as buscas, em `logs/lab/feixe13/` (vêm de imagem da família). Sem essa
   pasta a ferramenta não roda. O treino do juiz continua em roteiros avulsos, em `logs/lab/juiz13/`.
 - **Só serve ao quadro 13:** o cabeçalho, a fileira e o começo do dano estão fixos no topo do `feixe.py`.
-- **Depende da `avcodec-62.dll`:** o `feixe_bloco.c` congela o FFmpeg no meio do quadro. Com outra versão ele foi feito para parar com o código 6, em vez de errar calado (não testado).
+- **Quem monta a imagem é o `monta_p.h`** (desde 2026-12-30), só o bloco que se lê; o FFmpeg só faz as 3 referências, uma vez. Não faz o filtro de borda,
+  que no QP 10 deste quadro não age; se o cabeçalho pedir outra coisa, o `feixe.py` para.
+- **Mexeu nesses arquivos? Rodar `python tools/testes/confere_feixe.py`** (~8 s): 21 casos contra a referência, notas que não dependem da ordem e a peneira.
 - **Prova:** os blocos 82 a 93 refeitos desde a partida dão as mesmas hipóteses que os roteiros avulsos, na mesma ordem e com os mesmos bits e notas,
   nos 12 blocos; a soma muda na 6ª casa decimal, por arredondamento. O controle 4 também saiu igual nos 2 blocos comparados. As imagens das opções
   e a cópia em `logs/hipoteses_q13/` ainda saem dos roteiros avulsos.

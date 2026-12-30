@@ -171,6 +171,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         (referência em data/regression/)
       confere_doc.py    o padrão de documentação das funções
                         (docs/planos/fechados/REFATORACAO.md, seção 4c)
+      confere_feixe.py  a busca bloco a bloco do quadro 13 dá as mesmas notas
     lab/                os juízes num vídeo íntegro de outra câmera
                         (docs/LABORATORIO.md); a saída vai para logs/lab/
       mp4idx.py         índice e SPS/PPS de um MP4 qualquer, lidos do moov
@@ -202,8 +203,9 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       pixels_pb.py      a mesma evidência em B com os pixels crus, numa rede de
                         convolução em numpy
       feixe.py          a busca bloco a bloco na fileira 54 do quadro 13, com
-                        feixe_bloco.c (até 3 trocas por bloco, com o FFmpeg
-                        congelado); dá hipóteses, não consertos
+                        feixe_bloco.c (até 3 trocas por bloco) e monta_p.h
+                        (monta o bloco sem o FFmpeg); dá hipóteses, não
+                        consertos
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
@@ -237,7 +239,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
     reconstrucao/
       remontados.txt    os quadros sintetizados do vídeo assistível
     regression/         hash de referência da saída de cada modo (SHA-256
-                        cortado em 16 dígitos), para o regressao.sh
+                        cortado em 16 dígitos), para o regressao.sh; e o
+                        feixe.txt, do confere_feixe.py
 
   output/               produtos: novos_*.txt, vídeo remontado, ver_final.html
   logs/                 saída de corrida — fora do versionamento

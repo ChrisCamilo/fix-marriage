@@ -52,6 +52,7 @@ que não se compilam sozinhas: o comando continua com os mesmos dois arquivos.
 ```bash
 bash tools/testes/regressao.sh confere data/regression   # um caso por modo, SHA-256
 python tools/testes/confere_doc.py                        # o bloco de cada função
+python tools/testes/confere_feixe.py                      # mexeu em feixe*, monta_p.h ou leitor_pb*.h: ~8 s
 ```
 
 - A regressão usa `THREADS=1` e **nunca** o `patches.txt` verdadeiro

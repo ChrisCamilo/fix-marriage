@@ -435,6 +435,26 @@ o que mudou desde então, antes de escrever código.
    - *Não funcionou:* vigiar as páginas de memória pelo Windows (`VirtualProtect`) trava de vez em quando.
    - Roteiros em `logs/lab/nota/`; `juiz2.py` compara com a conferência a cada leitura e `ouro2.py` com um processo por leitura.
 
+12. **Busca bloco a bloco sem o FFmpeg (`monta_p.h`) e peneira de uma rede** — FEITO em 2026-12-30, pedido do usuário. Substitui o FFmpeg congelado do item 11.
+
+    | i7-14700HX, 8 processos | antes | agora |
+    |---|---|---|
+    | um passo com 2 trocas e 60 hipóteses | 7 a 8 s | 2,0 a 2,4 s |
+    | uma hipótese com 3 trocas (61 e 70 mil leituras) | 2,7 e 2,8 s | 0,2 s |
+    | 3 trocas nas 60 hipóteses | não medido | 13 a 14 s |
+    | memória por processo | 57 MB | 14 MB |
+
+    - *Montar só o bloco:* vetor com peso, intra e resíduo, direto da sintaxe. Nas fileiras 0 a 53 do quadro 13, 6.480 blocos iguais ao FFmpeg em todos os
+      pontos de brilho e cor; em 40.887 leituras de até 2 trocas e 130.464 de até 3, a mesma nota até o último bit.
+    - *Contorno sem abrir o FFmpeg:* eram uns 3 s por passo. Em 2 de 120 tiras a imagem muda até 1 nível nas últimas linhas da fileira: no FFmpeg o lixo da
+      fileira 55 ligava o filtro de borda. A nova não tem esse ruído.
+    - *Peneira:* a 1ª rede dá nota a todas; 10% (no mínimo 1.000 por pedaço) passam pelas outras duas. Só com 3 trocas: em 5 blocos as 60 melhores ficaram todas, na
+      metade do tempo. Com 200 de mínimo, um bloco pequeno perdia 10 de 60. Com 2 trocas ganha 0,06 s e perde 0,2% das hipóteses: desligada.
+    - *Hipótese que caiu:* que o lixo lido depois do bloco mexesse na nota do juiz pelo filtro de borda. Não mexe: 40.887 notas iguais.
+    - *Velocidade não abre a fileira:* com 3 trocas em todas as hipóteses (`--tres 60`), a leitura certa se perde até o 3º bloco nos 6 de 6 controles, como com
+      2 trocas; em 3 deles já no 1º, com 2 a 4 erros. Quem limita é o juiz. **Não repetir com 60 vagas.** Com mais vagas não foi testado.
+    - Roteiros em `logs/lab/perf/`; o motor antigo está em `velho/`, para comparar.
+
 # Planos de ação vindos do CABAC.md
 
 Seis lacunas entre o que a norma permite explorar e o que o `reparador.c` faz
