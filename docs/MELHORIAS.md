@@ -419,6 +419,17 @@ o que mudou desde então, antes de escrever código.
    Cada troca a mais multiplica o trabalho por ~250 a 350 nesses quadros: dobrar a velocidade não compra nem um quarto de troca.
    Contador e roteiro em `logs/lab/acel/`.
 
+11. **Juiz da busca bloco a bloco (`feixe_bloco.c`)** — FEITO em 2026-12-30: busca 1,8 vez mais rápida, redes 5,1 vezes, com as 231 saídas iguais byte a
+   byte em dez blocos (45,3 s para 25,3 s).
+   - *Reaproveitar a nota de imagem repetida (ideia do usuário):* 20% a 30% das leituras repetem a imagem. A nota também usa a sintaxe, então só a parte da imagem se
+     guarda. Sozinho rende de 1,03 a 1,09 vez.
+   - *Refazer só o que o bloco muda:* a vizinhança é a mesma em todas as leituras do bloco. É o que entrou. Com isso, guardar as repetidas quase não
+     acrescenta (1,68 contra 1,66 vez no tempo dos processos), e ficou de fora.
+   - *Cuidado:* somar imagem e sintaxe no mesmo laço muda o arredondamento (até 4e-6), pelo `-ffast-math`. E a versão antiga já variava sozinha: 1 de 5
+     repetições de uma hipótese do bloco 118 deu 3 notas diferentes em 0,05. Causa provável, não provada: trecho de memória do FFmpeg que ainda não tinha sido
+     aprendido.
+   - *O que sobra:* reaprender a memória do FFmpeg, que era 31% a 39% do tempo antigo. Roteiros em `logs/lab/nota/`.
+
 # Planos de ação vindos do CABAC.md
 
 Seis lacunas entre o que a norma permite explorar e o que o `reparador.c` faz
