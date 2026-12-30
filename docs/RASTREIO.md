@@ -2473,7 +2473,11 @@ U, V e saturação de cada quarto de bloco contra uma referência; corte calibra
 - **Trocar a referência é melhor que a fixa:** corta 2 a 3 vezes mais, guardando as mesmas certas. São 0,4 bit na parede e 0,9 no homem; a prova pede uns 30.
 - **Não chega às rivais:** das 80 falsas de que o juiz mais gosta, ela corta 1% na parede e 11% no homem. Elas também são contínuas.
 - **Somada ao juiz não muda nada** (peso escolhido num grupo e medido no outro: 0 ou 0,01; 15,1 e 10,0 bits, os mesmos). O juiz já vê brilho e cor do contexto.
-- **Não repetir** como nota. Roteiro: `logs/lab/juiz13/refer.py`.
+- **Como corte antes do juiz, é risco sem ganho (2026-12-30):** com o corte de 99%, das 18 provas em que a certa não estava em 1º (4 na parede e 14 no
+  homem), nenhuma passa a estar; na parede a posição não muda em nenhuma. E no homem o corte joga fora 2 certas, uma delas a que o juiz tinha em 1º.
+- **As rivais, vistas:** na parede, as 4 falsas preferidas diferem da certa em 0,8 nível de brilho (de 255) ou menos, na média dos 3 blocos. No homem, o
+  juiz erra mais onde a certa traz um elemento novo e claro (fileira 52, coluna 38: 1.291º), e as rivais ficam escuras e contínuas.
+- **Não repetir** como nota nem como corte. Roteiros: `refer.py`, `rivais.py` e `risco.py`, em `logs/lab/juiz13/`.
 
 **Somar os juízes de borda e de ritmo não muda o quadro (2026-12-28, pedido do usuário).** Mesma prova de 5 trocas, nos
 mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O ritmo original não se aplica, porque o
