@@ -6,7 +6,7 @@
  *      feixe_bloco imagem <refs> <rbsp> <bit0> <qp> <n0> <pesos> <mb_fim> <linha0> <linhas> <saida>
  *        monta o quadro alvo ate mb_fim (sem ele) ou ate a leitura morrer, grava essas linhas de luma e imprime quantos
  *        MBs montou; o que nao se montou fica em 0
- *      feixe_bloco busca <refs> <rbsp> <redes> <molde> <bit0> <qp> <n0> <pesos> <mb> <j> <ini> <fim> <trocas> <saida> [senha] [parte partes]
+ *      feixe_bloco busca <refs> <rbsp> <redes> <molde> <bit0> <qp> <n0> <pesos> <mb> <j> <ini> <fim> <trocas> <saida> [senha] [parte partes] [peneira preco]
  *        refs     as 3 referencias, na ordem da lista 0: Y, U e V de 1920x1088, seguidas (feixe.py)
  *        rbsp     o RBSP do quadro alvo, ja com as trocas da hipotese
  *        redes    as 3 redes do juiz (feito fora daqui; fica em logs/lab/feixe13)
@@ -21,6 +21,9 @@
  *        senha    prefixo de arquivo: quem primeiro cria <senha><impressao> faz a conta; outro processo com a
  *                 mesma impressao sai na hora com codigo 7 (feixe.py copia a resposta); - = sem senha
  *        parte    de 0 a partes-1: so um pedaco do trabalho, repartido pela 2a troca; as partes somadas dao tudo
+ *        peneira  em %: a 1a rede da nota a todas as leituras e so as melhores, essa parte ou 1000 se for menos, passam pelas
+ *                 outras duas e saem; as demais nao saem. 0 = todas passam pelas tres. preco: o que cada troca soma a nota
+ *                 na hora de peneirar (negativo)
  *        imprime  leituras_validas impressao
  *        codigos  0 certo; 2 arquivo ruim; 3 a hipotese morre antes do bloco; 7 repetida
  *
@@ -35,6 +38,7 @@
  * Compilar (o feixe.py compila sozinho): gcc -O3 -march=native -ffast-math -w -o feixe_bloco.exe
  *   tools/lab/feixe_bloco.c -lm */
 #include <windows.h>
+#include <math.h>
 
 /* contas de sintaxe do MB, preenchidas pelo leitor: blocos com residuo, coeficientes, os que acabam o bloco,
  * soma dos niveis, niveis acima de 2, tipo */
@@ -185,9 +189,10 @@ static void janela(int j) {
 /* A soma das redes de..ate-1 para o que esta em x e c: log da razao certa/falsa, sem dividir por 3.
  *   g      0 ou 1: cada grupo de redes tem a sua memoria da leitura anterior
  *   S      as contas de le_conta()
+ *   r      de onde a soma continua: 0, ou o que as redes 0 a de-1 deram
  * A vizinhanca e a mesma em todas as leituras do bloco: so se refaz a parte das redes que o bloco muda, e a nota sai igual
  * ate o ultimo bit. Devolve a soma. */
-static float redes(int g, int de, int ate, const int *S) {
+static float redes(int g, int de, int ate, const int *S, float r) {
     static float XA[2][40*40*2], CA[2][20*20*2];
     static float y0[3][19*19*16], y1[3][9*9*32], z0[3][9*9*16], z1[3][4*4*32];
     static float ph[3][64], ps[3]; static int PL[2], VEZ[2];         /* a soma das linhas de y1 antes da pl, que nao mudam */
@@ -195,7 +200,7 @@ static float redes(int g, int de, int ate, const int *S) {
     float *xa = XA[g], *ca = CA[g]; int pl = PL[g], vez = VEZ[g];
     int f[9], b = nent - nsint;
     for (int i = 0; i < 9; i++) { int u = 0; while (u < ncorte[i] && corte[i][u] <= S[CONTA_DE[i]]) u++; f[i] = b + u; b += ncorte[i] + 1; }
-    float r = 0; int refaz = 0;
+    int refaz = 0;
     #define ENTRA(k, v) { float q_ = (v); if (q_ != 0) { const float *p_ = w->peso + (size_t)(k)*64; for (int t = 0; t < 64; t++) h[t] += q_*p_[t]; s += q_*w->atalho[k]; } }
     Caixa qx = mudou(x, xa, 40, 2), qc = mudou(c, ca, 20, 2);
     if (!vez) qx = (Caixa){ 0, 39, 0, 39 }, qc = (Caixa){ 0, 19, 0, 19 };
@@ -257,15 +262,41 @@ static P no_bloco; static T troca; static long ini, fim, validas, conta_parte; s
  * Devolve o estado depois do bloco. */
 static P le_com(int n, int *o) { P w = no_bloco; troca.n = n; tr = &troca; le_conta(&w, o); tr = NULL; return w; }
 
-/* Julga uma leitura e a grava, se ela for valida: viva, dentro de fim, e com todas as trocas em bits lidos.
+typedef struct { int n, bits, t[5]; float z; } Leitura;               /* trocas, bits lidos, onde (menos ini) e a nota */
+static Leitura *fila; static long nfila, cabem; static float peneira, preco;    /* o que espera a peneira */
+#define PASSAM 1000                                                     /* a peneira deixa passar pelo menos estas */
+
+/* Grava uma leitura no formato do uso. Devolve nada. */
+static void escreve(const Leitura *q) {
+    int r[6] = { -1, -1, -1, -1, -1, q->bits }; memcpy(r, q->t, 4*q->n); fwrite(r, 4, 6, saida); fwrite(&q->z, 4, 1, saida);
+}
+
+/* Julga uma leitura, se ela for valida: viva, dentro de fim, e com todas as trocas em bits lidos. Sem peneira, grava; com
+ * peneira, da so a nota da 1a rede e poe na fila.
  *   n      quantas trocas
  * Devolve nada. */
 static void julga(int n) {
-    int o[NSINT], r[6] = { -1, -1, -1, -1, -1 }; signed char modo[16]; P w = le_com(n, o);
+    int o[NSINT]; signed char modo[16]; P w = le_com(n, o); Leitura q = { n };
     if (w.morto || w.pos > fim || (n && troca.t[n - 1] >= w.pos) || !monta(no_bloco.mb, &modos, modo)) return;
-    janela(-1); float z = redes(0, 0, 3, o)/3; validas++;
-    for (int k = 0; k < n; k++) r[k] = troca.t[k] - ini;
-    r[5] = w.pos - no_bloco.pos; fwrite(r, 4, 6, saida); fwrite(&z, 4, 1, saida);
+    janela(-1); validas++; q.bits = w.pos - no_bloco.pos; for (int k = 0; k < n; k++) q.t[k] = troca.t[k] - ini;
+    q.z = redes(0, 0, peneira > 0 ? 1 : 3, o, 0); if (peneira <= 0) { q.z /= 3; escreve(&q); return; }
+    if (nfila == cabem) { cabem = cabem ? 2*cabem : 4096; fila = realloc(fila, cabem*sizeof *fila); if (!fila) { fprintf(stderr, "sem memoria\n"); exit(9); } }
+    fila[nfila++] = q;
+}
+
+/* qsort: do maior para o menor. */
+static int maior(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return (x < y) - (x > y); }
+
+/* Passa a fila na peneira: as melhores ganham a nota das tres redes e saem, na ordem em que foram lidas. Devolve nada. */
+static void peneira_fila(void) {
+    long k = ceil(nfila*peneira/100); if (k < PASSAM) k = PASSAM;
+    float corte_ = -INFINITY, *v; int o[NSINT]; signed char modo[16];
+    if (k < nfila) { v = malloc(nfila*4); for (long i = 0; i < nfila; i++) v[i] = fila[i].z + fila[i].n*preco; qsort(v, nfila, 4, maior); corte_ = v[k - 1]; free(v); }
+    for (Leitura *q = fila; q < fila + nfila; q++) {
+        if (q->z + q->n*preco < corte_) continue;
+        for (int i = 0; i < q->n; i++) troca.t[i] = ini + q->t[i];
+        le_com(q->n, o); monta(no_bloco.mb, &modos, modo); janela(-1); q->z = redes(1, 1, 3, o, q->z)/3; escreve(q);
+    }
 }
 
 /* Todas as escolhas de trocas em ordem crescente: cada uma fica entre a anterior e o fim da leitura que ela muda.
@@ -300,6 +331,7 @@ int main(int c, char **v) {
     if (!avanca(&s, mb + janela_j, o)) return 3;
     no_bloco = s; uint64_t h = impressao(&s, janela_j); janela(janela_j);
     if (c > 18) { parte = atoi(a[11]); partes = atoi(a[12]); }
+    if (c > 20) { peneira = atof(a[13]); preco = atof(a[14]); }
     if (c > 16 && strcmp(a[10], "-")) {
         char nome[600]; snprintf(nome, sizeof nome, "%s%016llx", a[10], (unsigned long long)h);
         HANDLE q = CreateFileA(nome, GENERIC_WRITE, 0, 0, CREATE_NEW, 0, 0);
@@ -307,6 +339,7 @@ int main(int c, char **v) {
         CloseHandle(q);
     }
     for (int i = parte ? 1 : 0; i <= k; i++) escolhe(0, i);
+    if (peneira > 0) peneira_fila();
     if (fclose(saida)) return 2;
     printf("%ld %llu\n", validas, (unsigned long long)h); return 0;
 }

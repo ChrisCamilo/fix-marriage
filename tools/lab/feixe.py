@@ -12,9 +12,11 @@ uso (da raiz): python tools/lab/feixe.py novo <nome> <pai> <bloco> <posicoes, co
   lista     as melhores de um bloco: bits do trecho e, para cada um, `offset bit` como no patches.txt
 
   --vagas 60       hipoteses vivas por bloco
-  --processos 8    feixe_bloco ao mesmo tempo (57 MB cada). No i7-14700HX, 6, 8 e 10 levam 15,2, 12,8 e 13,0 s
-  --tres 0         quantas das primeiras hipoteses testam ate 3 trocas no bloco, e nao 2 (demora: fica para o 1o bloco)
+  --processos 8    feixe_bloco ao mesmo tempo (14 MB cada). No i7-14700HX, um passo com 6, 8 e 12 leva 2,9, 2,2 e 1,7 s
+  --tres 0         quantas das primeiras hipoteses testam ate 3 trocas no bloco, e nao 2. Com 60, um bloco leva 12 a 14 s
   --indicio brilho desconto somado ao contorno: brilho, liso, tudo (os dois), contorno (so o contorno) ou nenhum (so o juiz)
+  --peneira 10     so nas de 3 trocas: quantos % das leituras passam pelas 3 redes (minimo 1000 por pedaco); o resto so pela
+                   1a. 0 = todas. Em 5 blocos as 60 melhores ficaram todas, na metade do tempo. Com 2 trocas nao compensa
   --peso 1         multiplica o indicio inteiro. Com `tudo` e 3, do bloco 100 ao 119, a textura piorou (0,59 -> 0,49)
 
 TUDO QUE SAI DAQUI E HIPOTESE. Nos controles da parede a leitura certa se perde no 3o bloco, porque o juiz da nota melhor
@@ -37,6 +39,7 @@ PASTA = os.path.join(caminhos.RAIZ, 'logs', 'lab', 'feixe13')
 QUADRO, FILEIRA, COLUNA = 13, 54, 49              # a busca comeca no MB 49 da fileira 54
 INI = 246848                                      # o bit 0 do trecho: o fim do MB 43 da fileira 54, onde o dano comeca
 PRECO = math.log(.035/.965)                       # por troca
+PARTES = 8                                        # pedacos de um bloco com 3 trocas: fixo, porque a peneira escolhe em cada pedaco
 CONTROLES = [(53, 49), (51, 49), (50, 48), (52, 47), (53, 70), (51, 70)]    # (fileira, 1o bloco)
 REGISTRO = np.dtype([('t', '<i4', 5), ('bits', '<i4'), ('z', '<f4')])
 INICIO = b'\0\0\0\1'
@@ -120,14 +123,14 @@ def comecos(exe, fita, r, mb):
 class Demora(Exception): """Uma parte com 3 trocas passou do tempo."""
 
 
-def le_bloco(exe, fita, r, fil, col, j, ini, molde, k, nome, senha=None, parte=(0, 1)):
+def le_bloco(exe, fita, r, fil, col, j, ini, molde, k, nome, senha=None, parte=(0, 1), peneira=0):
     """Todas as leituras do MB col+j com ate k trocas. r: o RBSP da hipotese; ini: o bit em que o MB comeca.
     parte: (qual, de quantas), para repartir o trabalho. Devolve (registros, impressao); registros None = repetida, outro
-    processo tem a resposta. Com 3 trocas, passar de 90 s levanta Demora."""
+    processo tem a resposta. peneira: quantos % das leituras passam pelas 3 redes e voltam; 0 = todas. Com 3 trocas, passar de 90 s levanta Demora."""
     d = os.path.join(PASTA, 'tmp', '%d_%s_%d_' % (os.getpid(), nome, parte[0])); arq = {x: d + x for x in ('rbsp', 'molde', 'saida')}
     open(arq['rbsp'], 'wb').write(r); molde.astype(np.float32).tofile(arq['molde'])
     try:
-        cmd = [exe, 'busca', fita.refs, arq['rbsp'], os.path.join(PASTA, 'redes.bin'), arq['molde'], *fita.slice, fita.pesos, str(fil*120 + col), str(j), str(ini), str(ini + 200), str(k), arq['saida'], senha or '-', *map(str, parte)]
+        cmd = [exe, 'busca', fita.refs, arq['rbsp'], os.path.join(PASTA, 'redes.bin'), arq['molde'], *fita.slice, fita.pesos, str(fil*120 + col), str(j), str(ini), str(ini + 200), str(k), arq['saida'], senha or '-', *map(str, parte), str(peneira), str(PRECO)]
         try: p = subprocess.run(cmd, capture_output=True, text=True, timeout=90 if k >= 3 else 60)
         except subprocess.TimeoutExpired:
             if k >= 3: raise Demora
@@ -141,10 +144,10 @@ def le_bloco(exe, fita, r, fil, col, j, ini, molde, k, nome, senha=None, parte=(
     raise SystemExit('o feixe_bloco caiu: %s' % p)
 
 
-def le_com_tres(ex, partes, nome, *resto):
-    """O le_bloco com ate 3 trocas, repartido em `partes` processos pelo executor ex; se demorar, fica com 2 trocas e avisa.
+def le_com_tres(ex, nome, peneira, *resto):
+    """O le_bloco com ate 3 trocas, repartido em PARTES pedacos pelo executor ex; se demorar, fica com 2 trocas e avisa.
     resto: de exe a molde. Devolve o mesmo que o le_bloco, na ordem de um processo so."""
-    F = [ex.submit(le_bloco, *resto, 3, nome, None, (p, partes)) for p in range(partes)]
+    F = [ex.submit(le_bloco, *resto, 3, nome, None, (p, PARTES), peneira) for p in range(PARTES)]
     try: R = [f.result() for f in F]
     except Demora: print('   CORTADA: a hipotese %s passou de 90 s com 3 trocas; fica com 2' % nome, flush=True); return ex.submit(le_bloco, *resto, 2, nome).result()
     y = np.concatenate([r[0] for r in R]); t = y['t']
@@ -248,7 +251,7 @@ def avanca(nome, d, blocos, op, fil=FILEIRA, col=COLUNA, certos=None, pos=None):
         senha = os.path.join(PASTA, 'tmp', '%d_senha%d_' % (os.getpid(), c))
         def de(i): return op.exe, fita, troca(base, B[i][2]), fil, c - j, j, B[i][1], moldes[fil, c - j]
         with ThreadPoolExecutor(op.processos) as ex:
-            R = [le_com_tres(ex, op.processos, '%s_%d' % (nome, i), *de(i)) for i in range(min(op.tres, len(B)))]
+            R = [le_com_tres(ex, '%s_%d' % (nome, i), op.peneira, *de(i)) for i in range(min(op.tres, len(B)))]
             R += ex.map(lambda i: le_bloco(*de(i), 2, '%s_%d' % (nome, i), senha), range(len(R), len(B)))
         for f in glob.glob(glob.escape(senha) + '*'): os.remove(f)
         dono = {(i < op.tres, h): y for i, (y, h) in enumerate(R) if y is not None}; repetidas = sum(y is None for y, _ in R)
@@ -272,7 +275,7 @@ def avanca(nome, d, blocos, op, fil=FILEIRA, col=COLUNA, certos=None, pos=None):
             fim = pos[fil*120 + c + 1]; e = tuple(x for x in certos if x < fim); perto = lambda t: tuple(y for y in t if y < fim - 9)
             ok = [i for i, x in enumerate(N) if x[2] == e and x[1] == fim]; quase = [i for i, x in enumerate(N) if x[1] == fim and perto(x[2]) == perto(e)]
             s = ' | certa (%d erros): %s' % (len(e), 'posicao %d' % (ok[0] + 1) if ok else 'quase, na %d' % (quase[0] + 1) if quase else 'perdida')
-        print('%s bloco %d | %d leituras | melhor: juiz %.1f, indicio somado %.2f, %d trocas novas%s | repetidas %d | %.0f s, %.0f nas trocas' % (
+        print('%s bloco %d | %d leituras com a nota das 3 redes | melhor: juiz %.1f, indicio somado %.2f, %d trocas novas%s | repetidas %d | %.0f s, %.0f nas trocas' % (
             nome, c, sum(map(len, R)), N[0][0], N[0][5], len(N[0][2]), s, repetidas, time.time() - t0, t1 - t0), flush=True)
 
 
@@ -307,7 +310,7 @@ def main():
     x = s.add_parser('novo'); x.add_argument('nome'); x.add_argument('pai'); x.add_argument('bloco', type=int); x.add_argument('posicoes'); x.add_argument('--familia', action='append', default=[])
     for m, q in (('avanca', str), ('controle', int)):
         x = s.add_parser(m); x.add_argument('nome', type=q); x.add_argument('blocos', type=int); x.add_argument('--vagas', type=int, default=60); x.add_argument('--processos', type=int, default=8)
-        x.add_argument('--tres', type=int, default=0); x.add_argument('--indicio', choices=('brilho', 'liso', 'tudo', 'contorno', 'nenhum'), default='brilho'); x.add_argument('--peso', type=float, default=1.)
+        x.add_argument('--tres', type=int, default=0); x.add_argument('--indicio', choices=('brilho', 'liso', 'tudo', 'contorno', 'nenhum'), default='brilho'); x.add_argument('--peso', type=float, default=1.); x.add_argument('--peneira', type=float, default=10)
     x = s.add_parser('lista'); x.add_argument('nome'); x.add_argument('bloco', type=int, nargs='?'); x.add_argument('quantas', type=int, nargs='?', default=10)
     op = a.parse_args(); os.makedirs(os.path.join(PASTA, 'tmp'), exist_ok=True)
     if op.modo == 'novo': return novo(op.nome, op.pai, op.bloco, [int(i) for i in op.posicoes.split(',')], {f.split('=')[0]: tuple(map(int, f.split('=')[1].split(','))) for f in op.familia})

@@ -3,11 +3,12 @@
 uso (da raiz): python tools/testes/confere_feixe.py            confere contra data/regression/feixe.txt
                python tools/testes/confere_feixe.py --grava    regrava a referencia: so quando a saida DEVE mudar
 
-Tres provas:
+Quatro provas:
   notas    em cada caso, todas as leituras com ate 2 trocas: trocas, bits lidos e nota, byte a byte (SHA-256)
   partes   o mesmo caso repartido em 3 processos: cada leitura tem de ter a mesma nota, seja qual for a que veio antes.
            Nao depende da referencia. E o que faltava em 2026-12-30, quando uma leitura estragava as seguintes e 15% das
            notas do bloco 118 sairam erradas
+  peneira  com 3 trocas: o que passa na peneira tem a mesma nota de quem nao passou por ela, e as 60 melhores passam todas
   passo    um bloco inteiro da busca: as hipoteses que ficam, com somas e indicio
 
 Precisa das redes e das buscas de logs/lab/feixe13/, que so existem na maquina (vem de imagem da familia): sem elas, avisa e
@@ -22,6 +23,7 @@ REF = os.path.join('data', 'regression', 'feixe.txt'); BUSCA = 'olho111b'
 FILEIRA54 = [(57, 0), (72, 30), (79, 5), (86, 0), (93, 40), (100, 12), (109, 3), (118, 0), (118, 4), (118, 8), (118, 12), (118, 16), (119, 20)]    # (bloco, hipotese)
 BOAS = [(50, 48, 1), (51, 70, 2), (52, 47, 0), (53, 49, 2)]              # (fileira, 1o bloco da janela, qual dos 3)
 PARTES = [3, 7, 8, 9, 10, 11]                                            # quais casos da fileira 54 se repartem
+PENEIRA = (0, 9)                                                         # e quais a prova da peneira usa: tem de sobrar leitura fora
 PASSOS = (79, 101)
 
 
@@ -44,12 +46,17 @@ def mede(F):
     faz = lambda k, p=(0, 1): F.le_bloco(exe, fita, *casos[k][1], 't%d' % k, None, p)[0]
     with ThreadPoolExecutor(6) as ex:
         inteiros = list(ex.map(faz, range(len(casos)))); partes = {k: [ex.submit(faz, k, (p, 3)) for p in range(3)] for k in PARTES}
+        tres = {(k, q): F.le_com_tres(ex, 't3%d' % k, q, exe, fita, *casos[k][1][:-1])[0] for k in PENEIRA for q in (0, 10)}
     r = {n: '%d %s' % (len(y), codigo(y)) for (n, _), y in zip(casos, inteiros)}; ruins = []
+    for k in PENEIRA:
+        a, b = tres[k, 0], tres[k, 10]; v = a['z'] + (a['t'] >= 0).sum(1)*F.PRECO; n = {x.tobytes() for x in b}; todas = {x.tobytes() for x in a}
+        r[casos[k][0] + ', 3 trocas'] = '%d %s' % (len(b), codigo(b)); perde = sum(a[i].tobytes() not in n for i in np.argsort(-v)[:60])
+        if perde or n - todas or len(b) >= len(a): ruins.append('%s: a peneira perde %d das 60 melhores, muda %d notas e deixa passar %d de %d' % (casos[k][0], perde, len(n - todas), len(b), len(a)))
     for k, f in partes.items():
         a, b = ordem(inteiros[k]), ordem(np.concatenate([x.result() for x in f]))
         dif = int((a['z'] != b['z']).sum()) if len(a) == len(b) and (a['t'] == b['t']).all() else -1
         if dif: ruins.append('%s: %s' % (casos[k][0], '%d de %d notas mudam com a ordem' % (dif, len(a)) if dif > 0 else 'as partes nao somam o todo'))
-    op = types.SimpleNamespace(fita=fita, exe=exe, vagas=60, processos=8, tres=0, indicio='brilho', peso=1.); nome = 'teste%d' % os.getpid()
+    op = types.SimpleNamespace(fita=fita, exe=exe, vagas=60, processos=8, tres=0, indicio='brilho', peso=1., peneira=0); nome = 'teste%d' % os.getpid()
     try:
         for c in PASSOS:
             e = F.abre(BUSCA); e['etapas'] = e['etapas'][:c - F.COLUNA + 1]
@@ -71,7 +78,7 @@ def main():
         open(REF, 'w', encoding='utf-8', newline='\n').write(''.join('%s: %s\n' % x for x in r.items())); print('[+] gravados %d casos em %s' % (len(r), REF)); return 0
     ref = dict(l.rstrip('\n').split(': ', 1) for l in open(REF, encoding='utf-8')); mal = [n for n in {**ref, **r} if ref.get(n) != r.get(n)]
     for n in mal: print('  %-22s MUDOU: era %s, saiu %s' % (n, ref.get(n), r.get(n)))
-    for x in ruins: print('  partes  %s' % x)
+    for x in ruins: print('  %s' % x)
     print('[!] a busca mudou' if mal or ruins else '[+] os %d casos iguais a referencia, e as notas nao dependem da ordem' % len(r)); return 1 if mal or ruins else 0
 
 
