@@ -2496,7 +2496,11 @@ de 5 trocas, 4.000 falsas em cada, refeitas e conferidas com as gravadas (sintax
 - **Todas estão fora de sincronia, e isso só aparece com o resto limpo:** sem erros depois do trecho, a falsa morre em 2 ou 3 blocos (mediana) e a
   certa segue. Com o resto a 3,5%, a certa também morre: vive 208 a 237 bits contra 151 a 152, mas mais que só 59% a 63% das falsas.
 - **Somados ao juiz, nada:** valores estranhos -0,02 bit, tamanho dos níveis 0, vida depois do trecho -0,23 (95%: -0,9 a +0,2).
-- **Não repetir.** Roteiros `comp*.c` e `comp*.py` em `logs/lab/juiz13/`; tabela em `logs/hipoteses_q13/falsas_contra_certa.md`.
+- **O único padrão: as preferidas são curtas.** Gastam 122 bits nos 3 blocos contra 176 da certa na parede, e 98 contra 128 no homem (medianas); 86% e
+  67% terminam antes dela. É o gosto do juiz por bloco liso. Premiar quem gasta mais bits, com o peso escolhido no outro grupo: +0,6 bit na parede
+  (95%: -0,1 a +1,2) e +0,7 no homem (0,0 a +1,7), não confirmado. Parte é da prova, que só aceita falsa que caiba no trecho. O juiz iria a
+  15,7 dos 30,9.
+- **Não repetir** os valores estranhos. Roteiros `comp*.c` e `comp*.py` em `logs/lab/juiz13/`; tabela em `logs/hipoteses_q13/falsas_contra_certa.md`.
 
 **Somar os juízes de borda e de ritmo não muda o quadro (2026-12-28, pedido do usuário).** Mesma prova de 5 trocas, nos
 mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O ritmo original não se aplica, porque o
