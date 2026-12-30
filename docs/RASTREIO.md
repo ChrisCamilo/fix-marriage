@@ -2479,6 +2479,25 @@ U, V e saturação de cada quarto de bloco contra uma referência; corte calibra
   juiz erra mais onde a certa traz um elemento novo e claro (fileira 52, coluna 38: 1.291º), e as rivais ficam escuras e contínuas.
 - **Não repetir** como nota nem como corte. Roteiros: `refer.py`, `rivais.py` e `risco.py`, em `logs/lab/juiz13/`.
 
+**Cada falsa contra a certa, bit a bit e valor a valor (2026-12-30, pedido do usuário): nenhum sinal estranho que aponte.** As mesmas 47 provas
+de 5 trocas, 4.000 falsas em cada, refeitas e conferidas com as gravadas (sintaxe idêntica):
+
+| | parede: falsas | parede: 80 preferidas | homem: falsas | homem: 80 preferidas |
+|---|---|---|---|---|
+| nenhuma das 5 trocas é erro de verdade | 86% | 78% | 80% | 74% |
+| bits diferentes da certa (de 0 a 10), média | 9,7 | 9,5 | 9,5 | 9,3 |
+| nível além de todo bloco certo do quadro (−14 a 12) | menos de 1% | 0% | menos de 1% | 0% |
+| nível fora da faixa de 98% dos blocos certos (−5 a 5) | 11,1% | 0,8% | 10,1% (certas: 12,5%) | 1,9% |
+| vetor diferente de zero (os certos são todos zero) | 0,7% | 0,3% | 0,6% | 0,2% |
+| termina em sincronia com a certa (mesmo bit e mesmo estado) | 0,0% | 0,0% | 0,0% | 0,0% |
+
+- **O estranho já é barrado antes:** de cada 100 sorteios de 5 trocas, 68 (parede) e 70 (homem) morrem pelas regras do leitor, quase todos por bloco
+  anunciado e vazio ou mudança de QP. A falsa é o que passou, e por isso sai com números normais.
+- **Todas estão fora de sincronia, e isso só aparece com o resto limpo:** sem erros depois do trecho, a falsa morre em 2 ou 3 blocos (mediana) e a
+  certa segue. Com o resto a 3,5%, a certa também morre: vive 208 a 237 bits contra 151 a 152, mas mais que só 59% a 63% das falsas.
+- **Somados ao juiz, nada:** valores estranhos -0,02 bit, tamanho dos níveis 0, vida depois do trecho -0,23 (95%: -0,9 a +0,2).
+- **Não repetir.** Roteiros `comp*.c` e `comp*.py` em `logs/lab/juiz13/`; tabela em `logs/hipoteses_q13/falsas_contra_certa.md`.
+
 **Somar os juízes de borda e de ritmo não muda o quadro (2026-12-28, pedido do usuário).** Mesma prova de 5 trocas, nos
 mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O ritmo original não se aplica, porque o
 13 não tem irmão que sirva; no lugar, os bits do MB contra os vizinhos já lidos, em cima e à esquerda, no próprio 13.
