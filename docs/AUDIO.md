@@ -11,7 +11,7 @@ Medido em 2026-12-23.
 | aproveitados em parte | 63 | 1,3 s | bordas do dano: o começo é do arquivo, o resto sai mudo ou quase |
 | calados | 1.754 | **37,4 s** | perdidos; silêncio posto pelo `build` |
 
-Nada disto mexe no MP4 nem no `patches.txt`. Silêncio, bordas e suavização são
+Nada disto mexe no MP4, nem no `patches.txt` (que só tem as tabelas, seção 3). Silêncio, bordas e suavização são
 **reconstrução, não reparo**.
 
 A trilha é uma música só: "Your Love Is My Home", de The Light The Heat (dito pelo usuário).
@@ -67,7 +67,11 @@ chunk.
 | bits trocados na tabela, pelos tamanhos lidos | 3,49%, a taxa dos blocos ruins |
 | chunks que somam o espaço exato | 345 de 345 |
 
-Os bits certos do `stsz` não foram para o `patches.txt`: seria um lote à parte, com aprovação.
+**No `patches.txt` desde 2026-12-30** (3.980 linhas, `data/lotes/patches_audio.txt`, `tools/arquivo/tabelas_audio.py`): os
+bits provados do `stsz` e do `stsc`, que diz quantos pacotes há em cada chunk e caiu no mesmo bloco. Com as tabelas
+corrigidas e o começo do arquivo refeito, o FFmpeg abre o áudio sem aviso e lê 5.389 pacotes; com as do arquivo, recusa.
+Ficam 1.831 entradas sem tamanho provado, só com os zeros da norma. **O som não muda:** o `build` já usava os tamanhos
+medidos, e os 37,4 s perdidos seguem perdidos.
 
 ## 4. As bordas do dano
 

@@ -46,7 +46,8 @@ todos os frames P (25% do filme) — a métrica agregada escondeu porque os B do
 
 **Estrutura:** 3445 frames, 1 sample = 1 NAL, 1 slice por frame, CABAC, 4:2:0,
 Main 4.1, 1920×1080, 29,97 fps, 114,95 s. Áudio AAC-LC 48 kHz estéreo, 5390 frames.
-O `stsz` do áudio está danificado (3.770 entradas); os tamanhos se leem no próprio AAC
+O `stsz` do áudio (3.770 entradas) e o fim do `stsc` caíram num bloco ruim: os bits provados entraram
+no `patches.txt` em 2026-12-30, e 1.831 entradas seguem sem tamanho provado. Os tamanhos se leem no próprio AAC
 (`data/medidas/audio_tamanhos.txt`). **76,2 s de som inteiro, 1,3 s em parte
 (bordas do dano) e 37,4 s perdidos**, calados pelo `build`
 ([`AUDIO.md`](docs/AUDIO.md)).
@@ -103,6 +104,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         data/medidas/audio_tamanhos.txt, que o build usa)
       aac_bordas.c      aproveita o começo limpo dos pacotes de áudio na borda
                         do dano (gera data/medidas/audio_bordas.txt, idem)
+      tabelas_audio.py  os bits trocados nas tabelas do áudio (stsc e stsz), com a
+                        prova de cada um (gera a lista do patches_audio.txt)
     cabecalho/          o cabeçalho do slice (skill fm-cabecalho)
       cabecalhos.py     erro de frame_num e poc_lsb por prova aritmética
       molde_idr.py      cabeçalho de IDR pelos 10 campos constantes
@@ -215,13 +218,13 @@ raiz/                   só o que todo comando cita, e o que nunca se move
     original/
       CHECKSUMS.txt     SHA-256 do original, para detectar novo bit-rot nele
     lotes/              o que JÁ ENTROU no patches.txt, linha a linha, um
-                        arquivo por lote -- as 14 listas que o verify pula:
+                        arquivo por lote -- as 15 listas que o verify pula:
                         deterministicos.txt, patches_cabecalho.txt,
                         patches_cauda.txt, patches_cauda_pb.txt,
                         patches_f11.txt, patches_cabeca.txt e os
                         patches_cabeca_{b,f15,fis,gop29,gop58}.txt,
                         patches_gemeos.txt, patches_irmaos.txt,
-                        patches_fecho.txt; e o
+                        patches_fecho.txt, patches_audio.txt; e o
                         cauda_auditoria.txt (as 32 caudas que saíram)
     propostas/          candidatos -- NÃO são patches, cada um traz sua
                         condição de promoção escrita: cabecalho_slice.txt,
@@ -271,7 +274,7 @@ lugar. **O push é sempre do usuário** — o agente faz os commits e nunca roda
 ficam fora do versionamento (ver `.gitignore`); a integridade do original é
 conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 
-**Composição do `patches.txt` — 6.616 linhas:**
+**Composição do `patches.txt` — 10.596 linhas:**
 
 | faixa | quantas | o que é |
 |---|---|---|
@@ -300,6 +303,7 @@ conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 | 6603 | 1 | **o quadro 336 lido até o fim** (2026-12-23, `11948030 2`): a única troca que fecha entre as 116,7 milhões de trocas de 1 bit possíveis nos 2.265 P e B quebrados. `mapa`: só o 336 muda (MB 1.033 → 8.160); `serie` 165 igual. A imagem segue ruim: o IDR 323 e o P 335 estão quebrados. Também em `data/lotes/patches_fecho.txt` |
 | 6604–6605 | 2 | **o fim do quadro 1295** (2026-12-23, `43634690 0` e `1`): o último byte passa de `83` para `80`, porque a norma só admite zeros depois do bit de parada; 981 de 981 P e B lidos inteiros são assim. Só os 3 últimos bytes dele caem em bloco danificado. `mapa` idêntico, `serie` 165 igual, e a imagem não muda. Também em `data/lotes/deterministicos.txt` |
 | 6606–6616 | 11 | **os cabeçalhos do 3207, do 3213 e do 2777** (2026-12-23), com a saída de 6 linhas erradas. O 3207 e o 2777 são B que uma determinística lia como P (armadilha 63); o 3207, contado como referência, adiantou em 1 o `frame_num` esperado dos seguintes, e a varredura errou o 3208 e o 3213. No 3208 bastou a retirada. `mapa`: 3207 de 100 a 855, 2777 de 350 a 394, nada mais muda; `serie` 165 igual; nenhuma imagem nova. Também em `data/lotes/patches_irmaos.txt` |
+| 6617–10596 | 3.980 | **as tabelas do áudio no `moov`** (2026-12-30, `tools/arquivo/tabelas_audio.py`), todas no bloco ruim de 36.864 a 53.248: 293 do `stsc` remontado inteiro (248 entradas, fecha no byte exato), 5 do cabeçalho do `stsz`, 2.702 de tamanhos lidos no próprio AAC, 6 pela soma exata do chunk e 974 zeros obrigatórios pela norma. Controle na parte limpa: 1.129 de 1.129 tamanhos e 1.692 de 1.692 bytes do `stsc`. `mapa` idêntico, `serie` 165 igual, `reparado.mp4` idêntico: **não muda som nem imagem**. Também em `data/lotes/patches_audio.txt` |
 
 **18 pares de linhas duplicadas** se cancelam de propósito (XOR duas vezes é
 identidade), desfazendo reparos que foram aceitos por engano. Conferido par a
