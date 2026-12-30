@@ -12,7 +12,7 @@ uso (da raiz): python tools/lab/feixe.py novo <nome> <pai> <bloco> <posicoes, co
   lista     as melhores de um bloco: bits do trecho e, para cada um, `offset bit` como no patches.txt
 
   --vagas 60       hipoteses vivas por bloco
-  --processos 8    feixe_bloco ao mesmo tempo (14 MB cada). No i7-14700HX, um passo com 6, 8 e 12 leva 2,9, 2,2 e 1,7 s
+  --processos 8    feixe_bloco ao mesmo tempo (14 MB cada). Nesta maquina, um passo com 6, 8 e 12 leva 2,9, 2,2 e 1,7 s
   --tres 0         quantas das primeiras hipoteses testam ate 3 trocas no bloco, e nao 2. Com 60, um bloco leva 12 a 14 s
   --indicio brilho desconto somado ao contorno: brilho, liso, tudo (os dois), contorno (so o contorno) ou nenhum (so o juiz)
   --peneira 10     so nas de 3 trocas: quantos % das leituras passam pelas 3 redes (minimo 1000 por pedaco); o resto so pela

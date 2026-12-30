@@ -437,7 +437,7 @@ o que mudou desde então, antes de escrever código.
 
 12. **Busca bloco a bloco sem o FFmpeg (`monta_p.h`) e peneira de uma rede** — FEITO em 2026-12-30, pedido do usuário. Substitui o FFmpeg congelado do item 11.
 
-    | i7-14700HX, 8 processos | antes | agora |
+    | 8 processos | antes | agora |
     |---|---|---|
     | um passo com 2 trocas e 60 hipóteses | 7 a 8 s | 2,0 a 2,4 s |
     | uma hipótese com 3 trocas (61 e 70 mil leituras) | 2,7 e 2,8 s | 0,2 s |
