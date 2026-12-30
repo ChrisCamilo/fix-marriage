@@ -400,6 +400,14 @@ bits, 50,2% iguais (acaso: 50%), e 51,0% no melhor de 81 desvios. Não é só o 
 logo depois da mudança, e 53% dali em diante. Entre IDRs íntegros, sem cena parada igual, o tipo do bloco coincide em
 38% a 55% e a sintaxe inteira, fora os coeficientes, em 0% a 4%. Os gêmeos só funcionam na tarja, que é idêntica.
 
+**Blocos pequenos parecidos entre si (2026-12-30, ideia do usuário): a sintaxe se repete, os bits não.** Nos 6 IDRs íntegros de cena,
+fileiras 8 a 59, 212.828 blocos 4x4 de luma não vazios: 60% têm um desenho de coeficientes que aparece mais de uma vez, e os 20
+desenhos mais comuns cobrem 31% (69% nos blocos de 4 valores do DC de croma). Mas dois blocos com o **mesmo** desenho têm 50,1% a
+50,3% dos bits iguais, no melhor de 9 encaixes; com desenhos diferentes, 50,1% a 50,8%. É o CABAC: os bits dependem do estado
+deixado por tudo o que veio antes. O desenho também não aponta o lixo, que é lido pelas mesmas tabelas: o "já visto em
+outro quadro" dá 53% a 100% nos certos e 63% a 99% no lixo, e a evidência por bit fica entre -0,003 e 0,020 (precisa 0,219). **Não
+repetir** dicionário de blocos. Roteiros em `logs/lab/peq/`.
+
 **Piso e teto do tamanho do bloco (2026-12-26, ideia do usuário): o padrão existe, e falta ~67 vezes.** Parede do 2333,
 288 blocos certos contra 161 mil lidos até 7 blocos depois de uma troca: os certos têm de 186 a 855 bits (90% entre
 381 e 738), e o lixo tem mediana 370. O limite que guarda todos os certos deixa passar 71% do lixo (0,5 bit por
