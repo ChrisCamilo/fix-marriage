@@ -2460,6 +2460,21 @@ Mesma prova do juiz de continuidade, 23 pontos e 4.000 falsas em cada um:
 - **A fileira 54 continua fechada:** no ponto típico sobram dezenas de milhares de falsas acima da verdadeira na
   parede, e centenas de milhares no homem.
 
+**Cortar por continuidade de cor, com referência que troca (2026-12-30, ideia do usuário): corta pouco, e o que corta o juiz já descartava.** Brilho,
+U, V e saturação de cada quarto de bloco contra uma referência; corte calibrado nos 1.227 pontos de treino e medido nas mesmas
+47 provas de 5 trocas (4.000 falsas em cada). Corte que guarda 99% das certas do treino:
+
+| referência | parede: certas guardadas | parede: falsas fora | homem: certas guardadas | homem: falsas fora |
+|---|---|---|---|---|
+| fixa (a média do que está acima) | 23 de 23 | 6% | 22 de 24 | 13% |
+| **troca (o vizinho mais parecido)** | 23 de 23 | **19%** | 22 de 24 | **30%** |
+| qualquer quarto do contexto | 23 de 23 | 21% | 22 de 24 | 26% |
+
+- **Trocar a referência é melhor que a fixa:** corta 2 a 3 vezes mais, guardando as mesmas certas. São 0,4 bit na parede e 0,9 no homem; a prova pede uns 30.
+- **Não chega às rivais:** das 80 falsas de que o juiz mais gosta, ela corta 1% na parede e 11% no homem. Elas também são contínuas.
+- **Somada ao juiz não muda nada** (peso escolhido num grupo e medido no outro: 0 ou 0,01; 15,1 e 10,0 bits, os mesmos). O juiz já vê brilho e cor do contexto.
+- **Não repetir** como nota. Roteiro: `logs/lab/juiz13/refer.py`.
+
 **Somar os juízes de borda e de ritmo não muda o quadro (2026-12-28, pedido do usuário).** Mesma prova de 5 trocas, nos
 mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O ritmo original não se aplica, porque o
 13 não tem irmão que sirva; no lugar, os bits do MB contra os vizinhos já lidos, em cima e à esquerda, no próprio 13.
