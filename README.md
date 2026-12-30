@@ -376,6 +376,7 @@ resolvidos, arquivos e comandos. O que cresce fica separado:
 | arquivo | o que tem |
 |---|---|
 | [`RESULTADOS.md`](docs/RESULTADOS.md) | números medidos: quantos frames, quantos segundos, o que os reparos renderam |
+| [`FLUXOGRAMAS.md`](docs/FLUXOGRAMAS.md) | **o conserto em desenhos**: o caminho de um bit, a busca, o juiz e os conceitos de IA, com exemplos |
 | [`CRITERIOS.md`](docs/CRITERIOS.md) | **como julgar um candidato** — a imagem manda, a tarja é subordinada |
 | [`ARMADILHAS.md`](docs/ARMADILHAS.md) | **70 maneiras de medir errado** que já produziram conclusão falsa aqui |
 | [`CABAC.md`](docs/CABAC.md) | **por que não existe ressincronização dentro do slice**, e o que dá para explorar |
