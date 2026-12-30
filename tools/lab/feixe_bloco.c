@@ -188,14 +188,33 @@ static int carrega(const char *fr, const char *fm) {
     nn = fread(molde, 4, 2880, f); fclose(f); return nn == 2880;
 }
 
-/* Convolucao de passo 2 com ReLU.
+/* Um retangulo de pontos, linhas i0..i1 e colunas j0..j1; vazio se i1 < i0. */
+typedef struct { int i0, i1, j0, j1; } Caixa;
+
+/* Onde x mudou desde a ultima chamada, e guarda x em `antes`.
+ *   x antes l a   imagem l x l com a canais, e a copia da ultima
+ * Devolve a menor caixa com tudo o que mudou. */
+static Caixa mudou(const float *x, float *antes, int l, int a) {
+    Caixa q = { l, -1, l, -1 };
+    for (int i = 0; i < l; i++) if (memcmp(x + i*l*a, antes + i*l*a, 4*l*a)) {
+        if (q.i1 < 0) q.i0 = i;
+        q.i1 = i;
+        for (int j = 0; j < l; j++) if (memcmp(x + (i*l + j)*a, antes + (i*l + j)*a, 4*a)) { if (j < q.j0) q.j0 = j; if (j > q.j1) q.j1 = j; }
+    }
+    memcpy(antes, x, 4*l*l*a); return q;
+}
+
+/* Convolucao de passo 2 com ReLU, so onde a entrada mudou: y tem de ser a saida da chamada anterior.
  *   x l a   entrada l x l com a canais
  *   n w b   nucleo n x n, pesos [n*n*a][o] e vieses [o]
  *   o y     canais de saida e a saida
- * Devolve nada. */
-static void conv(const float *x, int l, int a, int n, const float *w, const float *b, int o, float *y) {
-    int L = (l - n)/2 + 1;
-    for (int i = 0; i < L; i++) for (int j = 0; j < L; j++) {
+ *   q       a caixa da entrada que mudou
+ * Devolve a caixa da saida que foi refeita. */
+static Caixa conv(const float *x, int l, int a, int n, const float *w, const float *b, int o, float *y, Caixa q) {
+    int L = (l - n)/2 + 1; Caixa r = { L, -1, L, -1 };
+    if (q.i1 < 0) return r;
+    r.i0 = q.i0 < n ? 0 : (q.i0 - n + 2)/2; r.j0 = q.j0 < n ? 0 : (q.j0 - n + 2)/2; r.i1 = q.i1/2 < L ? q.i1/2 : L - 1; r.j1 = q.j1/2 < L ? q.j1/2 : L - 1;
+    for (int i = r.i0; i <= r.i1; i++) for (int j = r.j0; j <= r.j1; j++) {
         float *z = y + (i*L + j)*o; memcpy(z, b, 4*o); int k = 0;
         for (int u = 0; u < n; u++) for (int v = 0; v < n; v++) for (int c = 0; c < a; c++, k++) {
             float q = x[((2*i + u)*l + 2*j + v)*a + c];
@@ -203,6 +222,7 @@ static void conv(const float *x, int l, int a, int n, const float *w, const floa
         }
         for (int r = 0; r < o; r++) z[r] = z[r] > 0 ? z[r] : 0;
     }
+    return r;
 }
 
 /* Devolve v limitado a -6..6. */
@@ -211,10 +231,14 @@ static inline float lim6(float v) { return v < -6 ? -6 : v > 6 ? 6 : v; }
 /* A nota do MB j da janela, com a imagem que le_imagem() deixou: log da razao certa/falsa.
  *   j      0 a 2
  *   S      as contas de le_conta()
- * Depois da borda direita repete a ultima coluna, como no molde.
+ * Depois da borda direita repete a ultima coluna, como no molde. A vizinhanca e a mesma em todas as leituras do bloco:
+ * so se refaz a parte das redes que o bloco muda, e a nota sai igual ate o ultimo bit.
  * Devolve a nota; acima de zero, mais parecido com as leituras certas do treino. */
 static float nota(int j, const int *S) {
-    static float x[40*40*2], c[20*20*2], y0[19*19*16], y1[9*9*32], z0[9*9*16], z1[4*4*32];
+    static float x[40*40*2], c[20*20*2], xa[40*40*2], ca[20*20*2];   /* e as da chamada anterior */
+    static float y0[3][19*19*16], y1[3][9*9*32], z0[3][9*9*16], z1[3][4*4*32];
+    static float ph[3][64], ps[3]; static int pl, vez;               /* a soma das linhas de y1 antes da pl, que nao mudam */
+    static float hi[3][64], si[3];                                   /* e a soma da imagem inteira */
     int X0 = col0*16 - 12 + 16*j, Y0 = fileira*16 - 24, X[40], XC[20]; float m = 0;
     for (int k = 0; k < 40; k++) X[k] = X0 + k < 16*W ? X0 + k : 16*W - 1;
     for (int k = 0; k < 20; k++) XC[k] = X0/2 + k < 8*W ? X0/2 + k : 8*W - 1;
@@ -232,19 +256,28 @@ static float nota(int j, const int *S) {
     }
     int f[9], b = nent - nsint;
     for (int i = 0; i < 9; i++) { int u = 0; while (u < ncorte[i] && corte[i][u] <= S[CONTA_DE[i]]) u++; f[i] = b + u; b += ncorte[i] + 1; }
-    float r = 0;
+    float r = 0; int refaz = 0;
+    #define ENTRA(k, v) { float q_ = (v); if (q_ != 0) { const float *p_ = w->peso + (size_t)(k)*64; for (int t = 0; t < 64; t++) h[t] += q_*p_[t]; s += q_*w->atalho[k]; } }
+    Caixa qx = mudou(x, xa, 40, 2), qc = mudou(c, ca, 20, 2);
+    if (!vez) qx = (Caixa){ 0, 39, 0, 39 }, qc = (Caixa){ 0, 19, 0, 19 };
     for (int n = 0; n < 3; n++) {
-        Rede *w = rede + n;
-        conv(x, 40, 2, 4, w->a0[0], w->b0, 16, y0); conv(y0, 19, 16, 3, w->a1[0], w->b1, 32, y1);
-        conv(c, 20, 2, 4, w->c0[0], w->d0, 16, z0); conv(z0, 9, 16, 3, w->c1[0], w->d1, 32, z1);
-        float h[64]; memcpy(h, w->wb, 256); float s = w->vi;
-        #define ENTRA(k, v) { float q_ = (v); if (q_ != 0) { const float *p_ = w->peso + (size_t)(k)*64; for (int t = 0; t < 64; t++) h[t] += q_*p_[t]; s += q_*w->atalho[k]; } }
-        for (int k = 0; k < 2592; k++) ENTRA(k, y1[k])
-        for (int k = 0; k < 512; k++) ENTRA(2592 + k, z1[k])
+        Rede *w = rede + n; float *h = hi[n], s; int l1;
+        l1 = conv(y0[n], 19, 16, 3, w->a1[0], w->b1, 32, y1[n], conv(x, 40, 2, 4, w->a0[0], w->b0, 16, y0[n], qx)).i0;
+        conv(z0[n], 9, 16, 3, w->c1[0], w->d1, 32, z1[n], conv(c, 20, 2, 4, w->c0[0], w->d0, 16, z0[n], qc));
+        if (!n) refaz = vez < 2 || l1 < pl, pl = !vez ? 0 : refaz ? l1 : pl;       /* a 1a leitura muda tudo; a 2a mostra o que nao muda */
+        if (refaz) { memcpy(h, w->wb, 256); s = w->vi; for (int k = 0; k < pl*288; k++) ENTRA(k, y1[n][k]) memcpy(ph[n], h, 256); ps[n] = s; }
+        memcpy(h, ph[n], 256); s = ps[n];
+        for (int k = pl*288; k < 2592; k++) ENTRA(k, y1[n][k])
+        for (int k = 0; k < 512; k++) ENTRA(2592 + k, z1[n][k])
+        si[n] = s;
+    }
+    for (int n = 0; n < 3; n++) {                                    /* laco a parte: junto, o compilador arredonda de outro jeito */
+        Rede *w = rede + n; float h[64], s = si[n]; memcpy(h, hi[n], 256);
         for (int i = 0; i < 9; i++) ENTRA(f[i], 1.f)
         for (int t = 0; t < 64; t++) if (h[t] > 0) s += h[t]*w->w2[t];
         r += s;
     }
+    if (vez < 2) vez++;
     return r/3;
 }
 
