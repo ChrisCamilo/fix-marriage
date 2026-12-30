@@ -29,7 +29,8 @@ git diff --cached --stat
 wc -l patches.txt            # mudou? só com aprovação do usuário (fm-lote)
 ```
 
-- **Nada de imagem ou vídeo** no stage (`*.mp4`, `*.yuv`, `*.pgm`, `*.png`) nem
+- **Nada de imagem ou vídeo** no stage (`*.mp4`, `*.yuv`, `*.pgm`, `*.png`; exceção
+  só para a parede em `docs/imagens/`, `AGENTS.md` §1) nem
   `.claude/settings.local.json`. Adicionar arquivo por arquivo, nunca `git add -A`.
 - **Mexeu no `patches.txt`:** `python tools/escapes/proibidas.py` e
   `BASE_N=1338 ./reparador.exe "$MP4" index.txt patches.txt verify`

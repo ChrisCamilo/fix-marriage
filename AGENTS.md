@@ -21,7 +21,9 @@ Este repositório é **privado**. Material pessoal de família.
 - **Imagem e vídeo nunca entram no git**, nem no remoto privado: o MP4, o
   reparado e os quadros extraídos (`output/*.png`, `*.pgm`, `*.yuv`) estão no
   `.gitignore`. O que vai para o remoto é só texto — código, patches, índices e
-  documentação.
+  documentação. **Única exceção** (usuário, 2026-12-30): recortes **só da
+  parede**, em `docs/imagens/`, para o `docs/FLUXOGRAMAS.md`. Nunca o homem, nem
+  outra parte do filme; antes de pôr um recorte, conferir de que colunas ele é.
 
 ## 2. As duas fontes de verdade
 
