@@ -95,9 +95,10 @@ static int modo_verify(int argc, char **argv) {
          * escapes antes da cena), e o que os irmaos de GOP provam no filme
          * inteiro (patches_irmaos, tools/cabecalho/varre_irmaos.py), e o que faz um
          * P ou B ler ate o fim exato dos dados com a cadeia ainda quebrada
-         * (patches_fecho, tools/buscas/pares_pb.py). Das quatorze listas
-         * juntas saem 5.262 pulados. */
-        const char *listas[14] = {
+         * (patches_fecho, tools/buscas/pares_pb.py), e as tabelas do audio no moov
+         * (patches_audio, tools/arquivo/tabelas_audio.py), que ficam fora de
+         * qualquer quadro. Das quinze listas juntas saem 9.247 pulados. */
+        const char *listas[15] = {
             getenv("DET") ? getenv("DET") : "data/lotes/deterministicos.txt",
             "data/lotes/patches_cabecalho.txt", "data/lotes/patches_cauda.txt",
             "data/lotes/patches_cauda_pb.txt", "data/lotes/patches_f11.txt",
@@ -105,8 +106,8 @@ static int modo_verify(int argc, char **argv) {
             "data/lotes/patches_cabeca_b.txt", "data/lotes/patches_cabeca_f15.txt",
             "data/lotes/patches_cabeca_fis.txt", "data/lotes/patches_cabeca_gop29.txt",
             "data/lotes/patches_cabeca_gop58.txt", "data/lotes/patches_irmaos.txt",
-            "data/lotes/patches_fecho.txt" };
-        for (int f = 0; f < 14; f++) {
+            "data/lotes/patches_fecho.txt", "data/lotes/patches_audio.txt" };
+        for (int f = 0; f < 15; f++) {
             FILE *fd = fopen(listas[f], "r");
             if (!fd) continue;
             char linha[512]; long o; int b, n0 = n_det;
