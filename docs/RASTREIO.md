@@ -3148,6 +3148,24 @@ Nenhum chega aos 8.160. O 2360 já tem 4 bits corrigidos nos 15 primeiros bytes:
 o começo dele é zona densa, com mais de dois erros. **Não repetir** nessas
 faixas. Nada entra no `patches.txt`.
 
+### IDR 1773: continuar a cena bloco a bloco, como no quadro 13 (2026-12-30, pergunta do usuário)
+
+Faltam o fim da fileira 57 (colunas 100 a 119), a 58 e a 59. Medido nas fileiras 50 a 56 do próprio 1773, que são certas:
+
+| colunas | bits por MB |
+|---|---|
+| 0 a 96 (parede e escova, liso) | 8 a 32 |
+| 97 a 119 (moldura diagonal e canto escuro) | 126 a 156 |
+
+- **A parte lisa é mais fácil que a do quadro 13.** 672 MBs das colunas 2 a 97 com erros a 3,5% plantados, até 3 trocas (2 acima de 50 bits), nota só pela
+  continuidade com os vizinhos e o preço por troca: a certa sai em 1º em 63% e entre as 60 em 93%. Por erros no MB, entre as 60: 1 erro 98%, 2 erros 71%, 3 erros 0 de 8.
+  O peso da nota foi escolhido nos mesmos casos, então é otimista; e mede um MB só, com tudo antes dele certo.
+- **O muro vem antes dela.** O dano começa na coluna 100 da 57, e o CABAC só chega à 58 passando pelos 20 MBs da direita: ~3.000 bits e ~106 erros, com
+  uns 10 MBs acima de 3 erros. A chance de nenhum passar é ~10^-18. O fim da 58 repete o muro antes da 59.
+- **Pular o muro** exige a posição, o motor e os contextos do CABAC no começo da 58: já tentado ("Retomar a leitura").
+- **A tarja** é conteúdo conhecido, mas só se compara com o arquivo sabendo o estado do CABAC na entrada dela; pelo fim, só 1 bit saiu provado.
+- Roteiros em `logs/lab/perf/` (`fim1773.c`, `fim_le.py`). Nada entra no `patches.txt`.
+
 ### IDR 2304: zona densa no começo, sem conserto por busca
 
 - **Conserto guiado por imagem: reprovado em 2026-12-23**, no teste com o IDR
