@@ -7,23 +7,27 @@ qualquer coisa — são **70** maneiras de medir errado que já custaram horas a
 
 ## 1. Privacidade — inegociável
 
-Este repositório é **privado**. Material pessoal de família.
+Este repositório é **público** (decisão do usuário, 2026-12-30): **tudo o que
+entra num commit pode ser lido por qualquer pessoa.** O vídeo é material pessoal
+de família e não é público.
 
+- **Nunca vão para o git:** o vídeo e o som (o original, o reparado ou um
+  trecho), foto de pessoas, os nomes do casal, e-mail, senha ou chave. Na dúvida,
+  perguntar ao usuário antes do commit.
 - Existe **um** remoto, `origin` = `git@github.com:ChrisCamilo/fix-marriage.git`,
-  **privado**, criado pelo próprio usuário em 2026-09-18 (nasceu privado, com
-  `gh repo create --private`). **Nunca** adicionar outro remoto, nunca mudar a
-  visibilidade dele. **O push é sempre do usuário**: o agente faz os commits e
-  nunca roda `git push` — nem quando o commit parece pronto para subir.
-- **Nunca** publicar nada disto em outro lugar: nem artifact, nem gist, nem
+  criado pelo próprio usuário em 2026-09-18. **Nunca** adicionar outro remoto,
+  nunca mudar a visibilidade dele: isso é do usuário. **O push é sempre do
+  usuário**: o agente faz os commits e nunca roda `git push` — nem quando o commit
+  parece pronto para subir.
+- **Nunca** publicar nada do projeto em outro lugar: nem artifact, nem gist, nem
   pastebin, nem serviço de diagrama ou de conversão online.
-- Criar público e trocar depois não resolve: o conteúdo fica em cache e
-  indexado. Qualquer repositório novo tem que nascer privado.
+- **Apagar depois não resolve:** o que subiu pode já ter sido copiado. Conferir
+  antes do commit. Qualquer repositório novo nasce privado.
 - **Os nomes do casal nunca entram no git** (usuário, 2026-12-30), nem em
   mensagem de commit. O vídeo se chama `original.mp4` nos programas e nos
   documentos: na máquina é um hard link para o arquivo com o nome de verdade.
-- **Imagem e vídeo nunca entram no git**, nem no remoto privado: o MP4, o
-  reparado e os quadros extraídos (`output/*.png`, `*.pgm`, `*.yuv`) estão no
-  `.gitignore`. O que vai para o remoto é só texto — código, patches, índices e
+- **Imagem e vídeo nunca entram no git:** o MP4, o reparado e os quadros
+  extraídos (`output/*.png`, `*.pgm`, `*.yuv`) estão no `.gitignore`. O que vai para o remoto é só texto — código, patches, índices e
   documentação. **Única exceção** (usuário, 2026-12-30): recortes **só da
   parede**, em `docs/imagens/`, para o `docs/FLUXOGRAMAS.md`. Nunca o homem, nem
   outra parte do filme; antes de pôr um recorte, conferir de que colunas ele é.

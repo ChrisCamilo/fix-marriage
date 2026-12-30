@@ -3,7 +3,7 @@
 Recuperação bit a bit de um vídeo de casamento de 2017 danificado por bit-rot.
 O MP4 original nunca é modificado: a correção vive no `patches.txt` (uma linha
 `offset bit` por bit trocado), e o vídeo reparado é remontado a partir dos dois.
-Repositório privado, material de família.
+O repositório é público; o vídeo é material de família e não está aqui.
 
 - **Convenções de trabalho:** [AGENTS.md](AGENTS.md) — leia antes de começar.
 - **Estado do reparo e contexto técnico:** este arquivo, a partir daqui.
@@ -259,11 +259,12 @@ Script novo vai para a pasta do seu assunto; pasta nova só para assunto novo.
 linha de comando e em todo documento, e o MP4 tem 114 MB. Movê-las não arruma
 nada e multiplica a chance de um comando errado tocar no original.
 
-O projeto é um repositório git **privado, com um remoto só**, também privado,
-criado pelo usuário em 2026-09-18: `git@github.com:ChrisCamilo/fix-marriage.git`.
-Isto é material pessoal de família: nunca criar outro remoto, nunca torná-lo
-público, não publicar em lugar nenhum. **O push é sempre do usuário** — o
-agente faz os commits e nunca roda `git push`. O `.mp4` e o binário compilado
+O projeto é um repositório git **público, com um remoto só**, criado pelo usuário
+em 2026-09-18: `git@github.com:ChrisCamilo/fix-marriage.git`. O vídeo é material
+pessoal de família: ele, o som, fotos de pessoas e os nomes do casal nunca entram
+num commit (`AGENTS.md` §1). Nunca criar outro remoto nem publicar em outro
+lugar. **O push é sempre do usuário** — o agente faz os commits e nunca roda
+`git push`. O `.mp4` e o binário compilado
 ficam fora do versionamento (ver `.gitignore`); a integridade do original é
 conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 
