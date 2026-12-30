@@ -26,6 +26,9 @@
  *
  * Como e rapido: o FFmpeg roda numa fibra e e congelado no fim da fileira de cima, com pilha e heap guardados;
  * cada leitura parte dali. Isso depende da avcodec-62.dll desta maquina (prende()): com outra, sai com 6.
+ * O que uma leitura altera tem de ser reposto antes da outra, senao as notas seguintes saem erradas: ate 2026-12-30
+ * sobravam contadores do FFmpeg e a imagem da fileira de cima, e 15% das notas do bloco 118 do quadro 13 erravam.
+ * Agora se repoe a imagem, e as leituras saem em lotes conferidos contra a foto (fecha_lote()).
  *
  * Compilar (o feixe.py compila sozinho): gcc -O3 -march=native -ffast-math -w -o feixe_bloco.exe
  *   tools/lab/feixe_bloco.c $(pkg-config --cflags --libs libavcodec libavutil) -lm */
@@ -60,7 +63,7 @@ static void le_conta(P *s, int *o) {
 
 enum { PREPARA = 0, LENDO = 1, ERRO = 2, FAIXA = 3, ACABOU = 4, FIM_SLICE = 5 };
 typedef struct { char *a, *copia; size_t n; } Bloco;    /* pedaco do heap e a copia dele */
-static Bloco heap[200000], muda[200000]; static int nheap, nmuda;    /* muda: os trechos de 1 KB que a leitura altera */
+static Bloco heap[200000], muda[200000]; static int nheap, nmuda;    /* muda: os trechos de 1 KB repostos antes de cada leitura */
 static void *volta_a[12];                               /* enderecos de volta na hora de congelar */
 static void *principal, *fibra_dec; static int estado, ultimo_pacote, fileira, col0;
 static const uint8_t *Yp, *Up, *Vp; static int passoY, passoC;       /* a imagem que o FFmpeg esta escrevendo */
@@ -142,11 +145,41 @@ static int aprende(void) {
     return novos;
 }
 
+/* Poe o trecho de 1 KB do byte k do bloco i do heap na lista dos repostos, se existir e ainda nao estiver la. */
+static void poe(int i, long k) {
+    if (k < 0 || k >= (long)heap[i].n) return;
+    for (int j = 0; j < nmuda; j++) if (muda[j].a == heap[i].a + k) return;
+    muda[nmuda++] = (Bloco){ heap[i].a + k, heap[i].copia + k, heap[i].n - k < 1024 ? heap[i].n - k : 1024 };
+}
+
+/* Repoe tambem o que ainda nao mudou, mas pode mudar e voltar entre duas conferencias, sem deixar rastro: os blocos do
+ * heap de ate 100 KB inteiros (1,2 MB) e, nos maiores, 8 KB em volta de cada trecho ja aprendido. Devolve nada. */
+static void alarga(void) {
+    int n = nmuda;
+    for (int i = 0; i < nheap; i++) if ((void *)heap[i].a != principal && heap[i].n > 5000) {
+        if (heap[i].n <= 100000) { for (long k = 0; k < (long)heap[i].n; k += 1024) poe(i, k); continue; }
+        for (int j = 0; j < n; j++) if (muda[j].a >= heap[i].a && muda[j].a < heap[i].a + heap[i].n) for (int v = -8; v <= 8; v++) poe(i, muda[j].a - heap[i].a + v*1024L);
+    }
+}
+
+/* A imagem da fileira alvo e das 32 linhas acima, que o filtro de borda altera: grande demais para a foto do heap.
+ *   guarda  1 tira a copia; 0 repoe
+ * Devolve nada. */
+static void faixa(int guarda) {
+    static uint8_t *copia[3];
+    for (int p = 0; p < 3; p++) {
+        int s = p > 0, passo = p ? passoC : passoY; size_t n = (48 >> s)*(size_t)passo;
+        uint8_t *a = (uint8_t *)(p == 0 ? Yp : p == 1 ? Up : Vp) + ((fileira*16 - 32) >> s)*(long)passo;
+        if (guarda) { copia[p] = reserva(n); memcpy(copia[p], a, n); } else memcpy(a, copia[p], n);
+    }
+}
+
 /* Le a fileira alvo no FFmpeg, a partir do ponto congelado, com n trocas.
  *   n t    as trocas, em bits do RBSP
  * Devolve nada: a imagem fica em Yp, Up e Vp. Sai com 8 se o decodificador escapou do congelamento. */
 static void le_imagem(int n, const long *t) {
     for (int i = 0; i < nmuda; i++) memcpy(muda[i].a, muda[i].copia, muda[i].n);
+    faixa(0);
     memcpy(fundo - 3000, pilha, npilha);
     for (int b = 0; b < ncopias; b++) for (int i = 0; i < n; i++) copias[b][(t[i] >> 3) - byte0] ^= 128 >> (t[i] & 7);
     estado = LENDO; SwitchToFiber(fibra_dec);
@@ -162,7 +195,8 @@ static int prende(void) {
     for (char *x = pilha + 3000; x + 8 <= pilha + npilha; x += 8) if (*(void **)x == volta_a[4]) { q = (void **)x; break; }
     if (!q) return -1;
     *q = (void *)desvio;
-    for (int r = 0; r < 3; r++) { le_imagem(0, 0); aprende(); }
+    faixa(1); for (int r = 0; r < 3; r++) { le_imagem(0, 0); aprende(); }
+    alarga();
     return estado == ACABOU ? -1 : 4;
 }
 
@@ -318,17 +352,35 @@ static P no_bloco; static T troca; static long ini, fim, validas, conta_parte; s
  * Devolve o estado depois do bloco. */
 static P le_com(int n, int *o) { P w = no_bloco; troca.n = n; tr = &troca; le_conta(&w, o); tr = NULL; return w; }
 
-/* Julga e grava uma leitura, se ela for valida: viva, dentro de fim, e com todas as trocas em bits lidos.
+typedef struct { int n, o[NSINT], bits; long t[5]; float z; } Leitura;   /* trocas, contas de le_conta(), bits lidos, nota */
+#define LOTE 512
+static Leitura lote[LOTE]; static int nlote, cabem = 8;                 /* cabem: dobra a cada lote limpo, ate LOTE */
+
+/* Da a nota de uma leitura do lote. Devolve nada. */
+static void avalia(Leitura *q) { le_imagem(q->n, q->t); q->z = nota(janela_j, q->o); }
+
+/* Confere se as leituras do lote alteraram memoria que ninguem repunha; se sim, passa a repor e refaz o lote, ate nada
+ * novo aparecer. So entao grava. Devolve nada. */
+static void fecha_lote(void) {
+    if (!nlote) return;
+    int limpo = 1;
+    while (aprende()) { limpo = 0; for (int i = 0; i < nlote; i++) avalia(lote + i); }
+    for (int i = 0; i < nlote; i++) {
+        Leitura *q = lote + i; int r[6] = { -1, -1, -1, -1, -1, q->bits };
+        for (int k = 0; k < q->n; k++) r[k] = q->t[k] - ini;
+        fwrite(r, 4, 6, saida); fwrite(&q->z, 4, 1, saida);
+    }
+    nlote = 0; cabem = !limpo ? 8 : cabem < LOTE ? 2*cabem : LOTE;
+}
+
+/* Julga uma leitura e a poe no lote, se ela for valida: viva, dentro de fim, e com todas as trocas em bits lidos.
  *   n      quantas trocas
  * Devolve nada. */
 static void julga(int n) {
-    int o[NSINT]; P w = le_com(n, o);
+    Leitura *q = lote + nlote; P w = le_com(n, q->o);
     if (w.morto || w.pos > fim || (n && troca.t[n - 1] >= w.pos)) return;
-    le_imagem(n, troca.t); validas++;
-    if (validas <= 150 || validas % 500 == 0) aprende();     /* cada aprende() rele o heap: com 400 seguidas era 40% do tempo */
-    float z = nota(janela_j, o); int r[6] = { -1, -1, -1, -1, -1, (int)(w.pos - no_bloco.pos) };
-    for (int i = 0; i < n; i++) r[i] = troca.t[i] - ini;
-    fwrite(r, 4, 6, saida); fwrite(&z, 4, 1, saida);
+    q->n = n; q->bits = w.pos - no_bloco.pos; memcpy(q->t, troca.t, sizeof q->t); avalia(q); validas++;
+    if (++nlote == cabem) fecha_lote();
 }
 
 /* Todas as escolhas de trocas em ordem crescente: cada uma fica entre a anterior e o fim da leitura que ela muda.
@@ -378,5 +430,5 @@ int main(int c, char **v) {
         CloseHandle(q);
     }
     for (int i = parte ? 1 : 0; i <= k; i++) escolhe(0, i);
-    fclose(saida); printf("%ld %llu\n", validas, (unsigned long long)h); fflush(stdout); ExitProcess(0);
+    fecha_lote(); fclose(saida); printf("%ld %llu\n", validas, (unsigned long long)h); fflush(stdout); ExitProcess(0);
 }
