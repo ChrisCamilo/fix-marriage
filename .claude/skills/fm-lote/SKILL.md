@@ -62,7 +62,7 @@ O painel é refeito a cada lote aplicado ou retirado (`AGENTS.md` §4): é ele
 que mostra ao usuário o que o lote mudou GOP a GOP.
 
 Lista nova em `data/` precisa entrar no vetor `listas[]` do `verify`
-(`src/reparador.c`, com o tamanho e o laço; teto de 16.384 pulados) — senão os
+(`src/partes/modos_reparo.c`, com o tamanho e o laço; teto de 16.384 pulados) — senão os
 bits dela aparecem como falsos. É mudança no `src/`: `fm-build` e um `feat:`
 próprio.
 

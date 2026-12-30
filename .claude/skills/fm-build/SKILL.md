@@ -44,7 +44,8 @@ gcc -O2 -Isrc -o testes.exe src/testes/testes_juizes.c src/juizes.c -lm && ./tes
 gcc -O2 -fopenmp -o $SB/ancora4.exe tools/anchor/ancora4.c   # os ancora*.c: libgomp no PATH
 ```
 
-Os `.exe` estão no `.gitignore`.
+Os `.exe` estão no `.gitignore`. O `reparador.c` inclui as partes de `src/partes/`,
+que não se compilam sozinhas: o comando continua com os mesmos dois arquivos.
 
 ## 3. Provar que nada mudou
 

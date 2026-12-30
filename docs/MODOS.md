@@ -3,7 +3,7 @@
 Referência rápida dos 26 modos e das variáveis de ambiente. **O contrato de
 cada modo** (nome, argumentos obrigatórios, texto de uso) mora na tabela
 `MODOS` do `src/reparador.c`, que valida o `argc` antes de chamar; o detalhe
-de cada um está no bloco de documentação dele. Este arquivo é o mapa: o que
+de cada um está no bloco de documentação dele, em `src/partes/`. Este arquivo é o mapa: o que
 cada modo responde e quando usar. Se divergir do código, vale o código —
 corrigir aqui.
 

@@ -503,3 +503,11 @@ os 1.152 linhas dos modos, ou seja, quase o programa inteiro. Deixa de ser
 "separar os workers" e vira reescrever a organização do projeto, com o mesmo
 risco do item 7 e o mesmo ganho duvidoso.
 
+
+### Dividido em partes, sem virar módulos (2026-12-30)
+
+O `reparador.c` passou de 4.693 para 200 linhas: o resto foi para 11 arquivos em
+`src/partes/`, que ele inclui na mesma ordem. Continua uma unidade de compilação
+só, então nenhuma das 43 globais deixou de ser `static` e o comando não mudou.
+A objeção de cima vale para módulos de verdade, e eles seguem descartados.
+Prova: o pré-processado e o assembly com `-O2` são idênticos aos de antes.

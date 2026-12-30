@@ -194,8 +194,8 @@ fi
 # Para mudanca so de comentario ou de nome interno, comparar o PRE-PROCESSADO
 # contra o HEAD prova mais e custa segundos:
 #
-#   git show HEAD:src/reparador.c > /tmp/ant.c
-#   gcc -E -P $(pkg-config --cflags libavcodec libavutil) /tmp/ant.c > /tmp/ant.i
+#   mkdir -p /tmp/ant && git archive HEAD src | tar -x -C /tmp/ant     (o src inteiro: o reparador.c inclui src/partes/)
+#   gcc -E -P $(pkg-config --cflags libavcodec libavutil) /tmp/ant/src/reparador.c > /tmp/ant.i
 #   gcc -E -P $(pkg-config --cflags libavcodec libavutil) src/reparador.c > /tmp/dep.i
 #   cmp /tmp/ant.i /tmp/dep.i
 #

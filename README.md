@@ -82,7 +82,11 @@ raiz/                   só o que todo comando cita, e o que nunca se move
   README.md AGENTS.md CLAUDE.md
 
   src/                  programa em C
-    reparador.c         o reparador, com libavcodec -- decodificação e política
+    reparador.c         o reparador, com libavcodec: o `main` e a tabela dos modos.
+                        Inclui as partes abaixo, e o comando de compilar é um só
+    partes/             decodificador, busca_1bit, varredura, juiz_trinca,
+                        trabalhadores (os workers), patches, modos_reparo,
+                        modos_busca, modos_medida, borda e modos_saida
     juizes.c juizes.h   a camada de MEDIDAS: só depende dos argumentos, não lê
                         estado do decodificador. É o que dá para testar sozinho
     testes/

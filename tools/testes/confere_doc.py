@@ -10,11 +10,11 @@ Garantir que esta certo e trabalho de quem le.
 
   python tools/testes/confere_doc.py
 """
-import re, sys, os
+import glob, re, sys, os
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 falhas = 0
-for arq in ('src/reparador.c', 'src/juizes.c'):
+for arq in ['src/reparador.c', *sorted(a.replace(os.sep, '/') for a in glob.glob('src/partes/*.c')), 'src/juizes.c']:
     L = open(arq, encoding='utf-8', errors='surrogateescape').read().split('\n')
     bons = total = 0
     for i, l in enumerate(L):
@@ -41,6 +41,6 @@ for arq in ('src/reparador.c', 'src/juizes.c'):
             if falta: motivo.append('sem os parametros ' + ', '.join(falta))
             print('  %-24s %s' % (nome, '; '.join(motivo)))
             falhas += 1
-    print('%-20s %d de %d no padrao' % (arq, bons, total))
+    print('%-29s %d de %d no padrao' % (arq, bons, total))
 
 sys.exit(1 if falhas else 0)
