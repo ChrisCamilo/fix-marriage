@@ -452,7 +452,8 @@ o que mudou desde então, antes de escrever código.
       metade do tempo. Com 200 de mínimo, um bloco pequeno perdia 10 de 60. Com 2 trocas ganha 0,06 s e perde 0,2% das hipóteses: desligada.
     - *Hipótese que caiu:* que o lixo lido depois do bloco mexesse na nota do juiz pelo filtro de borda. Não mexe: 40.887 notas iguais.
     - *Velocidade não abre a fileira:* com 3 trocas em todas as hipóteses (`--tres 60`), a leitura certa se perde até o 3º bloco nos 6 de 6 controles, como com
-      2 trocas; em 3 deles já no 1º, com 2 a 4 erros. Quem limita é o juiz. **Não repetir com 60 vagas.** Com mais vagas não foi testado.
+      2 trocas; em 3 deles já no 1º, com 2 a 4 erros. Quem limita é o juiz. **Não repetir.** Com 300 e 1.000 vagas
+      também não: `RASTREIO.md`, quadro 13, "Mais vagas".
     - Roteiros em `logs/lab/perf/`; o motor antigo está em `velho/`, para comparar.
 
 # Planos de ação vindos do CABAC.md

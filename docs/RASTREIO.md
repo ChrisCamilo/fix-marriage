@@ -2694,6 +2694,14 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   as 4 finais não têm nenhum bloco destoando do 44 ao 119 (o original tem 53 de 76; as fileiras certas, de 1 a 7). Estão em `logs/hipoteses_q13/final_54.txt`.
   - **Faltam trocas:** as finais têm 66 ou 67 em uns 4.050 a 4.100 bits, 1,6%. O trecho todo está no bloco ruim de 16 KB, onde o dano medido é ~3,5%: seriam umas 143, com desvio de 12.
   - **A busca nem podia achar a certa:** ela testa até 2 trocas por bloco (3 só no começo de cada etapa), e a 3,5% uns 30% dos blocos de 54 bits têm 3 erros ou mais.
+  - **Mais vagas não resolvem (2026-12-30, pedido do usuário):** os 6 controles com 60, 300 e 1.000 hipóteses por bloco, até 2 trocas, e a posição que a certa
+    teria mesmo quando a busca não a alcança.
+    - Ajuda por um bloco e a certa foge no seguinte: no controle 4 ela é a 21ª no 1º bloco e a 738ª no 2º; no 5, a 1ª e depois a 927ª. No controle 1 já
+      começa em 312ª. Com 300 vagas só um caso a mais se salva, o 1º bloco do controle 3 (65ª), e ela cai no 2º. Com 1.000, um bloco leva 20 a 30 s.
+    - **O limite maior é outro:** com ~60 bits por bloco (fileiras 51 a 53) e 3,5% de dano, 34% a 36% dos blocos têm mais de 2 erros e 18% a 21% têm mais de 3.
+      A chance de 64 blocos seguidos terem no máximo 3 é de 1 em 1 milhão ou menos. Nos controles há blocos com 5, 6, 8 e 9 erros. Então a
+      busca bloco a bloco com até 3 trocas não chega ao fim da fileira 54 pela leitura certa, com qualquer número de vagas ou velocidade.
+    - Roteiros em `logs/lab/perf/` (`vagas.py`, `erros.py`). **Não repetir.**
   - **Lisa demais:** textura 0,51 do 55 ao 119; certas de 0,62 a 0,68. Usa 54 bits por bloco; certas de 57 a 65. A nota do juiz (soma 26,9 a 29,7) e a falta
     de manchas não provam nada: a busca escolheu por elas.
   - **Final preferida, a 2:** 66 trocas, juiz 28,6, textura do fim 0,79 (certas 0,61 a 0,91), degrau +0,11. As quatro só diferem do bloco 112 em diante.
