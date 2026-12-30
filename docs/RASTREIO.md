@@ -3166,6 +3166,21 @@ Faltam o fim da fileira 57 (colunas 100 a 119), a 58 e a 59. Medido nas fileiras
 - **A tarja** é conteúdo conhecido, mas só se compara com o arquivo sabendo o estado do CABAC na entrada dela; pelo fim, só 1 bit saiu provado.
 - Roteiros em `logs/lab/perf/` (`fim1773.c`, `fim_le.py`). Nada entra no `patches.txt`.
 
+### IDR 1773: os bits mais prováveis até a tarja (2026-12-30, pedido do usuário)
+
+A busca guiada do `guia_idr.c`, sem limite de 3 trocas por bloco, com a continuação do `reconstroi_faixa.py` (só o que está acima) como guia.
+
+- **A imagem fecha:** do MB 6.940 ao 7.199 ela segue o guia, a 0,2 nível na parte lisa e 2,4 na moldura, com manchas de cor na moldura.
+- **Os bits não são os certos.** Três conferências:
+  - Controle nas colunas 0 a 96 da fileira 57, que são certas, com 3,5% plantados (3 sorteios, 3 tolerâncias, 200 ramos): 28 das 820 trocas eleitas eram
+    verdadeiras, 3,4%. É o acaso (3,5%).
+  - A nota do caminho verdadeiro perde da do eleito nas 9 corridas (-3.409 contra -2.023 no B1, tolerância 3). Mais ramos não resolve: o juiz prefere o falso.
+  - No 1773 a fileira 60 deveria começar entre os bits 273.256 e 273.400 do RBSP (77 a 95 bytes do fim). Os dois caminhos chegam nela em 270.884 e 271.865,
+    170 a 315 bytes cedo, com 6,5% e 9,3% de trocas, contra ~3,5% do dano. Dali em diante a tarja não casa.
+- Com trocas livres, a busca força o arquivo a desenhar o guia. O resultado é o guia redesenhado, não informação nova. **Não repetir** com mais ramos nem outra
+  tolerância; é o mesmo limite do teste do 2304 no 2333.
+- Roteiros e trocas em `logs/lab/prov1773/`. Nada entra no `patches.txt`.
+
 ### IDR 2304: zona densa no começo, sem conserto por busca
 
 - **Conserto guiado por imagem: reprovado em 2026-12-23**, no teste com o IDR
