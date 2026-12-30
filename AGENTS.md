@@ -18,6 +18,9 @@ Este repositório é **privado**. Material pessoal de família.
   pastebin, nem serviço de diagrama ou de conversão online.
 - Criar público e trocar depois não resolve: o conteúdo fica em cache e
   indexado. Qualquer repositório novo tem que nascer privado.
+- **Os nomes do casal nunca entram no git** (usuário, 2026-12-30), nem em
+  mensagem de commit. O vídeo se chama `original.mp4` nos programas e nos
+  documentos: na máquina é um hard link para o arquivo com o nome de verdade.
 - **Imagem e vídeo nunca entram no git**, nem no remoto privado: o MP4, o
   reparado e os quadros extraídos (`output/*.png`, `*.pgm`, `*.yuv`) estão no
   `.gitignore`. O que vai para o remoto é só texto — código, patches, índices e

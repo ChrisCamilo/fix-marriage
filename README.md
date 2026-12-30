@@ -1,4 +1,4 @@
-# fix-marriage — recuperação de original.mp4
+# fix-marriage — recuperação de um vídeo de casamento
 
 Recuperação bit a bit de um vídeo de casamento de 2017 danificado por bit-rot.
 O MP4 original nunca é modificado: a correção vive no `patches.txt` (uma linha
@@ -74,7 +74,7 @@ programas contam com isso.
 
 ```
 raiz/                   só o que todo comando cita, e o que nunca se move
-  original.mp4       original intocado — fonte de verdade, nunca modificar
+  original.mp4          original intocado — fonte de verdade, nunca modificar
   patches.txt           lista `offset bit` — a outra fonte de verdade; toda
                         mudança nele passa pelo usuário antes
   index.txt             índice `i offset size idr` das 3445 amostras
