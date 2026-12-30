@@ -410,6 +410,15 @@ o que mudou desde então, antes de escrever código.
    contextos não se estimam, e três errados por um estado já derrubam a leitura. Medidas no
    `RASTREIO.md`, "Retomar a leitura no trecho limpo".
 
+10. **Acelerar mais o leitor de CABAC** — medido em 2026-12-30, e não compensa. Retomar do estado guardado, matar pelas regras e copiar a resposta de estado
+   repetido já estão em uso. O que faltava:
+   - ler vários bits de uma vez na renormalização, e compilar com perfil: mesmas respostas (147 mil e 208 mil candidatos no 2359 e no 13), ganho de 0% a 5%;
+   - abrir cada candidato no ponto exato da troca, e não no começo do bloco: não feito, porque o teto é pequeno. Das decisões lidas por candidato, 12% a 30%
+     vêm antes da troca (13, 2359 e 2355), ou seja, no máximo 1,1 a 1,4 vez;
+   - na busca da fileira 54 a sintaxe é 1% do tempo; redes 43%, reaprender a memória do FFmpeg 31% a 39%, imagem 10% a 14%.
+   Cada troca a mais multiplica o trabalho por ~250 a 350 nesses quadros: dobrar a velocidade não compra nem um quarto de troca.
+   Contador e roteiro em `logs/lab/acel/`.
+
 # Planos de ação vindos do CABAC.md
 
 Seis lacunas entre o que a norma permite explorar e o que o `reparador.c` faz
