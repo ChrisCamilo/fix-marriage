@@ -1,6 +1,6 @@
 # patches_audio.txt -- as tabelas do audio no moov: stsc (pacotes por chunk) e stsz (tamanho de cada pacote), as duas no
 # bloco ruim de 36.864 a 53.248. Gerado por tools/arquivo/tabelas_audio.py, que diz a prova de cada bit. O verify pula.
-# Aplicado em 2026-12-30, aprovado pelo usuario: 3.980 linhas, 6.617 a 10.596 do patches.txt. 293 do stsc remontado inteiro (248
+# Aplicado em 2026-12-30, aprovado pelo usuario: 3.980 linhas. 293 do stsc remontado inteiro (248
 # entradas, fecha no byte exato); 5 do cabecalho do stsz; 2.702 de tamanhos lidos no proprio AAC em bytes limpos; 6 pela
 # soma exata do chunk; 974 zeros que a norma obriga, nas 1.831 entradas sem tamanho provado. Controle na parte limpa: 1.129
 # de 1.129 tamanhos, 3 de 3 somas, 1.692 de 1.692 bytes do stsc. Prova bits; nao muda o som nem a imagem.

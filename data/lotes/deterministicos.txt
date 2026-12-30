@@ -142,7 +142,7 @@
 14295603 2
 14987917 5
 15828234 6
-16025799 2
+# RETIRADA 2026-12-30: 16025799 2   # quadro 436; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
 16067531 2
 17207287 2
 17738040 1
@@ -211,7 +211,7 @@
 42852716 1
 43988829 7
 44084802 7
-44479412 2
+# RETIRADA 2026-12-30: 44479412 2   # quadro 1319; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
 44479412 1
 45073463 6
 45073463 3
@@ -237,7 +237,7 @@
 49448816 2
 # RETIRADA 2026-10-01: 49585258 2   # frame 1491: o molde_slice casou o slice_type com o nal_ref_idc corrompido (armadilha 63); o cabecalho remontado pelos irmaos esta em data/lotes/patches_irmaos.txt
 49783157 7
-49790445 2
+# RETIRADA 2026-12-30: 49790445 2   # quadro 1498; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
 50623797 4
 50674466 3
 50769174 7
@@ -248,12 +248,12 @@
 52638173 4
 52738081 4
 52938005 4
-53036092 2
+# RETIRADA 2026-12-30: 53036092 2   # quadro 1609; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
 53079137 1
 53276502 5
-53276502 2
-53321449 2
-53722297 2
+# RETIRADA 2026-12-30: 53276502 2   # quadro 1613; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
+# RETIRADA 2026-12-30: 53321449 2   # quadro 1615; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
+# RETIRADA 2026-12-30: 53722297 2   # quadro 1628; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
 53815459 7
 53959997 7
 54214376 7
@@ -272,7 +272,7 @@
 # RETIRADA 2026-10-01: 59520574 2   # frame 1784: o molde_slice casou o slice_type com o nal_ref_idc corrompido (armadilha 63); o cabecalho remontado pelos irmaos esta em data/lotes/patches_irmaos.txt
 59865277 4
 59865277 1
-60108244 2
+# RETIRADA 2026-12-30: 60108244 2   # quadro 1817; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
 60598908 1
 60647010 5
 60696536 5
@@ -345,7 +345,7 @@
 86325163 1
 # RETIRADA 2026-10-01: 86961354 2   # frame 2623: o molde_slice casou o slice_type com o nal_ref_idc corrompido (armadilha 63); o cabecalho remontado pelos irmaos esta em data/lotes/patches_irmaos.txt
 # RETIRADA 2026-10-01: 88636902 2   # frame 2675: o molde_slice casou o slice_type com o nal_ref_idc corrompido (armadilha 63); o cabecalho remontado pelos irmaos esta em data/lotes/patches_irmaos.txt
-89175775 2
+# RETIRADA 2026-12-30: 89175775 2   # quadro 2691; o slice_type cru (P) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
 91677190 3
 # RETIRADA 2026-12-23: 92620186 2   # frame 2777: o molde_slice casou o slice_type com o nal_ref_idc corrompido (armadilha 63); o cabecalho remontado pelos irmaos esta em data/lotes/patches_irmaos.txt
 92761621 5
@@ -383,7 +383,7 @@
 107898496 7
 108047219 6
 108348197 5
-108348197 2
+# RETIRADA 2026-12-30: 108348197 2   # quadro 3223; o slice_type cru (B) estava certo; o corrompido era o nal_ref_idc (armadilha 63)
 108397202 2
 108836819 3
 109122426 5
