@@ -2697,6 +2697,9 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   - **Lisa demais:** textura 0,51 do 55 ao 119; certas de 0,62 a 0,68. Usa 54 bits por bloco; certas de 57 a 65. A nota do juiz (soma 26,9 a 29,7) e a falta
     de manchas não provam nada: a busca escolheu por elas.
   - **Final preferida, a 2:** 66 trocas, juiz 28,6, textura do fim 0,79 (certas 0,61 a 0,91), degrau +0,11. As quatro só diferem do bloco 112 em diante.
+  - **Notas erradas no bloco 118, corrigidas em 2026-12-30 (`MELHORIAS.md` item 11): as finais continuam as mesmas.** Refeitos os blocos 118 e 119 com o conserto:
+    na `olho111b` ficam 48 das 60, com as mesmas notas, as quatro finais inclusive, e a preferida passa do 2º para o 1º lugar; na `olho99f` ficam as 60. O fim
+    liso demais não vinha desse erro. A `premio0` também passou por ele (6 de 20 hipóteses no 118) e não foi refeita: só os dois últimos blocos podem mudar.
   - **O juiz na borda direita foi conferido:** nas fileiras 51 e 53, blocos 106 a 119, a leitura certa sem dano fica em 1º entre as de até 2 trocas em 19 de 19 (`borda_teste.py`).
   - Tudo hipótese: nada é candidato a lote. O quadro 13 segue certo só até a fileira 53.
 - **Fim da fileira 54 refeito com peso 3 no contorno e na textura: pior (2026-12-29, busca `olho99f`, do bloco 100 ao 119).** O usuário notou o fim

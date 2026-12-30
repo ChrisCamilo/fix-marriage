@@ -425,10 +425,15 @@ o que mudou desde então, antes de escrever código.
      guarda. Sozinho rende de 1,03 a 1,09 vez.
    - *Refazer só o que o bloco muda:* a vizinhança é a mesma em todas as leituras do bloco. É o que entrou. Com isso, guardar as repetidas quase não
      acrescenta (1,68 contra 1,66 vez no tempo dos processos), e ficou de fora.
-   - *Cuidado:* somar imagem e sintaxe no mesmo laço muda o arredondamento (até 4e-6), pelo `-ffast-math`. E a versão antiga já variava sozinha: 1 de 5
-     repetições de uma hipótese do bloco 118 deu 3 notas diferentes em 0,05. Causa provável, não provada: trecho de memória do FFmpeg que ainda não tinha sido
-     aprendido.
-   - *O que sobra:* reaprender a memória do FFmpeg, que era 31% a 39% do tempo antigo. Roteiros em `logs/lab/nota/`.
+   - *Cuidado:* somar imagem e sintaxe no mesmo laço muda o arredondamento (até 4e-6), pelo `-ffast-math`.
+   - *Erro achado e consertado no mesmo dia:* o que uma leitura altera no FFmpeg só era conferido nas 150 primeiras e depois a cada 500. Um contador mudado no
+     meio estragava a leitura seguinte, que manchava a imagem da fileira de cima, e essa ninguém repunha: dali em diante todas as notas do processo erravam.
+     Só apareceu no bloco 118: 7.350 de 48.586 leituras (15%), em 7 de 28 hipóteses. Nos outros 20 blocos medidos, zero de 158.608. Efeito nas buscas:
+     `RASTREIO.md`, fileira 54.
+   - *Conserto:* repor a imagem e as estruturas de até 100 KB, e só gravar as notas depois de conferir o lote. Zero erradas em 207.194 leituras de 21 blocos
+     contra a conferência a cada leitura, e 64 de 64 iguais a um processo novo por leitura. O tempo não piorou (6,5 s contra 7,4 s em cinco blocos).
+   - *Não funcionou:* vigiar as páginas de memória pelo Windows (`VirtualProtect`) trava de vez em quando.
+   - Roteiros em `logs/lab/nota/`; `juiz2.py` compara com a conferência a cada leitura e `ouro2.py` com um processo por leitura.
 
 # Planos de ação vindos do CABAC.md
 
