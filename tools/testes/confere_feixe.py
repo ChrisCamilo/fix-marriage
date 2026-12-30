@@ -12,7 +12,7 @@ Tres provas:
 
 Precisa das redes e das buscas de logs/lab/feixe13/, que so existem na maquina (vem de imagem da familia): sem elas, avisa e
 sai com 0. Na referencia so ha codigos SHA-256. As notas dependem do processador (-march=native): noutra maquina, regravar com
-a versao anterior do programa antes de comparar. Leva de 20 a 40 s.
+a versao anterior do programa antes de comparar. Leva uns 5 s.
 """
 import contextlib, hashlib, io, os, sys, types
 from concurrent.futures import ThreadPoolExecutor
@@ -36,7 +36,7 @@ def codigo(y): return hashlib.sha256(ordem(y).tobytes()).hexdigest()[:24]
 def mede(F):
     """Roda tudo. Devolve ({caso: codigo}, [falhas da prova das partes])."""
     fita, exe = F.Fita(), F.compila(); m = np.load(os.path.join(F.PASTA, 'moldes.npz')); M = {(int(r), int(c)): g for (r, c), g in zip(m['rc'], m['G'])}
-    d = F.abre(BUSCA); base = F.troca(fita.rbsp, [F.INI + x for x in d['partida']]); pos = F.comecos(exe, fita.rbsp, 54*120); casos = []
+    d = F.abre(BUSCA); base = F.troca(fita.rbsp, [F.INI + x for x in d['partida']]); pos = F.comecos(exe, fita, fita.rbsp, 54*120); casos = []
     for c, i in FILEIRA54:
         B = d['etapas'][c - F.COLUNA]; i = min(i, len(B) - 1); x = B[i]; j = (c - F.COLUNA) % 3
         casos.append(('54/%d hipotese %d' % (c, i), (F.troca(base, x[2]), 54, c - j, j, x[1], M[54, c - j], 2)))

@@ -1,6 +1,6 @@
 /* leitor_pb.h -- leitor de slices P e B em CABAC, so a sintaxe, com estado copiavel por MB.
  *
- * Nao reconstroi imagem: no CABAC, o que se le depende so do que ja foi lido no
+ * Nao reconstroi imagem (isso e o monta_p.h, pelos ganchos GUARDA_*): no CABAC, o que se le depende so do que ja foi lido no
  * proprio slice (nem a referencia nem o modo direto mudam a leitura). Cobre o que o filme
  * usa: Main, progressivo, 4:2:0, sem transformada 8x8; todos os tipos de MB de P e B e os
  * intra dentro deles. Ordem e contextos: norma 7.3.5 e 9.3.3.1, conferidos nos P e B integros
@@ -88,12 +88,21 @@ static inline int vetor_impossivel(int x, int y, int bx, int by) {      /* bx, b
 #define CONTA_NIVEL(v)
 #define CONTA_TIPO(tam, dir, intra, lis, np)
 #endif
+/* ganchos para montar a imagem do MB (monta_p.h): coeficientes, modos intra. Vazios, nao custam nada */
+#ifndef GUARDA_BLOCO
+#define GUARDA_BLOCO(t, k)                          /* vem ai o bloco k (0 a 15; croma: componente, ou componente*4 + bloco) do tipo t */
+#define GUARDA_POS(i)                               /* o coeficiente i, na ordem de leitura, nao e zero */
+#define GUARDA_NIVEL(v)                             /* o nivel do ultimo que falta: vem de tras para a frente */
+#define GUARDA_I4(k, r)                             /* bloco k do I4x4: r = -1, o modo previsto; senao rem_intra4x4_pred_mode */
+#define GUARDA_I16(m)
+#define GUARDA_CIPR(m)
+#endif
 /* tipos de bloco: 0 DC16, 1 AC16, 2 luma 4x4, 3 DC croma, 4 AC croma */
 static const int NC[5]={16,15,16,4,15}, INI[5]={0,1,0,0,1}, C2M[5]={4,4,4,3,4};
 static int bloco(P *s, int t, int inc) {
     if (!bin(s, P_BCBP[t] + inc)) return 0;
-    int n = NC[t], ns = 0, i; for (i = 0; i < n - 1; i++) if (bin(s, P_MAP[t] + i + INI[t])) { ns++; if (bin(s, P_LAST[t] + i + INI[t])) break; }
-    if (i == n - 1) ns++;
+    int n = NC[t], ns = 0, i; for (i = 0; i < n - 1; i++) if (bin(s, P_MAP[t] + i + INI[t])) { ns++; GUARDA_POS(i); if (bin(s, P_LAST[t] + i + INI[t])) break; }
+    if (i == n - 1) { ns++; GUARDA_POS(i); }
     CONTA_BLOCO(t); CONTA_SIG(ns, i);
     int c1 = 1, c2 = 0;
     while (ns--) {
@@ -104,7 +113,7 @@ static int bloco(P *s, int t, int inc) {
         } else if (c1 && c1 < 4) c1++;
         if (v > e_niv) e_niv = v;
         CONTA_NIVEL(v);
-        byp(s);
+        int neg = byp(s); (void)neg; GUARDA_NIVEL(neg ? -v : v);
     }
     return 1;
 }
@@ -138,7 +147,7 @@ static int mb_intra(P *s, int c0, int *cbp) {
     if (!bin(s, c0)) return 0;
     if (term(s)) return -1;
     int ac = bin(s, P_MBT+8), cr = 0; if (bin(s, P_MBT+9)) cr = 1 + bin(s, P_MBT+9);
-    bin(s, P_MBT+10); bin(s, P_MBT+10); *cbp = cr*16 + (ac ? 15 : 0); return 1;
+    int m = bin(s, P_MBT+10) << 1; m |= bin(s, P_MBT+10); (void)m; GUARDA_I16(m); *cbp = cr*16 + (ac ? 15 : 0); return 1;
 }
 /* listas usadas (bit 0 = L0, bit 1 = L1) por particao dos mb_type de B 4 a 21, 16x8 nos pares e 8x16 nos impares */
 static const u8 BL[9][2]={{1,1},{2,2},{1,2},{2,1},{1,3},{2,3},{3,1},{3,2},{3,3}};
@@ -186,9 +195,9 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if ((!q && (HABITO & R_SUBDI
     if (!TB) { e_tam = m.intra ? -2 : tam; if (m.intra) for (int i = 0; i < 4; i++) u[i] = INTRA; else for (int i = 0; i < 4; i++) u[i] = NADA; }
     if (m.intra) {
         if (t < 0) { s->morto = 1; return; }
-        i4 = !t; m.i16 = t; if (i4) for (int k = 0; k < 16; k++) if (!bin(s, P_IPR)) { bin(s, P_IPR+1); bin(s, P_IPR+1); bin(s, P_IPR+1); }
+        i4 = !t; m.i16 = t; if (i4) for (int k = 0; k < 16; k++) { int r = -1; if (!bin(s, P_IPR)) { r = bin(s, P_IPR+1); r |= bin(s, P_IPR+1) << 1; r |= bin(s, P_IPR+1) << 2; } (void)r; GUARDA_I4(k, r); }
         int v = 0; if (bin(s, P_CIPR + (E && E->cipr) + (C && C->cipr))) { v = 1; if (bin(s, P_CIPR+3)) v = 2 + bin(s, P_CIPR+3); }
-        m.cipr = v;
+        m.cipr = v; GUARDA_CIPR(v);
     } else if (!dir) {
         /* geometria: canto (em blocos 4x4) e tamanho de cada particao */
         static const u8 X[4][4]={{0},{0,0},{0,2},{0,2,0,2}}, Y[4][4]={{0},{0,2},{0,0},{0,0,2,2}}, LW[4]={4,4,2,2}, LH[4]={4,2,4,2};
@@ -231,15 +240,15 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if ((!q && (HABITO & R_SUBDI
 #define VE(bit) (E ? (E->cbf >> (bit)) & 1 : f)
 #define VC(bit) (C ? (C->cbf >> (bit)) & 1 : f)
     unsigned ini = 0;
-    if (m.i16) m.cbf |= bloco(s, 0, VE(0) + 2*VC(0));
+    if (m.i16) { GUARDA_BLOCO(0, 0); m.cbf |= bloco(s, 0, VE(0) + 2*VC(0)); }
     static const u8 ZX[16]={0,1,0,1,2,3,2,3,0,1,0,1,2,3,2,3}, ZY[16]={0,0,1,1,0,0,1,1,2,2,3,3,2,2,3,3};
-    for (int k = 0; k < 16; k++) if (cbp >> (k>>2) & 1) { if (!(k & 3)) ini = m.cbf; int x = ZX[k], y = ZY[k], bit = 1+4*y+x;
+    for (int k = 0; k < 16; k++) if (cbp >> (k>>2) & 1) { if (!(k & 3)) ini = m.cbf; int x = ZX[k], y = ZY[k], bit = 1+4*y+x; GUARDA_BLOCO(m.i16 ? 1 : 2, k);
         m.cbf |= (unsigned)bloco(s, m.i16 ? 1 : 2, (x ? (m.cbf >> (bit-1)) & 1 : VE(bit+3)) + 2*(y ? (m.cbf >> (bit-4)) & 1 : VC(bit+12))) << bit; if (s->morto) return;
         if ((HABITO & R_VAZIO) && (k & 3) == 3 && !m.i16 && m.cbf == ini) { s->morto = 1; return; } }
     if ((HABITO & R_VAZIO) && m.i16 && (cbp & 15) && !(m.cbf & 0x1FFFE)) { s->morto = 1; return; }
-    if (cbp > 15) for (int bit = 17; bit < 19; bit++) m.cbf |= (unsigned)bloco(s, 3, VE(bit) + 2*VC(bit)) << bit;
+    if (cbp > 15) for (int bit = 17; bit < 19; bit++) { GUARDA_BLOCO(3, bit - 17); m.cbf |= (unsigned)bloco(s, 3, VE(bit) + 2*VC(bit)) << bit; }
     if ((HABITO & R_VAZIO) && cbp > 15 && cbp < 32 && !(m.cbf >> 17)) { s->morto = 1; return; }
-    if (cbp > 31) for (int k = 0; k < 8; k++) { int x = k&1, y = (k>>1)&1, bit = 19+k;
+    if (cbp > 31) for (int k = 0; k < 8; k++) { int x = k&1, y = (k>>1)&1, bit = 19+k; GUARDA_BLOCO(4, k);
         m.cbf |= (unsigned)bloco(s, 4, (x ? (m.cbf >> (bit-1)) & 1 : VE(bit+1)) + 2*(y ? (m.cbf >> (bit-2)) & 1 : VC(bit+2))) << bit; }
     if ((HABITO & R_VAZIO) && cbp > 31 && !(m.cbf >> 19)) s->morto = 1;
     if (s->morto) return;

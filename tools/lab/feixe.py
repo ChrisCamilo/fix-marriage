@@ -27,7 +27,7 @@ flores (+-1 por bloco), menos ate 1 por janela lisa demais, ou menos ate 1 por c
 Dados em logs/lab/feixe13/ (fora do git: vem de imagem da familia): redes.bin, moldes.npz, estampa.npz, contorno.npz e um
 <nome>.pkl por busca. Foram feitos pelos roteiros de logs/lab/juiz13/. O feixe_bloco.c se compila sozinho (gcc no PATH).
 """
-import argparse, glob, math, os, pickle, random, struct, subprocess, sys, time
+import argparse, glob, hashlib, math, os, pickle, random, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
@@ -35,7 +35,6 @@ import f11, reconstroi_faixa as RF
 
 PASTA = os.path.join(caminhos.RAIZ, 'logs', 'lab', 'feixe13')
 QUADRO, FILEIRA, COLUNA = 13, 54, 49              # a busca comeca no MB 49 da fileira 54
-SLICE = ['168', '10', '3']                        # do cabecalho do 13: bit0 do slice data, QP, referencias ativas
 INI = 246848                                      # o bit 0 do trecho: o fim do MB 43 da fileira 54, onde o dano comeca
 PRECO = math.log(.035/.965)                       # por troca
 CONTROLES = [(53, 49), (51, 49), (50, 48), (52, 47), (53, 70), (51, 70)]    # (fileira, 1o bloco)
@@ -54,15 +53,6 @@ def sem_escape(nal):
     return bytes(o), ix
 
 
-def com_escape(r):
-    """RBSP -> NAL, com os 03 de escape."""
-    o, z = bytearray(), 0
-    for y in r:
-        if z >= 2 and y <= 3: o.append(3); z = 0
-        o.append(y); z = z + 1 if y == 0 else 0
-    return bytes(o)
-
-
 def troca(r, bits):
     """Copia de r com os bits trocados."""
     r = bytearray(r)
@@ -70,28 +60,39 @@ def troca(r, bits):
     return bytes(r)
 
 
-def cabecalho_solto(r):
-    """Os 21 bytes do cabecalho do quadro 13 como nao-referencia (nal_ref_idc 0, sem dec_ref_pic_marking), com o mesmo
-    tamanho: e assim que o quadro entrou no treino do juiz. So serve para este quadro."""
-    fim = '0' + '1' + '00000100001' + '1' + '011' + '011'
-    h = ''.join(f'{x:08b}' for x in r[:21]); i = h.rfind(fim)
-    if i <= 0 or not set(h[i + len(fim):]) <= {'1'}: raise SystemExit('o cabecalho do quadro 13 mudou')
-    n = '000' + h[3:i] + h[i + 1:i + len(fim)]; n += '1'*(-len(n) % 8)
-    return int(n, 2).to_bytes(len(n)//8, 'big')
+def le_cabecalho(r):
+    """O cabecalho do quadro 13, que e P: (bit em que comeca o slice data, QP, referencias ativas, pesos como o feixe_bloco.c
+    os recebe). Para se o quadro nao for do jeito que o monta_p.h sabe montar."""
+    b = ''.join(f'{x:08b}' for x in r[1:60]); p = 0
+    def u(n):
+        nonlocal p; p += n; return int(b[p - n:p], 2)
+    def ue(): n = b.index('1', p) - p; return u(2*n + 1) - 1
+    def se(): v = ue(); return (v + 1)//2 if v & 1 else -(v//2)
+    def exige(x, que):
+        if not x: raise SystemExit('cabecalho do quadro 13: %s' % que)
+    exige(ue() == 0 and ue() in (0, 5), 'nao e um P que comeca no MB 0'); ue(); u(8); u(8)      # pps, frame_num, poc
+    n = ue() + 1 if u(1) else 3; exige(n == 3 and not u(1), 'esperava 3 referencias em ordem'); logs = [ue(), ue()]; pesos = []
+    for _ in range(n):
+        y = [se(), se()] if u(1) else [1 << logs[0], 0]; pesos += y + ([se() for _ in range(4)] if u(1) else [1 << logs[1], 0]*2)
+    if r[0] >> 5 & 3: exige(not u(1), 'marcacao de referencia adaptativa')
+    exige(ue() == 0, 'outro modelo de CABAC'); qp = 26 + se(); filtro = ue(); alfa = 2*se() if filtro != 1 else 0
+    if filtro != 1: se()
+    exige(filtro == 1 or qp + alfa < 16, 'o filtro de borda age neste QP, e o monta_p.h nao o faz'); return 8 + p + -p % 8, qp, n, ','.join(map(str, logs + pesos))
 
 
 class Fita:
-    """O quadro 13 (com o patches.txt aplicado) e os 13 quadros antes dele."""
+    """O quadro 13 (com o patches.txt aplicado) e as 3 referencias dele, que o FFmpeg decodifica uma vez so."""
     def __init__(self):
         b, ix = f11.buffer(); self.off = ix[QUADRO][1] + 4
         nal = [bytes(b[ix[k][1] + 4:ix[k][1] + ix[k][2]]) for k in range(QUADRO + 1)]
-        self.rbsp, self.no_nal = sem_escape(nal[QUADRO]); self.cab = cabecalho_solto(self.rbsp)
-        ps = INICIO + RF.SPS + INICIO + RF.PPS
-        self.antes = [ps + INICIO + nal[0]] + [INICIO + n for n in nal[1:QUADRO]]
-
-    def quadro(self, r, ate=None):
-        """O NAL do quadro 13 com o RBSP r, cortado no byte `ate`."""
-        return INICIO + com_escape(self.cab + r[21:ate] + (b'\x80' if ate else b''))
+        self.rbsp, self.no_nal = sem_escape(nal[QUADRO]); bit0, qp, n, pesos = le_cabecalho(self.rbsp); self.slice = [str(bit0), str(qp), str(n)]; self.pesos = pesos
+        antes = INICIO + RF.SPS + INICIO + RF.PPS + b''.join(INICIO + x for x in nal[:QUADRO])
+        self.refs = os.path.join(PASTA, 'refs_%s.bin' % hashlib.sha256(antes).hexdigest()[:16])
+        if not os.path.exists(self.refs):           # as 3 ultimas referencias, da mais nova para a mais velha; aqui sao os 3 ultimos quadros que nao sao B
+            cmd = [RF.FF, '-v', 'error', '-threads', '1', '-apply_cropping', '0', '-f', 'h264', '-i', '-', '-vsync', 'passthrough', '-vf', 'select=not(eq(pict_type\\,B))', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-']
+            p = subprocess.run(cmd, input=antes, capture_output=True, check=True).stdout; T = 1920*1088*3//2; n = sum(x[0] >> 5 & 3 > 0 for x in nal[:QUADRO])
+            if n < 3 or len(p) != n*T: raise SystemExit('referencias: esperava %d quadros, vieram %d bytes' % (n, len(p)))
+            novo = '%s.%d' % (self.refs, os.getpid()); open(novo, 'wb').write(b''.join(p[k*T:(k + 1)*T] for k in range(n - 1, n - 4, -1))); os.replace(novo, self.refs)
 
     def no_arquivo(self, t):
         """`offset bit` do MP4 para o bit t do RBSP, como no patches.txt."""
@@ -103,17 +104,16 @@ class Fita:
 def compila():
     """Compila o feixe_bloco.c se ele for mais novo que o executavel. Devolve o caminho do executavel."""
     aqui = os.path.dirname(os.path.abspath(__file__)); exe = os.path.join(PASTA, 'feixe_bloco.exe')
-    fontes = [os.path.join(aqui, f) for f in ('feixe_bloco.c', 'leitor_pb.h', 'leitor_pb_ctx.h')]
+    fontes = [os.path.join(aqui, f) for f in ('feixe_bloco.c', 'monta_p.h', 'leitor_pb.h', 'leitor_pb_ctx.h')]
     if not os.path.exists(exe) or max(map(os.path.getmtime, fontes)) > os.path.getmtime(exe):
-        lib = subprocess.run(['pkg-config', '--cflags', '--libs', 'libavcodec', 'libavutil'], capture_output=True, text=True, check=True).stdout.split()
-        subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-w', '-o', exe, fontes[0], *lib, '-lm'], check=True)
+        subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-w', '-o', exe, fontes[0], '-lm'], check=True)
     return exe
 
 
-def comecos(exe, r, mb):
+def comecos(exe, fita, r, mb):
     """O bit em que comeca cada MB do RBSP r, de 0 a mb-1."""
     f = os.path.join(PASTA, 'tmp', '%d_pos.rbsp' % os.getpid()); open(f, 'wb').write(r)
-    try: return list(map(int, subprocess.run([exe, 'pos', f, *SLICE, str(mb)], capture_output=True, text=True, check=True).stdout.split()))
+    try: return list(map(int, subprocess.run([exe, 'pos', f, *fita.slice, str(mb)], capture_output=True, text=True, check=True).stdout.split()))
     finally: os.remove(f)
 
 
@@ -124,23 +124,17 @@ def le_bloco(exe, fita, r, fil, col, j, ini, molde, k, nome, senha=None, parte=(
     """Todas as leituras do MB col+j com ate k trocas. r: o RBSP da hipotese; ini: o bit em que o MB comeca.
     parte: (qual, de quantas), para repartir o trabalho. Devolve (registros, impressao); registros None = repetida, outro
     processo tem a resposta. Com 3 trocas, passar de 90 s levanta Demora."""
-    d = os.path.join(PASTA, 'tmp', '%d_%s_%d_' % (os.getpid(), nome, parte[0])); fim = ini + 200; arq = {x: d + x for x in ('pacotes', 'rbsp', 'molde', 'saida')}
+    d = os.path.join(PASTA, 'tmp', '%d_%s_%d_' % (os.getpid(), nome, parte[0])); arq = {x: d + x for x in ('rbsp', 'molde', 'saida')}
     open(arq['rbsp'], 'wb').write(r); molde.astype(np.float32).tofile(arq['molde'])
-    open(arq['pacotes'], 'wb').write(b''.join(struct.pack('i', len(x)) + x for x in fita.antes + [fita.quadro(r, fim//8 + 80)]))
-    travou = 0
     try:
-        for vez in range(4):
-            if os.path.exists(arq['saida']): os.remove(arq['saida'])
-            cmd = [exe, 'busca', arq['pacotes'], arq['rbsp'], os.path.join(PASTA, 'redes.bin'), arq['molde'], *SLICE, str(fil*120 + col), str(j), str(ini), str(fim), str(k), arq['saida']]
-            try: p = subprocess.run(cmd + [senha if senha and vez == 0 else '-', *map(str, parte)], capture_output=True, text=True, timeout=90 if k >= 3 else 20)
-            except subprocess.TimeoutExpired:           # ha leitura que trava o decodificador
-                if k >= 3: raise Demora
-                travou += 1
-                if travou < 2: continue
-                print('   PULADA: a hipotese %s travou o decodificador 2 vezes' % nome, flush=True); return np.zeros(0, REGISTRO), 'morta' + nome
-            if p.returncode == 0 and p.stdout.strip(): return np.fromfile(arq['saida'], REGISTRO), p.stdout.split()[1]
-            if p.returncode == 7: return None, p.stdout.split()[1]
-            if p.returncode == 3: return np.zeros(0, REGISTRO), 'morta' + nome
+        cmd = [exe, 'busca', fita.refs, arq['rbsp'], os.path.join(PASTA, 'redes.bin'), arq['molde'], *fita.slice, fita.pesos, str(fil*120 + col), str(j), str(ini), str(ini + 200), str(k), arq['saida'], senha or '-', *map(str, parte)]
+        try: p = subprocess.run(cmd, capture_output=True, text=True, timeout=90 if k >= 3 else 60)
+        except subprocess.TimeoutExpired:
+            if k >= 3: raise Demora
+            raise
+        if p.returncode == 0: return np.fromfile(arq['saida'], REGISTRO), p.stdout.split()[1]
+        if p.returncode == 7: return None, p.stdout.split()[1]
+        if p.returncode == 3: return np.zeros(0, REGISTRO), 'morta' + nome
     finally:
         for f in arq.values():
             if os.path.exists(f): os.remove(f)
@@ -159,18 +153,17 @@ def le_com_tres(ex, partes, nome, *resto):
 
 # ---- o indicio: contorno, liso e brilho, na imagem em meia resolucao ----
 
-def tira(fita, r, de, ate):
-    """O brilho do quadro 13 em meia resolucao (540x960), so nas fileiras de..ate; fora delas e NaN, para nenhuma medida ler
-    fora sem aviso. So a tira do ultimo quadro sai do FFmpeg: os 14 quadros inteiros custavam 5 vezes mais e, com varios
-    juntos, 1 ou 2 em 100 vinham com lixo depois do ponto em que a leitura para."""
-    h = (ate - de + 1)*16; n = h*1920; d = b''.join(fita.antes) + fita.quadro(r)
-    cmd = [RF.FF, '-v', 'quiet', '-threads', '1', '-ec', '0', '-flags', 'output_corrupt+low_delay', '-f', 'h264', '-i', '-', '-vsync', 'passthrough',
-           '-vf', 'select=gte(n\\,%d),extractplanes=y,crop=1920:%d:0:%d' % (QUADRO - 1, h, de*16), '-f', 'rawvideo', '-pix_fmt', 'gray', '-']
-    for _ in range(4):
-        p = subprocess.run(cmd, input=d, capture_output=True).stdout
-        if len(p) and len(p) % n == 0: break
-    else: raise SystemExit('tira: saida quebrada, %d bytes' % len(p))
-    a = np.frombuffer(p, np.uint8)[-n:].reshape(h, 1920).astype(float); q = np.full((540, 960), np.nan)
+def tira(exe, fita, r, de, ate, mb_fim):
+    """O brilho do quadro 13 em meia resolucao (540x960), so nas fileiras de..ate e montado ate o MB mb_fim (sem ele); fora
+    delas e NaN, para nenhuma medida ler fora sem aviso. No FFmpeg o lixo da fileira de baixo as vezes ligava o filtro de borda
+    e mexia ate 1 nivel nas ultimas linhas desta (2 de 120 tiras)."""
+    h = (ate - de + 1)*16; d = os.path.join(PASTA, 'tmp', '%d_%d_tira_' % (os.getpid(), threading.get_ident())); q = np.full((540, 960), np.nan)
+    try:
+        open(d + 'r', 'wb').write(r); subprocess.run([exe, 'imagem', fita.refs, d + 'r', *fita.slice, fita.pesos, str(mb_fim), str(de*16), str(h), d + 'y'], capture_output=True, check=True)
+        a = np.fromfile(d + 'y', np.uint8).reshape(h, 1920).astype(float)
+    finally:
+        for f in (d + 'r', d + 'y'):
+            if os.path.exists(f): os.remove(f)
     q[de*8:de*8 + h//2] = (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2])/4
     return q
 
@@ -182,12 +175,12 @@ def parecido(a, b):
 
 class Indicio:
     """A nota de contorno e os descontos. As faixas dos descontos saem das fileiras certas 48 a 53 do proprio quadro."""
-    def __init__(self, fita, tipo):
-        self.fita, self.tipo = fita, tipo
+    def __init__(self, exe, fita, tipo):
+        self.exe, self.fita, self.tipo = exe, fita, tipo
         if tipo == 'nenhum': return
         e = np.load(os.path.join(PASTA, 'estampa.npz')); self.janelas, self.estampa = e['blocos'].tolist(), e['E']      # E[janela, fileira-48, 3, 8, 96]
         m = np.load(os.path.join(PASTA, 'contorno.npz')); self.media, self.desvio, self.peso = m['media'], m['desvio'], m['peso']
-        q = tira(fita, fita.rbsp, 42, 53)
+        q = tira(exe, fita, fita.rbsp, 42, 53, 54*120)
         if tipo in ('liso', 'tudo'):
             v = np.array([self.textura(q, r, c) for r in range(48, 54) for c in range(66, 119)]); self.liso = float(np.quantile(v, .25)), float(v.std())
         if tipo in ('brilho', 'tudo'):
@@ -219,7 +212,7 @@ class Indicio:
     def nota(self, r, fil, c):
         """O indicio do bloco c para o RBSP r; 0 antes do 66, onde ainda nao ha 3 blocos com estampa."""
         if self.tipo == 'nenhum' or c - 2 < self.janelas[0]: return 0.
-        q = tira(self.fita, r, fil - 6, fil); v = float(np.clip(self.contorno(q, fil, c)/3, -1, 1)); corta = lambda x: float(np.clip(x, 0, 1))
+        q = tira(self.exe, self.fita, r, fil - 6, fil, fil*120 + c + 1); v = float(np.clip(self.contorno(q, fil, c)/3, -1, 1)); corta = lambda x: float(np.clip(x, 0, 1))
         if self.tipo in ('liso', 'tudo'): v -= corta((self.liso[0] - self.textura(q, fil, c))/self.liso[1])
         if self.tipo in ('brilho', 'tudo'):
             (d1, d2), (e1, e2) = self.clareia, self.escuro; v = v - corta((abs(self.degrau(q, fil, c)) - d1)/(d2 - d1)) - corta((e1 - self.segue_escuro(q, fil, c))/(e1 - e2))
@@ -245,7 +238,7 @@ def grava(nome, d):
 
 def avanca(nome, d, blocos, op, fil=FILEIRA, col=COLUNA, certos=None, pos=None):
     """Avanca a busca d. certos e pos: nos controles, os erros plantados e o comeco de cada MB da fileira boa."""
-    fita = op.fita; base = troca(fita.rbsp, certos if certos is not None else [INI + x for x in d['partida']]); ind = Indicio(fita, op.indicio)
+    fita = op.fita; base = troca(fita.rbsp, certos if certos is not None else [INI + x for x in d['partida']]); ind = Indicio(op.exe, fita, op.indicio)
     m = np.load(os.path.join(PASTA, 'moldes.npz')); moldes = {(int(r), int(c)): g for (r, c), g in zip(m['rc'], m['G'])}
     fam = lambda t: next((f for f, b in d['familias'].items() if {INI + x for x in b} <= set(t)), '-'); soma = d['indicio']; V = op.vagas
     for _ in range(blocos):
@@ -285,7 +278,7 @@ def avanca(nome, d, blocos, op, fil=FILEIRA, col=COLUNA, certos=None, pos=None):
 
 def controle(q, blocos, op):
     """Uma fileira boa com 3,5% de erros plantados (sorteio fixo) e o comeco certo, sempre desde o 1o bloco."""
-    fil, col = CONTROLES[q]; pos = comecos(op.exe, op.fita.rbsp, 54*120); ini = pos[fil*120 + col]; g = random.Random(900 + q)
+    fil, col = CONTROLES[q]; pos = comecos(op.exe, op.fita, op.fita.rbsp, 54*120); ini = pos[fil*120 + col]; g = random.Random(900 + q)
     certos = [p for p in range(ini, ini + 4000) if g.random() < .035]
     avanca('controle%d' % q, dict(partida=(), familias={}, etapas=[[(0., ini, (), [], [])]], indicio={}), blocos, op, fil, col, certos, pos)
 
@@ -294,7 +287,7 @@ def novo(nome, pai, bloco, quais, familias):
     """Busca nova a partir das hipoteses `quais` do pai no fim do bloco. pai `bits:15,32,...` comeca do zero, no MB 49."""
     if os.path.exists(caminho(nome)): raise SystemExit('a busca %s ja existe' % nome)
     if pai.startswith('bits:'):
-        partida = tuple(map(int, pai[5:].split(','))); ini = comecos(compila(), troca(Fita().rbsp, [INI + x for x in partida]), FILEIRA*120 + COLUNA + 1)[-1]
+        partida = tuple(map(int, pai[5:].split(','))); fita = Fita(); ini = comecos(compila(), fita, troca(fita.rbsp, [INI + x for x in partida]), FILEIRA*120 + COLUNA + 1)[-1]
         d = dict(partida=partida, familias=familias, etapas=[[(0., ini, (), [], [])]], indicio={})
     else:
         d = abre(pai); k = bloco - COLUNA + 1; N = d['etapas'][k]; d['etapas'] = d['etapas'][:k] + [[N[i - 1] for i in quais]]; d['familias'] = familias or d['familias']
