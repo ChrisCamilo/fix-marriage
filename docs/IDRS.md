@@ -7,8 +7,13 @@ IDR quebrado está bloqueado por dependência, não por dano próprio.
 
 ## 1. Quantos são — e o `stss` erra dos dois lados
 
-**O filme tem 131 ou 132 IDRs, não os 128 que o `stss` marca.** As duas
-contagens divergem em um único quadro, o 1595, explicado na seção 3.
+**O filme tem 131 IDRs, não os 128 que o `stss` marca.** O índice diz 132
+porque conta o 1595, que não é IDR (seção 3).
+
+**O próprio `stss` confirma, desde 2026-12-30:** remontado com os 131, difere
+do arquivo em 91 de 4.320 bits (2,1%), no máximo 2 por byte — é dano, não outra
+lista. O `sdtp` (byte 1.228 + quadro) dá a segunda prova: 0 no quadro de que outro
+depende, 8 no B, e concorda com o `ctts` em 577 de 577 na parte limpa.
 
 **Qual número os documentos usam:** 132 é o que o `index.txt` marca, com o
 1595, que não é IDR (armadilha 57); 131 são os verdadeiros. Os "121 IDRs
@@ -29,7 +34,7 @@ teste separa sem ambiguidade:
 | marcados no `stss` | 128 |
 | **marcados que NÃO são IDR** | 1452 |
 | **IDRs sem marcação** | 1437, 1466, 2441, 2554, 2913 |
-| em disputa | 1595 |
+| em disputa até 2026-09-18 | 1595: é P (§3) |
 
 O `stss` mora no `moov`, que é justamente o átomo corrompido por bit-rot. O
 `README.md` só garante `stsz`, `stco`, `stsc` e `ctts` — nunca houve motivo
@@ -245,9 +250,9 @@ Medido com o `mapa`, o `serie` (`TARJA=1`) e cada IDR sozinho no ffmpeg
 | onde os quebrados param (fileira, de 0 a 67) | mínima 7, mediana 12, máxima 58; 41 antes da 10, 57 de 10 a 19, 18 de 20 a 29, 4 a partir da 30 (1143, 1683, 1773 e 1802) |
 | cabeçalhos válidos e no esperado pelo `ctts` | **131 de 131** (no arquivo cru: 96) |
 | IDRs com algum bit do `patches.txt` | 57; 36 andam no `mapa` contra o arquivo sem patch, nenhum passou a bom |
-| `patches.txt` | **10.596** linhas (1.830 + 781 de cabeçalho de slice, 2026-09-18, + 33 de cauda de IDR e 475 de cauda de P/B, 2026-09-24/25, + 873 do frame 11 e 943 da tarja de cima, 2026-09-28, + 406 dos B 10 e 12, 2026-09-29, que tiraram 2 linhas, + 7 escapes, + 325 do nível B da cabeça e 51 escapes, + 6 de cabeçalho do 14 e do 15, + 48 da tarja do 15, + 129 do QP e da tarja do 17 e do 19, + 22 do GOP 29, + 27 do GOP 58 e −1, a determinística do 63, + 675 dos irmãos de GOP e −25 determinísticas da armadilha 63, + 2 da tarja do 137, + 1 do fim do 1773, + 1 do 336, + 2 do fim do 1295, + 11 e −6 dos cabeçalhos do 2777, 3207, 3208 e 3213, + 3.980 das tabelas do áudio, 2026-12-30) |
-| `deterministicos.txt` | **512** (a `147444 0` saiu e entraram 7 + 51 escapes em 2026-09-29, armadilha 62; a `2993169 2` saiu em 2026-09-30, o 63; mais 25 do mesmo erro em 2026-10-01; entrou o `59364903 5`, o fim do 1773; e em 2026-12-23 os 2 do fim do 1295, e saíram a `92620186 2` e a `107893999 2`, armadilha 63) |
-| `verify` com `BASE_N=1338` | **0 válidos, 11 falsos, 9.247 pulados** (512 linhas lidas de determinísticos + 812 de cabeçalho + 33 de cauda de IDR + 475 de cauda de P/B + 873 do frame 11 + 943 da tarja de cima + 406 dos gêmeos + 325 do nível B da cabeça + 48 da tarja do 15 + 127 da tarja do 17 e do 19 + 13 da tarja do GOP 29 + 15 da do GOP 58 + 684 dos irmãos de GOP + 1 do 336 + 3.980 das tabelas do áudio) — os 11 falsos estão explicados no `AGENTS.md` |
+| `patches.txt` | **10.779** linhas (1.830 + 781 de cabeçalho de slice, 2026-09-18, + 33 de cauda de IDR e 475 de cauda de P/B, 2026-09-24/25, + 873 do frame 11 e 943 da tarja de cima, 2026-09-28, + 406 dos B 10 e 12, 2026-09-29, que tiraram 2 linhas, + 7 escapes, + 325 do nível B da cabeça e 51 escapes, + 6 de cabeçalho do 14 e do 15, + 48 da tarja do 15, + 129 do QP e da tarja do 17 e do 19, + 22 do GOP 29, + 27 do GOP 58 e −1, a determinística do 63, + 675 dos irmãos de GOP e −25 determinísticas da armadilha 63, + 2 da tarja do 137, + 1 do fim do 1773, + 1 do 336, + 2 do fim do 1295, + 11 e −6 dos cabeçalhos do 2777, 3207, 3208 e 3213, + 3.980 das tabelas do áudio, + 203 e −20 do começo do cabeçalho pelo `ctts`, 2026-12-30) |
+| `deterministicos.txt` | **502** (a `147444 0` saiu e entraram 7 + 51 escapes em 2026-09-29, armadilha 62; a `2993169 2` saiu em 2026-09-30, o 63; mais 25 do mesmo erro em 2026-10-01; entrou o `59364903 5`, o fim do 1773; e em 2026-12-23 os 2 do fim do 1295, e saíram a `92620186 2` e a `107893999 2`, e em 2026-12-30 mais 10, armadilha 63) |
+| `verify` com `BASE_N=1338` | **0 válidos, 11 falsos, 9.430 pulados** (502 linhas lidas de determinísticos + 812 de cabeçalho + 33 de cauda de IDR + 475 de cauda de P/B + 873 do frame 11 + 943 da tarja de cima + 406 dos gêmeos + 325 do nível B da cabeça + 48 da tarja do 15 + 127 da tarja do 17 e do 19 + 13 da tarja do GOP 29 + 15 da do GOP 58 + 674 dos irmãos de GOP + 1 do 336 + 3.980 das tabelas do áudio + 203 do `ctts`) — os 11 falsos estão explicados no `AGENTS.md` |
 
 **A tabela de 2026-09-17 dizia outra coisa, e estava errada:** 59 IDRs que
 "analisam" os 8.160 MBs, 7 que decodificam com imagem (1683, 2333, 3319, 3348,

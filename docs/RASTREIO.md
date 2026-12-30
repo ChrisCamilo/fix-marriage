@@ -3389,3 +3389,28 @@ contra 14, e não é candidato a lote. Os irmãos íntegros do mesmo tipo no GOP
 0 são os P 1–11, de 0,9 a 3 KB (o começo do fade), contra 36,5 KB do 13. Nas
 960 MBs antes do bit, nenhum gasta os 0,5 B/MB que o juiz exige, e assim não
 há irmão que sirva de régua. O ritmo não ajuda na zona densa do GOP 0.
+
+## O começo do cabeçalho de todo P e B, pelo `ctts` (2026-12-30, aprovado pelo usuário)
+
+O `sdtp` (byte 1.228 + quadro, 0 = outro quadro depende dele, 8 = ninguém) desmentia 12 cabeçalhos. Conferindo o filme
+inteiro pelo `ctts`, que está em bytes limpos, eram 116 quadros com 221 bits errados entre os 31 primeiros do NAL.
+
+| controle | resultado |
+|---|---|
+| P e B que se leem inteiros, contra o previsto | 981 de 981 |
+| `sdtp` contra `ctts`, na parte limpa da tabela | 577 de 577 (na danificada, 2.817 de 2.868) |
+| arquivo cru, cabeçalho em bytes limpos | 2.202 de 2.211; os outros 9 diferem em 1 ou 2 bits (641, 915, 934, 1083, 1084, 1355, 1446, 2485 e 2692), blocos ruins fora do padrão |
+| arquivo cru, cabeçalho em bytes ruins | 3,30% dos bits trocados, a taxa do dano |
+
+- **Saíram 20 linhas nossas:** 10 determinísticas do `slice_type` (436, 1319, 1498, 1609, 1613, 1615, 1628, 1817, 2691 e
+  3223) e 10 do lote dos irmãos (1259, 1266, 1598, 1613, 2388, 2402 com 3, 2438 e 2675). **Entraram 203.** Nenhuma repete ou
+  desfaz linha existente, lote, proposta ou retirada.
+- **Fora dos 31 bits só o 1613:** a `53276505 5` fora posta supondo P; o irmão 1614 aponta o bit 6, com o segundo irmão a 9
+  trocas ou mais. É prova mais fraca que a das outras.
+- **`mapa`:** 22 andam, entre eles o 838 e o 839 até o fim. Recuam 359 (110 → 87), 1319 (118 → sem imagem), 1613 (212 → 150),
+  2415 (22 → 1), 2434 (1.174 → 0) e 3158 (969 → 961), todos já quebrados: o tipo certo expõe o dano no resto do
+  cabeçalho ou no corpo. Deixar os seis de fora tira a imagem do 3159, que depende do 3158.
+- **O resto do cabeçalho (n0, n1, QP) não sai dos irmãos.** Com 3,3% de erros plantados em 962 quadros inteiros, 20 vezes
+  cada: o valor certo nem está entre os irmãos em 55 dos 962, e num B com o melhor irmão a 0 trocas e folga 1 o palpite
+  erra em 179 de 4.319. **Não repetir** sem outra testemunha.
+- **Nenhuma imagem boa nova.** `serie` 165, saída idêntica byte a byte; nenhuma sequência proibida criada.

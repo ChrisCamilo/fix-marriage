@@ -83,6 +83,7 @@ entrada, que valem para o próximo lote do mesmo tipo:
 | irmãos de GOP | bytes gêmeos do começo do slice diferentes de **todos** os irmãos sãos do mesmo grupo (tipo, cabeçalho, QP, n0/n1); cabeçalho inválido remontado pelos campos esperados, sem empate; nenhum quadro recua no `mapa` | `data/lotes/patches_irmaos.txt` |
 | fecho pela sintaxe | aprovado **só para o bit do 336** (2026-12-23); condição geral ainda sem aprovação. O que ele cumpriu: uma troca só, única entre todas as de 1 bit do quadro; os 8.160 MBs lidos e o bit de parada no lugar; o ffmpeg confirma e nenhum outro quadro muda no `mapa` | `data/lotes/patches_fecho.txt` |
 | tabelas do áudio (`stsc`, `stsz`) | só nas duas tabelas e no bloco ruim. `stsc` e cabeçalho do `stsz`: remontados inteiros, fechando no byte exato. Tamanho: lido no AAC em bytes limpos, em pacotes seguidos desde uma ponta do chunk, ou o único que falta para a soma exata; entrada sem isso leva só os bits que a norma obriga a ser zero, nunca o estimado. Controle na parte limpa sem nenhum erro; `mapa` e `reparado.mp4` idênticos | `data/lotes/patches_audio.txt` |
+| começo do cabeçalho pelo `ctts` | só os 31 primeiros bits de P e B (byte NAL, tipo, `frame_num`, POC), com valor vindo do `ctts`, nunca de outro campo do próprio cabeçalho; todo P e B inteiro igual ao previsto, sem exceção; bit que já é linha nossa se conserta **tirando a linha**. Quadro já quebrado pode recuar no `mapa`; os bons têm de sair idênticos. O resto do cabeçalho (n0, n1, QP) não entra por aqui | `data/lotes/patches_ctts.txt` |
 | escape `00 00 02` → `03` | pela estatística dos quadros bons (705 escapes contra 2 casos da alternativa de 1 bit) e conferindo o `mapa` de cada quadro; `00 00 00` não entra (voltar custa 2 bits). **Com o NAL cortado, o `mapa` não julga escape** — o avanço era falso, e restaurar pode recuar o quadro para o dano real | `data/lotes/deterministicos.txt` |
 
 **Depois de todo lote, rodar `python tools/escapes/proibidas.py`**: nenhuma sequência
@@ -111,14 +112,14 @@ conclusões falsas neste projeto. As três que mais enganam:
 Não mexer no `weighted_pred_flag`: ele fica em 1.
 
 Depois de gerar patches novos, revalidar com `BASE_N=1338 ... verify`. Espera-se
-hoje **`0 válidos, 11 falsos, 9247 determinísticos pulados`** (os 512 de
+hoje **`0 válidos, 11 falsos, 9430 determinísticos pulados`** (os 502 de
 `data/lotes/deterministicos.txt`, os 812 de `data/lotes/patches_cabecalho.txt`, os 33 de
 `data/lotes/patches_cauda.txt`, os 475 de `data/lotes/patches_cauda_pb.txt`, os 873 de
 `data/lotes/patches_f11.txt`, os 943 de `data/lotes/patches_cabeca.txt`, os 406 de
 `data/lotes/patches_gemeos.txt`, os 325 de `data/lotes/patches_cabeca_b.txt`, os 48 de
 `data/lotes/patches_cabeca_f15.txt`, os 127 de `data/lotes/patches_cabeca_fis.txt`, os 13 de
-`data/lotes/patches_cabeca_gop29.txt`, os 15 de `data/lotes/patches_cabeca_gop58.txt`, os 684 de
-`data/lotes/patches_irmaos.txt`, o 1 de `data/lotes/patches_fecho.txt` e os 3.980 de `data/lotes/patches_audio.txt`), e os 11 falsos são
+`data/lotes/patches_cabeca_gop29.txt`, os 15 de `data/lotes/patches_cabeca_gop58.txt`, os 674 de
+`data/lotes/patches_irmaos.txt`, o 1 de `data/lotes/patches_fecho.txt`, os 3.980 de `data/lotes/patches_audio.txt` e os 203 de `data/lotes/patches_ctts.txt`), e os 11 falsos são
 todos explicados — nenhum é patch ruim:
 
 | falsos | frames | leitura |

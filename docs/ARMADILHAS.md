@@ -1319,6 +1319,13 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     seguintes: quando vários vizinhos em sequência destoam por 1, olhar primeiro
     o quadro de referência logo antes deles.
 
+    **Adendo de 2026-12-30: mais 10, e o fim da classe.** O `ctts` diz o tipo, o
+    `frame_num` e o POC sem usar nenhum campo do cabeçalho
+    (`tools/cabecalho/inicio_ctts.py`), e o `sdtp` confirma o tipo. Contra ele, mais 10
+    determinísticas do `slice_type` estavam erradas (o 436 entre elas), e 9 linhas
+    de `frame_num` e POC do lote dos irmãos. Hoje os 3.314 P e B batem nos 31
+    primeiros bits. Não usar mais a cadência dos vizinhos quando o `ctts` responde.
+
 64. **A posição que o JM grava é no RBSP, e adiantada.** O `JM_MBINFO` grava,
     no início de cada MB, o `Dcodestrm_len` do decodificador aritmético: bytes
     já lidos **do RBSP** (sem os `03` de escape) e ~2 bytes à frente do MB (o
