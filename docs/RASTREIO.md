@@ -2502,6 +2502,16 @@ de 5 trocas, 4.000 falsas em cada, refeitas e conferidas com as gravadas (sintax
   15,7 dos 30,9.
 - **Não repetir** os valores estranhos. Roteiros `comp*.c` e `comp*.py` em `logs/lab/juiz13/`; tabela em `logs/hipoteses_q13/falsas_contra_certa.md`.
 
+**Prêmio por bit gasto na busca da fileira 54 (2026-12-30, pedido do usuário): reprovado.** O +0,6 bit visto com falsas sorteadas não se mantém na busca.
+
+- **Fileiras boas,** 3 blocos, 3,5% de erros plantados (até 2 por bloco), 24 pontos de parede e 23 do homem, 6 hipóteses vivas: a certa em 1º no 3º bloco em 8 e 2
+  sem prêmio, 8 e 2 com 0,025 ou 0,05 por bit, 7 e 2 com 0,1. A posição dela não melhora em nenhum peso, e piora na parede com 0,1.
+- **Fileira 54,** a mesma partida (15, 32, 33, 111, 188) e 20 vivas: com 0,05 a busca dispara para blocos compridos, 112 bits por bloco (certas: 57 a 65), e enche a
+  fileira de pontos coloridos; parada no bloco 96. Sem prêmio chega ao 119 com 63 bits por bloco, textura 0,51 e 6 manchas.
+- **De brinde, uma medida do juiz:** essa leitura sem prêmio tem nota 53,2, contra 28,7 da final 2, e só 6 trocas em comum com ela (67 e 66). Duas leituras
+  quase sem nada em comum, as duas bonitas: a nota não aponta a certa. Guardadas como hipóteses em `logs/hipoteses_q13/` (`premio0`, `premio5`).
+- **Não repetir.** Roteiros `curto_feixe.py`, `feixe_premio.py` e `premio_img.py`, em `logs/lab/juiz13/`.
+
 **Somar os juízes de borda e de ritmo não muda o quadro (2026-12-28, pedido do usuário).** Mesma prova de 5 trocas, nos
 mesmos 47 pontos. A borda é o excesso do `borda_excesso` (`juizes.c`) por MB. O ritmo original não se aplica, porque o
 13 não tem irmão que sirva; no lugar, os bits do MB contra os vizinhos já lidos, em cima e à esquerda, no próprio 13.
