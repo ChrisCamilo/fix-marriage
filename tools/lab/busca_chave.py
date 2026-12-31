@@ -5,6 +5,7 @@ uso (da raiz): python tools/lab/busca_chave.py confere                          
                python tools/lab/busca_chave.py controle <fileira> <coluna> <blocos> <semente> [opcoes]
                                                                                      a busca inteira contra a resposta. Salva a cada
                                                                                      bloco em logs/lab/feixe13/; repetir continua dali
+               python tools/lab/busca_chave.py largura                               a busca caberia na fileira 54? So conta (~4 s)
   --vagas 140         hipoteses vivas por bloco
   --leituras 200000   leituras por hipotese e bloco. A certa de um bloco de 7 trocas apareceu na 190 mil
   --corte 9           larga a hipotese que fica mais que isto atras da melhor
@@ -134,6 +135,26 @@ def duvida(b, semente, leituras=30000, processos=12):
     return o
 
 
+def largura(b, sorteios=300):
+    """Quantas hipoteses vivas, em log2, a busca precisa para nao perder a certa do bloco 44 da fileira 54 em diante: a maior subida da divida
+    (preco das trocas menos ganho do juiz) no caminho certo, como no juiz_idr.py. Suspeitos verdadeiros do trecho ruim, trocas sorteadas, e a
+    previsibilidade das fileiras 44 a 53. O segundo juiz entra como o de simbolos vezes 1,24, a razao entre o que os dois e o que ele sozinho
+    tiram da duvida nos lugares de `duvida`. E um teto medio, feito so com o que se ve no fim de cada bloco."""
+    sys.path[:0] = [os.path.join(caminhos.RAIZ, 'tools', p) for p in ('medidas', 'anchor')]; import chave_flash as CF, juiz_idr as J
+    d = b.tmp + 'rbsp'; open(d, 'wb').write(b.fita.rbsp); s = subprocess.run([b.sim, 'mede', b.fita.refs, d, *b.fita.slice, b.fita.pesos, str(54*120)], capture_output=True, text=True).stdout; os.remove(d)
+    v = np.array([list(map(float, l.split())) for l in s.splitlines()]); t = np.arange(F.INI, 8*len(b.fita.rbsp)); ab = (b.fita.off + np.array(b.fita.no_nal)[t >> 3])*8 + (t & 7); sus = CF.Chave().olha(ab)[1]; p = np.where(sus, J.TROCA, J.FORA); g = np.random.default_rng(1)
+    print('do bit %d ao fim: %d bits, %d suspeitos; duvida %.3f bit por bit, ganho do juiz de simbolos nas fileiras 44 a 53 %.3f' % (F.INI, len(p), sus.sum(), -(p*np.log2(p) + (1 - p)*np.log2(1 - p)).mean(), v[44*120:, 2].sum()/v[44*120:, 1].sum()))
+    for nome, k in (('juiz de simbolos', 1), ('os dois juizes', 1.24), ('2 vezes o de simbolos', 2)):
+        r = []
+        for n in (6, 12, 24, 76, 500):
+            X = []
+            for _ in range(sorteios):
+                i = g.integers(44, 54)*120 + 44 if n <= 76 else g.integers(44*120, 54*120 - n); w = v[i:i + n]; lim = np.r_[0, np.cumsum(w[:, 1])].astype(int); q = p[:lim[-1]]; q = np.r_[q, p[:lim[-1] - len(q)]]; z = g.random(len(q)) < q
+                c = np.r_[0, np.cumsum(-np.log2(np.where(z, q, 1 - q)))]; X.append(J.subida(np.diff(c[lim]) - k*w[:, 2]))
+            r.append('%d blocos %3.0f / %3.0f' % (n, np.median(X), np.quantile(X, .1)))
+        print('  %-22s log2 das vivas (mediana / 10%% melhores): ' % nome + ' | '.join(r))
+
+
 def confere(b):
     """As provas. Devolve 0 se todas passam."""
     d = b.tmp + 'rbsp'; open(d, 'wb').write(b.fita.rbsp); mede = lambda *x: subprocess.run([b.sim, 'mede', b.fita.refs, d, *b.fita.slice, b.fita.pesos, str(54*120), *x], capture_output=True, text=True)
@@ -146,14 +167,15 @@ def confere(b):
 
 
 def main():
-    os.chdir(caminhos.RAIZ); a = argparse.ArgumentParser(usage=__doc__); a.add_argument('modo', choices=('confere', 'duvida', 'controle')); a.add_argument('n', type=int, nargs='*')
+    os.chdir(caminhos.RAIZ); a = argparse.ArgumentParser(usage=__doc__); a.add_argument('modo', choices=('confere', 'duvida', 'controle', 'largura')); a.add_argument('n', type=int, nargs='*')
     a.add_argument('--vagas', type=int, default=140); a.add_argument('--leituras', type=int, default=200000); a.add_argument('--corte', type=float, default=9); a.add_argument('--fora', action='store_true'); a.add_argument('--processos', type=int, default=12); op = a.parse_args()
     if not all(os.path.exists(os.path.join(F.PASTA, x)) for x in ('redes.bin', 'moldes.npz')): print('[-] sem as redes em logs/lab/feixe13/: o treina_juiz.py as refaz'); return 0
     os.makedirs(os.path.join(F.PASTA, 'tmp'), exist_ok=True)
     if op.modo == 'controle' and len(op.n) != 4: a.error('controle <fileira> <coluna> <blocos> <semente>')
     b = Banca()
     if op.modo == 'confere': return confere(b)
-    if op.modo == 'duvida': duvida(b, op.n[0] if op.n else 1, processos=op.processos)
+    if op.modo == 'largura': largura(b)
+    elif op.modo == 'duvida': duvida(b, op.n[0] if op.n else 1, processos=op.processos)
     else: controle(b, *op.n, op)
     return 0
 
