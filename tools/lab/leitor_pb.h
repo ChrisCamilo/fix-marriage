@@ -27,7 +27,10 @@
 #define W 120
 #define H 68
 typedef unsigned char u8;
-static u8 *dado; static long nbits;
+#ifndef POR_FIO
+#define POR_FIO                                     /* __thread: cada fio com a sua copia do RBSP, para trocar bits nela (zona.c) */
+#endif
+static POR_FIO u8 *dado; static long nbits;
 static int QP, TB, MODELO, NR[2];                   /* TB: 1 = slice B */
 /* regras do codificador ligadas, um bit cada: outro codificador pode quebrar umas e seguir as outras */
 enum { R_DQ = 1, R_VAZIO = 2, R_DIRETO = 4, R_MENOR = 8, R_SUBDIR = 16, R_VETOR = 32, R_TODAS = 63 };
