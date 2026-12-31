@@ -379,7 +379,7 @@ feixe (3.000 ramos, até 6 trocas novas por passo):
   anterior, com o melhor deslocamento por bloco, o erro mediano foi 6,5 (3348),
   2,0 (3397), 4,3 (3426) e 54,7 (3368, corte de cena).
 
-**Em 2026-12-31** a chave da memória e o juiz de símbolos em IDR reabriram o 2304 como alvo, ainda sem conserto (`RASTREIO.md`, "IDR 2786").
+**Em 2026-12-31** a chave da memória e o juiz de símbolos em IDR reabriram o 2304, e a conta o encerrou de novo: o 2333 é de outra cena e a busca não cabe (`RASTREIO.md`, "IDR 2304 com a chave").
 
 **O que isto não prova:** que seja impossível. A busca tem limites (feixe,
 trocas e tentativas por passo), e a informação que o guia dá por bit não foi

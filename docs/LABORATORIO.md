@@ -814,6 +814,23 @@ Os 5 IDRs bons medidos se leem inteiros, os 7.200 MBs pedidos.
   0,0965 (3348). O controle mostra que o caminho funciona: com a própria imagem como guia vai a 0,46, 0,52 e 0,62.
 - **Não medido:** o guia em cena de câmera parada com quadro independente. O 2333 com o 2336 dá 0,295, mas não vale: o 2336 foi codificado a partir dele.
 
+**Ensinado com os IDRs de começo limpo (`tools/lab/juiz_idr.py`).** 81 dos 131 IDRs têm o começo fora de bloco ruim: 122.709 MBs de cena que servem de aula. Cada um ensina só até o último MB
+antes do bloco ruim; os que morrem antes disso ficam de fora. O quadro medido nunca ensina a si mesmo. Ganho por bit nas fileiras 8 a 10, as três primeiras da cena:
+
+| IDR | sozinho | 2 professores | 8 | 20 | 80 | 80, só a fileira 8 |
+|---|---|---|---|---|---|---|
+| 2217 (QP 11) | 0,058 | 0,114 | 0,119 | 0,121 | 0,122 | 0,149 |
+| 2159 (QP 13) | 0,056 | 0,088 | 0,106 | 0,110 | 0,112 | 0,132 |
+| 2583 (QP 12) | 0,055 | 0,104 | 0,111 | 0,112 | 0,113 | 0,124 |
+| 2641 (QP 12) | 0,064 | 0,110 | 0,125 | 0,125 | 0,125 | 0,141 |
+
+- **O começo da cena deixou de ser o ponto fraco:** o ganho dobra. Com 20 professores já se tem quase tudo; mais quadros não resolvem o resto.
+- **Quanto um guia informaria:** a própria imagem do 2217 borrada em 3, 5 e 9 pontos dá 0,181, 0,152 e 0,134 na fileira 8, contra 0,120 sem guia. O que ajuda é o grão, que nenhum outro quadro tem.
+
+**A busca caberia?** `juiz_idr.py largura` responde sem rodar busca: a maior subida da dívida (preço das trocas menos ganho do juiz) no caminho certo é, em log2, um teto médio de quantas hipóteses
+falsas passam na frente. Uma busca daqui sustenta uns 2^17 a 2^20. **Chegar a 0,135 por bit só empata;** para não perder a certa em milhares de bits é preciso folga, e isso não estava dito aqui.
+A conta não foi conferida contra uma busca de verdade em IDR, que não existe. Resultado para o 2304 no `RASTREIO.md`, "IDR 2304 com a chave".
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em

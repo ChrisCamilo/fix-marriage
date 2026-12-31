@@ -3125,6 +3125,10 @@ outra, mas a *combinação* dos três bits sim, entre páginas a 258 de distânc
 (3) somando a sequência com ela mesma deslocada, sobrou uma relação fixa, que é a do registrador; (4) com a sequência inteira, a fase de cada
 página sai por correlação; (5) as trocas fora do padrão se juntavam no 1º KB, e daí saiu a escada.
 
+**A célula da linha seguinte pesa (2026-12-31, `chave_flash.py vizinha`).** No estado que falha, a chance de troca é de **39,1%** (350 células) quando a célula da mesma coluna, três páginas adiante, está
+no estado 0 (os três bits iguais aos da sequência), e de 24,8% (2.469) nos outros: 5,7 desvios, só nos cabeçalhos. Onde a fase da vizinha é incerta o efeito some (22,8% e 23,5%), como tem de ser. As
+linhas também diferem entre si; as colunas ao lado e o bit no byte, não. Juntos baixam a dúvida em uns 2%: serve para desempatar, não para abrir um quadro.
+
 **Limites.** É indício forte, não prova de bit nenhum. Uns 5% das trocas caem fora. Não cobre o trecho de 77.463.552 a 81.641.472 (dois blocos ruins seguidos),
 nem as 17 linhas sem fase segura. Que a causa seja a célula de 3 bits é dedução; o que se mediu é a regra.
 
@@ -3176,8 +3180,28 @@ São 251.530 bytes, QP 9; a tarja de cima está certa e a leitura morre no come�
 - **Não repetir** sem um juiz que chegue a 0,135 bit por bit, nem antes de achar a fase dos três blocos do meio.
 
 **O IDR a tentar é o 2304.** Dos 124 quebrados, é o de menos dano com chave em todo o trecho e no começo do quadro: 2.089 bytes ruins (0 a 2.088), 2.470 suspeitos, ~540 trocas, e 122 KB limpos depois, que
-provam. O 1773 tem 1.577, mas no fim do quadro. **Os outros 28 quadros do GOP (2305 a 2332) se leem inteiros no `mapa`: só falta ele**, e com ele o trecho bom que começa no 2333 ganharia até 29 quadros. O 2333 é da mesma câmera. Hoje também não fecha: a ~140 bits por MB (média do quadro) sobrariam 6 a 9 bits de dúvida. O descarte de
-2026-12-23 (`INVESTIGACOES.md`) foi sem a chave e sem este juiz, e dizia que a informação do guia por bit não tinha sido medida. Falta medi-la com a câmera parada.
+provam. O 1773 tem 1.577, mas no fim do quadro. **Os outros 28 quadros do GOP (2305 a 2332) se leem inteiros no `mapa`: só falta ele**, e com ele o trecho bom que começa no 2333 ganharia até 29 quadros. Estudado no mesmo dia: não cabe numa busca (logo abaixo). O descarte de
+2026-12-23 (`INVESTIGACOES.md`) foi sem a chave e sem este juiz, e dizia que a informação do guia por bit não tinha sido medida. 
+
+### IDR 2304 com a chave: não cabe numa busca (2026-12-31, pedido do usuário)
+
+**O 2333 não serve de guia: é outra cena.** Há um corte no 2325 (99% dos MBs das fileiras 10 a 19 são intra, contra ~10% nos P vizinhos), e outro no 2247. O 2304 é da cena de 2247 a 2324, de que só há imagem
+quebrada; o 2159 e o 2217 mostram o mesmo lugar de outro ângulo. As sondas que puseram o 2333 no lugar do 2304 e disseram "a mesma câmera" erraram, e os fantasmas que se viam eram a outra cena. A
+propagação inversa a partir do 2333 também morre aí: depois do corte quase nada vem do 2304. A soma dos resíduos dos P não traz o grão do IDR (correlação até 0,010, medida no GOP 2333).
+
+**Sem guia, o juiz ensinado** (`LABORATORIO.md` §17) chega a 0,13–0,15 por bit em 16 mil bits de quadros parecidos, contra 0,135 de dúvida. Quase empata, e empate não basta. Do bit 622 ao 16.616, com os
+2.351 suspeitos verdadeiros, `juiz_idr.py largura 2304 2217 2159 2641` dá, em log2 das hipóteses que a busca teria de manter vivas (mediana de 100 sorteios):
+
+| se o 2304 for previsível como o | juiz de hoje | 25% melhor | 50% melhor | 2 vezes melhor |
+|---|---|---|---|---|
+| 2217 | 108 | 62 | 36 | 21 |
+| 2159 | 188 | 99 | 66 | 56 |
+| 2641 | 216 | 110 | 48 | 26 |
+
+- Uma busca daqui sustenta uns 2^17 a 2^20. **A busca não foi escrita nem rodada**, porque a conta já a reprova. Nada entra no `patches.txt`.
+- A taxa de troca na tarja dele, de valor conhecido, é a de sempre: 19 de 89 células no estado (21,3%). Ele não é mais fácil que os outros.
+- **Não repetir** sem um juiz perto de 2 vezes melhor em cena de QP 10, ou uma imagem da mesma tomada com o grão, que não existe no arquivo.
+- **Se o menor dos 124 não cabe, os outros também não.** O que a chave e o juiz podem alcançar são trechos curtos, de até uns 3 mil bits: P e B como o 1526 e o 1347.
 
 ### Retomar a leitura no trecho limpo: reprovado no 2333 (2026-12-23)
 
@@ -3284,11 +3308,12 @@ A busca guiada do `guia_idr.c`, sem limite de 3 trocas por bloco, com a continua
   baixo bate com o arquivo.
 - **Sonda de reconstrução, não reparo** (`logs/sonda_2304`, fora do git): com a
   imagem do IDR 2333 em I_PCM no lugar do 2304 (`idr_pcm.py`), os 29 quadros
-  saem com zero erro do ffmpeg e as tarjas em 16,0. A câmera é a mesma; o fundo
-  sai certo em boa parte, e há fantasmas onde as pessoas se moveram.
+  saem com zero erro do ffmpeg e as tarjas em 16,0. **Corrigido em 2026-12-31:** o
+  2333 é de outra cena (corte no 2325); os fantasmas eram ela, não movimento.
 - O 1773 parou aqui porque a cadeia de P dele é quebrada; a do 2304 é inteira.
   O passo que falta é o do plano 3 nunca feito: a propagação inversa, desfazendo
-  o movimento e o resíduo a partir do 2333 para estimar o IDR 2304.
+  o movimento e o resíduo a partir do 2333 para estimar o IDR 2304. Encerrado em
+  2026-12-31: o corte impede ("IDR 2304 com a chave").
 
 ### Os 124 IDRs quebrados: 1 bit encerrado, e quanto custam 2 (2026-12-23)
 
