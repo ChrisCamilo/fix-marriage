@@ -137,6 +137,34 @@ def acha_escada(ch, t):
     return [(0 if n == 0 else (D[n - 1][1] + d[0] + 1)//2, d[2]) for n, d in enumerate(D)]
 
 
+def paginas_ruins(ch):
+    """(bit do MP4 onde comeca, linha da tabela) de cada pagina ruim com fase segura."""
+    pg = np.arange((len(ch.cru)*8 - ORIGEM)//PAGINA - 3); ini = ORIGEM + pg*PAGINA; tr = trecho(ini + PAGINA//2); g = np.where(tr == 3, pg - DESLOCA, pg) % CICLO; v = (tr > 0) & (ch.folga[g] >= FOLGA); return ini[v], g[v]
+
+
+def forca_dos_degraus(ch, a, z, ds):
+    """Para os bytes a a z - 1 da pagina e cada deslocamento de ds: quantos desvios o valor S0 falta entre os bits lidos cujos vizinhos estao no
+    estado que falha. So com o que se le, em todas as paginas ruins, consertadas ou nao: ali parte dos S0 virou o contrario. Certo da ~15; errado, ~0."""
+    ini, g = paginas_ruins(ch); R = [np.stack([np.unpackbits(np.asarray(f[(i + k*PAGINA)//8 + a:(i + k*PAGINA)//8 + z])) for i in ini]) for k, f in enumerate((ch.cru, ch.certo, ch.certo))]; col = np.arange(8*a, 8*z) % COLUNAS; T = np.zeros((z - a, len(ds)))
+    for j, d in enumerate(ds):
+        s = [ch.s[(col[None] + d + ch.fases[g, k][:, None]) % N] for k in range(3)]; v = (R[1] != s[1]) & (R[2] == s[2]); q = R[0] == s[0]; T[:, j] = ((v & ~q).sum(0) - (v & q).sum(0)).reshape(-1, 8).sum(1)/np.sqrt(np.maximum(v.sum(0).reshape(-1, 8).sum(1), 1))
+    return T
+
+
+def escada_fina(ch, ate=2100):
+    """O degrau de cada byte ate `ate`, pela forca acima; programacao dinamica, cada degrau custa 12. Devolve a escada."""
+    ds = np.arange(0, 265, 8); T = np.vstack([forca_dos_degraus(ch, a, min(a + 300, ate), ds) for a in range(0, ate, 300)]); G = T*T.clip(0)/2; M = G[0].copy(); de = []
+    for x in G[1:]: m = int(M.argmax()); v = M >= M[m] - 12; de.append(np.where(v, np.arange(len(ds)), m)); M = np.where(v, M, M[m] - 12) + x
+    r = [int(M.argmax())]
+    for q in de[::-1]: r.append(int(q[r[-1]]))
+    r = ds[r[::-1]]; return [(i, int(r[i])) for i in range(ate) if i == 0 or r[i] != r[i - 1]]
+
+
+def descobre_tudo(t):
+    """descobre(), depois a escada fina e as fases com ela. Devolve (Chave, trocas por linha)."""
+    ch, _ = descobre(t); ch = Chave(ch.fases, ch.folga, escada_fina(ch)); F, G, n = acha_fases(ch, t); return Chave(F, G, ch.escada), n
+
+
 def descobre(t):
     """Fases sem escada, a escada com elas, e as fases de novo. Devolve (Chave, trocas por linha)."""
     ch = Chave(np.zeros((CICLO, 3), int), np.zeros(CICLO), [(0, 0)]); F, G, _ = acha_fases(ch, t, 8); ch = Chave(F, G, [(0, 0)])
@@ -175,9 +203,9 @@ def confere():
 
 def refaz(grava):
     """Descobre tudo de novo e compara com a tabela. Devolve 0 se for igual (ou se gravou)."""
-    ch, n = descobre(trocas())
+    ch, n = descobre_tudo(trocas())
     L = ['# chave_flash.txt -- as fases do embaralhador da flash, por pagina modulo 258, e as colunas puladas (tools/medidas/chave_flash.py).',
-         '# Feito por: python tools/medidas/chave_flash.py refaz --grava, so com as trocas do patches.txt em bloco ruim.',
+         '# Feito por: python tools/medidas/chave_flash.py refaz --grava, com as trocas do patches.txt em bloco ruim e, para a escada, com tudo o que se le nas paginas ruins.',
          '# fase <pagina mod 258> <fase em p> <em p+1> <em p+2> <folga> <trocas>    folga menor que 3: nao se usa',
          '# escada <1o byte da pagina> <deslocamento da coluna, em bits>', '# So numeros: nao diz qual bit esta trocado, so onde a troca e possivel.']
     L += ['fase %d %d %d %d %.1f %d' % (w, *ch.fases[w], ch.folga[w], n[w]) for w in np.nonzero(n)[0]] + ['escada %d %d' % x for x in ch.escada]; s = '\n'.join(L) + '\n'
