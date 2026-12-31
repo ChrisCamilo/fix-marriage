@@ -75,9 +75,10 @@ def controle(erros, casos, semente=1):
 
 def confere():
     """As provas da §16 do LABORATORIO.md: a certa volta em quadros integros, e lista de suspeitos sorteada nao fecha o 2792."""
-    ok = controle(6, 3); r, s, sus, onde = quadro(2792); f, n = roda(r, s, sus, 0, 8)
+    ok = controle(6, 3); r, s, sus, onde = quadro(2792); P = set(l.strip() for l in open(os.path.join(caminhos.RAIZ, 'patches.txt')))
+    r = F.troca(r, [i for i in range(TARJA, len(sus)) if '%d %d' % onde[i] in P]); f, n = roda(r, s, sus, 0, 8)      # como era antes do lote que o consertou
     print('2792: %d leituras, fecham %s' % (n, f)); ok &= len(f) == 1; tot = 0
-    for i in range(6):                         # depois de o lote entrar no patches.txt, o quadro fecha com 0 trocas: por isso o minimo e 1
+    for i in range(6):
         m = np.zeros(len(sus), bool); m[np.random.default_rng(i).choice(np.arange(TARJA, len(sus)), int(sus.sum()) or 49, False)] = 1; x, n = roda(r, s, m, 1, 7); tot += n; ok &= not x
     print('2792 com suspeitos sorteados, 6 listas: %d leituras, nenhuma deve fechar' % tot); print('[+] tudo se mantem' if ok else '[-] algo mudou'); return 0 if ok else 1
 
