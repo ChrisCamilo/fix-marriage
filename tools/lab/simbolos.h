@@ -10,7 +10,7 @@
  *
  * Aprende em ordem, no proprio quadro. Incluir depois do monta_p.h com SIMBOLOS definido. Uma thread so. */
 #include <math.h>
-#define NCT 12                                      /* contextos por simbolo, no maximo */
+#define NCT 16                                      /* contextos por simbolo, no maximo */
 #define TAB (1 << 22)                               /* casas da tabela de contextos (32 MB) */
 #define NCLASSE 9
 typedef struct { float p; unsigned short n, k; } Casa;                  /* chance do 1, quantas vezes se viu, conferencia do hash */
@@ -45,12 +45,27 @@ static const uint8_t ZBX[16] = {0,1,0,1,2,3,2,3,0,1,0,1,2,3,2,3}, ZBY[16] = {0,0
 
 /* O que se sabe de um bloco 4x4 de luma antes dos coeficientes dele: dp = DCT da previsao; ea = o residuo dos pontos vizinhos (em cima e a
  * esquerda) levado para dentro; eb = o salto entre os vizinhos prontos e a previsao; at = atividade; br = brilho */
-typedef struct { float dp[16], ea[16], eb[16]; int at, br; } Sabe;
+typedef struct { float dp[16], ea[16], eb[16]; int at, br;
+    float eg[16]; int temg, cg; } Sabe;             /* do guia: os niveis que ele preve, se ha guia, e quao mal ele casa (0 a 4) */
+/* O guia, se houver: a luma de um quadro parecido. O deslocamento dele (gdx, gdy) sai so do que ja se montou acima e a esquerda do MB */
+static uint8_t *guia_img; static int gdx, gdy, gmb = -1; static float gerr;
+static void casa_guia(int mb) {
+    if (gmb == mb) return;
+    int X = mb % W*16, Y = mb/W*16, m = 1 << 30; const uint8_t *R = mim.p[0]; gmb = mb;
+    for (int dy = -6; dy <= 6; dy++) for (int dx = -6; dx <= 6; dx++) { int s = 0, n = 0;
+        #define VE_PONTO(x, y) { int x_ = x, y_ = y, u = x_ + dx, v = y_ + dy; if (x_ >= 0 && x_ < MLUMA && y_ >= 0 && u >= 0 && u < MLUMA && v >= 0 && v < MALTO) { s += abs(R[y_*MLUMA + x_] - guia_img[v*MLUMA + u]); n++; } }
+        for (int i = 1; i <= 4; i++) { for (int k = -4; k < 20; k++) VE_PONTO(X + k, Y - i) for (int k = 0; k < 16; k++) VE_PONTO(X - i, Y + k) }
+        if (n && (s = s*64/n + (abs(dx) + abs(dy))*2) < m) { m = s; gdx = dx; gdy = dy; gerr = s/64.f; } }
+}
 /* Preenche q para o bloco com canto no ponto (X, Y). So le mprev e o que ja se montou acima e a esquerda. Devolve nada. */
 static void sabe(int X, int Y, Sabe *q) {
     const uint8_t *P = mprev + Y*MLUMA + X, *R = mim.p[0] + Y*MLUMA + X; float a[16], m = 0, g = 0;
     for (int i = 0; i < 16; i++) { a[i] = P[(i >> 2)*MLUMA + (i & 3)]; m += a[i]; } m /= 16;
     for (int i = 0; i < 16; i++) { a[i] -= m; g += fabsf(a[i]); } dct(a, q->dp); q->at = ql((int)(g/2)); q->br = (int)(m/8);
+    q->temg = guia_img != 0; if (guia_img) { casa_guia(Y/16*W + X/16); float d = 0; int n = 0; float qp = .625f*powf(2, mqp/6.f);
+        for (int i = 0; i < 4; i++) { if (Y) { d += R[i-MLUMA] - guia_img[mlim(Y-1+gdy,MALTO-1)*MLUMA + mlim(X+i+gdx,MLUMA-1)]; n++; } if (X) { d += R[i*MLUMA-1] - guia_img[mlim(Y+i+gdy,MALTO-1)*MLUMA + mlim(X-1+gdx,MLUMA-1)]; n++; } }
+        d = n ? d/n*.5f : 0; float b[16]; for (int i = 0; i < 16; i++) b[i] = guia_img[mlim(Y+(i>>2)+gdy,MALTO-1)*MLUMA + mlim(X+(i&3)+gdx,MLUMA-1)] + d - P[(i >> 2)*MLUMA + (i & 3)];
+        dct(b, q->eg); for (int i = 0; i < 16; i++) q->eg[i] /= qp; q->cg = gerr < 1 ? 0 : gerr < 2 ? 1 : gerr < 4 ? 2 : gerr < 8 ? 3 : 4; }
     float ta[4], la[4], tb[4], lb[4];
     for (int i = 0; i < 4; i++) { ta[i] = tb[i] = la[i] = lb[i] = 0;
         if (Y) { ta[i] = R[i - MLUMA] - (float)P[i - MLUMA]; tb[i] = R[i - MLUMA] - (float)P[i]; }
@@ -96,20 +111,20 @@ static float pontua(int mb, int aprende) {
         else if (c < 108) { cls = 3; int a = nl, u = nu;
             if (t >= 3) { int p = t == 3 ? b - 17 : (b - 19) >> 2, w = t == 3 ? 0 : (b - 19) & 3, X = mx*2 + (w & 1), Y = my*2 + (w >> 1); a = X ? nzc[p][Y + 1][X] : 0; u = Y ? nzc[p][Y][X + 1] : 0; }
             x[n++] = a*17 + u; x[n++] = 1000 + viz; x[n++] = 2000 + b; x[n++] = 3000 + (luma ? q.at*32 + q.br : 0); x[n++] = 5000 + pq; x[n++] = 6000 + ql(a + u)*16 + viz;
-            if (luma) { float m = 0; for (int j = 0; j < 16; j++) m += q.eb[j]*q.eb[j]; x[n++] = 7000 + q.at*16 + ql(a + u); x[n++] = 8000 + ql((int)m)*16 + ql(a + u); } }
+            if (luma) { float m = 0; for (int j = 0; j < 16; j++) m += q.eb[j]*q.eb[j]; x[n++] = 7000 + q.at*16 + ql(a + u); x[n++] = 8000 + ql((int)m)*16 + ql(a + u); if (q.temg) { float z = 0; for (int j = 0; j < 16; j++) z += q.eg[j]*q.eg[j]; x[n++] = 9000 + ql((int)(z*2))*8 + q.cg; } } }
         else if (c < 258) { cls = c < 183 ? 4 : 5;
             x[n++] = mn(e->ns, 12)*32 + mn(nn, 31); x[n++] = 1000 + (luma ? mn(abs(nL[r]), 2)*3 + mn(abs(nU[r]), 2) : 0) + 16*mn(e->ns, 8); x[n++] = 2000 + hist % 128; x[n++] = 4000 + pq; x[n++] = 5000 + viz*32 + mn(e->ns, 8);
             if (luma) { int so = 0; for (int j = ps; j < 16; j++) so += (nL[ZIGZAG[j]] != 0) + (nU[ZIGZAG[j]] != 0);
-                x[n++] = 6000 + abs(qs(q.dp[r]) - 7)*16 + q.at; x[n++] = 7000 + q.br*8 + mn(nn/4, 7); x[n++] = 8000 + abs(qs(q.ea[r]) - 7)*16 + abs(qs(q.eb[r]) - 7); x[n++] = 9000 + mn(so, 15)*16 + mn(e->ns, 8); }
+                x[n++] = 6000 + abs(qs(q.dp[r]) - 7)*16 + q.at; x[n++] = 7000 + q.br*8 + mn(nn/4, 7); x[n++] = 8000 + abs(qs(q.ea[r]) - 7)*16 + abs(qs(q.eb[r]) - 7); x[n++] = 9000 + mn(so, 15)*16 + mn(e->ns, 8); if (q.temg) { x[n++] = 11000 + abs(qs(q.eg[r]*2) - 7)*8 + q.cg; float z = 0; for (int j = ps + 1; j < 16; j++) z += fabsf(q.eg[ZIGZAG[j]]); x[n++] = 12000 + ql((int)(z*2))*16 + abs(qs(q.eg[r]*2) - 7); } }
             hist = hist*2 + e->v; }
         else if (c < 400) { cls = c < 283 ? 6 : 7;
             x[n++] = ps*16 + mn(e->ns, 15); x[n++] = 1000 + mn(e->maior, 7)*8 + mn(e->ult, 7); x[n++] = 2000 + mn(nn, 31)*4 + (ps > 4); x[n++] = 3000 + pq; x[n++] = 4000 + viz*16 + ps;
             if (luma) { int s = 0; for (int j = 0; j < 16; j++) s += abs(nL[j]) + abs(nU[j]);
-                x[n++] = 5000 + mn(abs(nL[r]), 4)*5 + mn(abs(nU[r]), 4); x[n++] = 6000 + abs(qs(q.dp[r]) - 7)*16 + q.at; x[n++] = 7000 + abs(qs(q.ea[r]) - 7)*8 + abs(qs(q.eb[r]) - 7); x[n++] = 8000 + q.br; x[n++] = 9000 + ql(s)*16 + mn(e->ns, 15); } }
+                x[n++] = 5000 + mn(abs(nL[r]), 4)*5 + mn(abs(nU[r]), 4); x[n++] = 6000 + abs(qs(q.dp[r]) - 7)*16 + q.at; x[n++] = 7000 + abs(qs(q.ea[r]) - 7)*8 + abs(qs(q.eb[r]) - 7); x[n++] = 8000 + q.br; x[n++] = 9000 + ql(s)*16 + mn(e->ns, 15); if (q.temg) { int g = (int)(fabsf(q.eg[r])*2 + .5f); x[n++] = 11000 + mn(g, 40)*8 + q.cg; x[n++] = 12000 + mn(g, 20)*16 + mn(e->ult, 15); } } }
         else { cls = 8; x[n++] = ps + 32*b*(t >= 3); x[n++] = 1000 + sinais % 27 + 32*ps;
             if (luma) { int dp = qs(q.dp[r]), ea = qs(q.ea[r]), eb = qs(q.eb[r]), mag = mn(abs(mt.c[b][r]), 4);
                 x[n++] = 2000 + dp + 16*ps; x[n++] = 3000 + ea + 16*ps; x[n++] = 4000 + eb + 16*ps; x[n++] = 5000 + (nL[r] > 0) - (nL[r] < 0) + 1 + 3*((nU[r] > 0) - (nU[r] < 0) + 1) + 16*ps;
-                x[n++] = 6000 + ea*16 + eb; x[n++] = 7000 + dp*16 + eb; x[n++] = 8000 + eb*8 + mag; x[n++] = 9000 + ea*8 + mag; x[n++] = 10000 + dp*8 + mag; }
+                x[n++] = 6000 + ea*16 + eb; x[n++] = 7000 + dp*16 + eb; x[n++] = 8000 + eb*8 + mag; x[n++] = 9000 + ea*8 + mag; x[n++] = 10000 + dp*8 + mag; if (q.temg) { int g = qs(q.eg[r]*2); x[n++] = 11000 + g*8 + q.cg; x[n++] = 12000 + g*8 + mag; x[n++] = 13000 + g*16 + eb; } }
             sinais = sinais*3 + e->v + 1; }
         /* as duas misturas, em logito: o CABAC e quanto cada contexto se afasta dele, pesado por quanto ja se viu */
         Casa *S[NCT]; float in[NCT + 1], *w = peso_m[cls], *w2 = peso_b[cls*32 + (c < 88 ? 0 : (luma ? 16 : 0) + (c < 108 ? mn(viz, 15) : mn(ps, 15)))], base = logito(pc < .001f ? .001f : pc > .999f ? .999f : pc), s = base*w[0], s2 = base*w2[0];

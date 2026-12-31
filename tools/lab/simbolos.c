@@ -1,7 +1,7 @@
 /* simbolos.c -- o juiz de simbolos (simbolos.h) num quadro P: mede, prova e da nota a leituras.
  *
  * uso: simbolos mede <refs> <rbsp> <bit0> <qp> <n0> <pesos> <mb_fim> [causal|sorteia]
- *        le ate mb_fim aprendendo em ordem. Saida: por MB, "mb bits ganho"; no fim, por classe de simbolo, a conta das fileiras 44 em
+ *        le ate mb_fim aprendendo em ordem. Saida: por MB, "mb bits ganho"; no fim, por classe de simbolo, a conta das fileiras 44 (IDR: 20) em
  *        diante: simbolos, bits no CABAC e ganho
  *        causal   muda coeficientes ao acaso, remonta o MB e confere que nenhuma previsao anterior muda. Sai com 1 se alguma mudar
  *        sorteia  controle: troca cada valor por um sorteado pela chance do CABAC. O ganho tem de ficar abaixo de zero
@@ -10,6 +10,8 @@
  *                 quantos MBs ela ja andou, quantas leituras do MB seguinte; as trocas (bits do RBSP); e 12 bits por leitura (-1 = nada)
  *        saida    float32 por leitura: ganho em bits (-99 se a leitura morre), bits lidos (-1)
  *        O caminho de cada hipotese se refaz sem ensinar o modelo.
+ * No ambiente, so para o `mede`: FATIA_I=1 o quadro e um IDR (refs e pesos nao se usam, mas tem de vir); ANTES=arquivo,bit0,qp;... aprende
+ *   antes com esses quadros; GUIA=arquivo a luma (1920 x 1080, no comeco do arquivo) de um quadro parecido vira mais contextos.
  * refs, bit0, qp, n0 e pesos: como no feixe_bloco.c. Quem usa e o busca_chave.py, que tambem compila:
  *   gcc -O3 -march=native -ffast-math -w -o simbolos.exe tools/lab/simbolos.c -lm */
 #define MAXT 12
@@ -50,14 +52,21 @@ static int prepara(const char *refs, const char *pesos) {
 /* Os modos do uso. Devolve 0; 1 se a prova falha ou o trecho bom morre; 2 se a entrada nao serve. */
 int main(int c, char **v) {
     int mede = c > 8 && !strcmp(v[1], "mede"), nota = c > 9 && !strcmp(v[1], "nota"); long n; if (!mede && !nota) { fprintf(stderr, "uso: ver o topo do simbolos.c\n"); return 2; }
-    dado = le(v[3], &n); nbits = 8*n; QP = atoi(v[5]); TB = MODELO = 0; NR[0] = atoi(v[6]); if (NR[0] != 3 || !prepara(v[2], v[7])) { fprintf(stderr, "referencias ou pesos fora do previsto\n"); return 2; }
+    dado = le(v[3], &n); nbits = 8*n; QP = atoi(v[5]); MODELO = 0; TB = getenv("FATIA_I") ? 2 : 0; NR[0] = atoi(v[6]); if (NR[0] != 3 || !prepara(v[2], v[7])) { fprintf(stderr, "referencias ou pesos fora do previsto\n"); return 2; }
+    if (getenv("GUIA")) { long g; u8 *a = le(getenv("GUIA"), &g); guia_img = malloc(MLUMA*MALTO); for (int y = 0; y < MALTO; y++) memcpy(guia_img + y*MLUMA, a + mlim(y, 1079)*MLUMA, MLUMA); }
     memset(&md, 2, sizeof md); inicia(&s, atol(v[4]));
+    if (getenv("ANTES")) {                          /* aprende antes com outros quadros: arquivo,bit0,qp;... */
+        P s1 = s; u8 *d1 = dado; long n1 = nbits; int q1 = QP; char *l = strdup(getenv("ANTES"));
+        for (char *x = strtok(l, ";"); x; x = strtok(0, ";")) { char f[400]; long b0; int q, ate = 8160; sscanf(x, "%399[^,],%ld,%d,%d", f, &b0, &q, &ate); long m; dado = le(f, &m); nbits = 8*m; QP = mqp = q; mqpc = q + 1; memset(&md, 2, sizeof md); inicia(&s, b0);
+            while (s.mb < ate) { int mb = s.mb; long p = s.pos; if (!proximo()) break; fecha(mb, p, 1); } fprintf(stderr, "antes %s ate %d\n", f + strlen(f) - 9, s.mb); }
+        s = s1; dado = d1; nbits = n1; QP = mqp = q1; mqpc = QP + 1; memset(&md, 2, sizeof md);
+    }
     if (mede) {
         int fim = atoi(v[8]), cau = c > 9 && !strcmp(v[9], "causal"), sor = c > 9 && !strcmp(v[9], "sorteia");
         while (s.mb < fim) { int mb = s.mb; long p = s.pos; if (!proximo()) return 1;
             if (sor) for (int i = 0; i < nev; i++) ev[i].v = rand()/(RAND_MAX + 1.f) < (ev[i].c == 400 ? .5f : ev[i].m ? 1 - ev[i].pl : ev[i].pl);
             if (cau && mb > 2000) causal(mb);
-            if (mb == 44*W) { memset(ganho_classe, 0, sizeof ganho_classe); memset(conta_classe, 0, sizeof conta_classe); memset(bits_classe, 0, sizeof bits_classe); }
+            if (mb == (TB ? 20 : 44)*W) { memset(ganho_classe, 0, sizeof ganho_classe); memset(conta_classe, 0, sizeof conta_classe); memset(bits_classe, 0, sizeof bits_classe); }
             float g = fecha(mb, p, 1); printf("%d %ld %.3f\n", mb, s.pos - p, g); }
         if (cau) { printf("causal %ld %ld\n", prova[0][0] + prova[1][0] + prova[2][0], prova[0][1] + prova[1][1] + prova[2][1]); return prova[0][1] + prova[1][1] + prova[2][1] > 0; }
         for (int i = 0; i < NCLASSE; i++) fprintf(stderr, "%-12s %7ld simbolos %7.0f bits, ganho %7.1f (%.1f%%)\n", CLASSE[i], conta_classe[i], bits_classe[i], ganho_classe[i], 100*ganho_classe[i]/bits_classe[i]);

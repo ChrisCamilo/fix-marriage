@@ -1,4 +1,4 @@
-/* leitor_pb.h -- leitor de slices P e B em CABAC, so a sintaxe, com estado copiavel por MB.
+/* leitor_pb.h -- leitor de slices P, B e I em CABAC, so a sintaxe, com estado copiavel por MB.
  *
  * Nao reconstroi imagem (isso e o monta_p.h, pelos ganchos GUARDA_*): no CABAC, o que se le depende so do que ja foi lido no
  * proprio slice (nem a referencia nem o modo direto mudam a leitura). Cobre o que o filme
@@ -24,6 +24,7 @@
 #include <stddef.h>
 #include "../anchor/tabelas_cabac.h"
 #include "leitor_pb_ctx.h"
+#include "guia_ctx.h"
 #define W 120
 #define H 68
 typedef unsigned char u8;
@@ -31,7 +32,7 @@ typedef unsigned char u8;
 #define POR_FIO                                     /* __thread: cada fio com a sua copia do RBSP, para trocar bits nela (zona.c) */
 #endif
 static POR_FIO u8 *dado; static long nbits;
-static int QP, TB, MODELO, NR[2];                   /* TB: 1 = slice B */
+static int QP, TB, MODELO, NR[2];                   /* TB: 1 = slice B; 2 = slice I, com os contextos do guia_ctx.h */
 /* regras do codificador ligadas, um bit cada: outro codificador pode quebrar umas e seguir as outras */
 enum { R_DQ = 1, R_VAZIO = 2, R_DIRETO = 4, R_MENOR = 8, R_SUBDIR = 16, R_VETOR = 32, R_TODAS = 63 };
 static int HABITO = R_TODAS;
@@ -185,10 +186,13 @@ static void le_mb(P *s) {
         for (int i = 0; i < 4; i++) u[i] = sk;
         e_sk = sk; e_tam = -1; e_cbp = 0;
     }
-    if (bin(s, (TB ? P_MBB+7 : P_MBT) + (E && !E->skip) + (C && !C->skip))) { m.skip = m.direto = 1; goto fim; }
+    if (TB != 2 && bin(s, (TB ? P_MBB+7 : P_MBT) + (E && !E->skip) + (C && !C->skip))) { m.skip = m.direto = 1; goto fim; }
     {
     int np = 0, lis[4] = {0}, forma[4] = {0}, tam = 0;   /* tam: 0 = 16x16, 1 = 16x8, 2 = 8x16, 3 = 8x8 */
-    if (!TB) {
+    if (TB == 2) { m.intra = 1; e_tam = -2;
+        if (bin(s, P_MBT + (E && E->i16) + (C && C->i16))) { if (term(s)) t = -1; else { int ac = bin(s, P_MBT+4), cr = 0; if (bin(s, P_MBT+5)) cr = 1 + bin(s, P_MBT+6);
+            int q = bin(s, P_MBT+7) << 1; q |= bin(s, P_MBT+8); GUARDA_I16(q); cbp = cr*16 + (ac ? 15 : 0); t = 1; } }
+    } else if (!TB) {
         if (bin(s, P_MBT+4)) { t = mb_intra(s, P_MBT+7, &cbp); m.intra = 1; }
         else { if (bin(s, P_MBT+5)) tam = bin(s, P_MBT+7) ? 1 : 2; else tam = bin(s, P_MBT+6) ? 3 : 0;
             np = tam == 3 ? 4 : tam ? 2 : 1; for (int i = 0; i < np; i++) lis[i] = 1;
@@ -282,6 +286,7 @@ fim:
 }
 static void inicia(P *s, long bit0) {
     memset(s, 0, sizeof *s); s->rng = 510; s->pos = bit0; for (int i=0;i<9;i++) s->off=(s->off<<1)|rd(s);
-    for (int i=0;i<P_N;i++) { int q = ((P_MN[MODELO][i][0]*QP)>>4)+P_MN[MODELO][i][1]; if (q>=64) { q = q>126?126:q; s->st[i]=q-64; s->mps[i]=1; } else { q = q<1?1:q; s->st[i]=63-q; s->mps[i]=0; } }
+    for (int i=0;i<P_N;i++) { int j = i < 11 ? i : i < 66 ? 0 : i < 70 ? C_DQ+i-66 : i < 72 ? C_IPR+i-70 : i < 76 ? C_CIPR+i-72 : i < 80 ? C_CBP0+i-76 : i < 84 ? C_CBP1+i-80 : i < 88 ? C_CBP2+i-84 : i-88+C_BCBP[0];
+        int q = TB == 2 ? ((CTX_MN[j][0]*QP)>>4)+CTX_MN[j][1] : ((P_MN[MODELO][i][0]*QP)>>4)+P_MN[MODELO][i][1]; if (q>=64) { q = q>126?126:q; s->st[i]=q-64; s->mps[i]=1; } else { q = q<1?1:q; s->st[i]=63-q; s->mps[i]=0; } }
 }
 static u8 *le(const char *fn, long *n) { FILE *f=fopen(fn,"rb"); if(!f){perror(fn);exit(1);} fseek(f,0,2); *n=ftell(f); rewind(f); u8*b=malloc(*n+16); if (fread(b,1,*n,f)!=(size_t)*n) exit(1); fclose(f); return b; }
