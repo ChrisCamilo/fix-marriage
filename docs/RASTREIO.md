@@ -3278,6 +3278,16 @@ e nenhuma parte limpa depois que sirva de prova. A dúvida é de 0,128 bit por b
 - **Um juiz melhor quase não muda os trechos curtos:** ali o que pesa é o azar de um bloco com muitas trocas.
 - **Ensinar com outros quadros não ajuda o 13.** Com 36 P das ilhas boas, o ganho nas fileiras 44 a 53 **cai** de 0,134 para 0,121; só com os 12 de QP até 17 e memória curta, vai a 0,136. O vídeo ainda está clareando no 5, 7, 9 e 11,
   quase pretos, e o 13 já se ensina sozinho nas 54 fileiras boas. A mudança no medidor foi desfeita.
+- **Com uma rede no lugar (2026-12-31, pedido do usuário): melhor, e ainda não cabe.** O juiz forte (`LABORATORIO.md` §18) dá 0,167 bit por bit nas fileiras 49 a 53, contra 0,128 do de símbolos nas mesmas e 0,128 de dúvida. É a
+  primeira vez que passa com folga. `juiz_forte.py largura`, em log2, mediana / 10% melhores:
+
+  | juiz | 12 blocos | 24 | 76 (resto da fileira 54) | 560 |
+  |---|---|---|---|---|
+  | símbolos | 27 / 8 | 42 / 16 | 68 / 33 | 362 / 280 |
+  | com a rede | 19 / 6 | 22 / 10 | 33 / 19 | 148 / 128 |
+  | a rede, se fosse 2 vezes melhor | 16 / 0 | 16 / 4 | 24 / 13 | 104 / 85 |
+
+  Mesmo com o dobro o resto da fileira pede 2^24: o que pesa são poucos blocos caros, em que muita coisa nova aparece de uma vez, e cada fileira começa por eles (colunas 0 a 14). **Não insistir em juiz melhor para o 13.**
 - **Não rodar para consertar o 13.** Uns 12 blocos de ~1.600, sem prova, não são conserto.
 
 ### Quadro 2359 com a chave: também não cabe (2026-12-31, pergunta do usuário)

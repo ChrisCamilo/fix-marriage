@@ -831,6 +831,31 @@ antes do bloco ruim; os que morrem antes disso ficam de fora. O quadro medido nu
 falsas passam na frente. Uma busca daqui sustenta uns 2^17 a 2^20. **Chegar a 0,135 por bit só empata;** para não perder a certa em milhares de bits é preciso folga, e isso não estava dito aqui.
 A conta não foi conferida contra uma busca de verdade em IDR, que não existe. Resultado para o 2304 no `RASTREIO.md`, "IDR 2304 com a chave".
 
+## 18. O juiz forte: uma rede sobre o de símbolos (2026-12-31)
+
+`tools/lab/juiz_forte.py mede` (~15 s) treina no quadro 13, fileiras 8 a 48, e mede nas 49 a 53. **0,128 → 0,167 bit por bit, 30% a mais.** Só mede: a busca ainda não a usa.
+
+| símbolo | bits no CABAC | juiz | com a rede |
+|---|---|---|---|
+| sinal, luma | 4.407 | 31,6% | 34,7% |
+| **sinal, cor** | 670 | 3,8% | **28,1%** |
+| nível > 1 | 2.907 | 32,8% | 39,4% |
+| nível | 1.172 | 10,6% | 13,6% |
+| mapa | 6.787 | 5,1% | 7,2% |
+| **último** | 3.175 | 8,9% | **14,8%** |
+| **tem resíduo** | 6.554 | 10,4% | **16,3%** |
+| tipo, vetor, cbp | 8.174 | 6,2% | 7,4% |
+
+- **O ganho veio da informação nova, não do tamanho da rede** (`campos_rede.h`): quanto a borda do bloco ainda pede de cada coeficiente, **descontados os já lidos**, em luma e em cor. O `simbolos.h` não olhava imagem nenhuma na cor.
+- **Outros quadros não ajudam o 13:** com mais 8 P das ilhas boas, 0,162 contra 0,164. Ele se ensina melhor sozinho.
+- **Aprender no caminho** (prevê o bloco, depois aprende com ele): 0,165 → 0,167. Nas colunas 0 a 14, onde entra um objeto de textura nova, 0,081 → 0,097; ali a rede sozinha errava com confiança.
+- **Teto à vista:** as três últimas ideias pararam entre 0,162 e 0,167.
+- **Vazamento, de novo:** a 1ª medida deu 1,40 vez, e parte era falsa. Dois campos diziam se o MB é intra, na hora de prever o tipo. O `mede causal` não pegava, porque só mexe em coeficientes. Hoje ele confere os campos um a um, na luma e na
+  cor (6.273 alterações, 0 mudam); os campos de tipo se conferem lendo o código.
+- **Não medido:** somada ao juiz de imagem da §15, que olha parte da mesma informação.
+
+A conta da busca com ela está no `RASTREIO.md`, "Quadro 13 com a chave".
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
