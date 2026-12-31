@@ -27,7 +27,7 @@ melhores so pelo juiz e metade das melhores por juiz mais indicio. O indicio e f
 flores (+-1 por bloco), menos ate 1 por janela lisa demais, ou menos ate 1 por clarear e ate 1 por escuro que nao continua.
 
 Dados em logs/lab/feixe13/ (fora do git: vem de imagem da familia): redes.bin, moldes.npz, estampa.npz, contorno.npz e um
-<nome>.pkl por busca. Foram feitos pelos roteiros de logs/lab/juiz13/. O feixe_bloco.c se compila sozinho (gcc no PATH).
+<nome>.pkl por busca. As redes e os moldes se refazem com o treina_juiz.py; estampa e contorno, so com roteiros avulsos. O feixe_bloco.c se compila sozinho (gcc no PATH).
 """
 import argparse, glob, hashlib, math, os, pickle, random, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor

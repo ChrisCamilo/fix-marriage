@@ -16,7 +16,7 @@ das mais provaveis para as menos; (2) a nota soma dois juizes: o de imagem (as r
 um bloco = 0,8 x imagem + 0,6 x simbolos - custo das trocas, em logaritmo natural. Os pesos sairam dos lugares de `duvida`.
 
 Os erros se plantam do jeito que a memoria erra: 1 bit em 8 no estado que falha, e destes 28% trocados; outro 1 em 8 parece suspeito e
-esta certo; fora, 0,15%. Precisa de logs/lab/feixe13/ (redes.bin e moldes.npz, fora do git). Medidas: docs/LABORATORIO.md, 15.
+esta certo; fora, 0,15%. Precisa de logs/lab/feixe13/ (redes.bin e moldes.npz, fora do git; o treina_juiz.py os refaz). Medidas: docs/LABORATORIO.md, 15.
 Ainda nao roda na fileira 54. O que sair daqui e hipotese, nunca linha do patches.txt.
 """
 import argparse, math, os, pickle, random, subprocess, sys, time
@@ -148,7 +148,7 @@ def confere(b):
 def main():
     os.chdir(caminhos.RAIZ); a = argparse.ArgumentParser(usage=__doc__); a.add_argument('modo', choices=('confere', 'duvida', 'controle')); a.add_argument('n', type=int, nargs='*')
     a.add_argument('--vagas', type=int, default=140); a.add_argument('--leituras', type=int, default=200000); a.add_argument('--corte', type=float, default=9); a.add_argument('--fora', action='store_true'); a.add_argument('--processos', type=int, default=12); op = a.parse_args()
-    if not all(os.path.exists(os.path.join(F.PASTA, x)) for x in ('redes.bin', 'moldes.npz')): print('[-] sem logs/lab/feixe13/: isto so roda na maquina que tem as redes'); return 0
+    if not all(os.path.exists(os.path.join(F.PASTA, x)) for x in ('redes.bin', 'moldes.npz')): print('[-] sem as redes em logs/lab/feixe13/: o treina_juiz.py as refaz'); return 0
     os.makedirs(os.path.join(F.PASTA, 'tmp'), exist_ok=True)
     if op.modo == 'controle' and len(op.n) != 4: a.error('controle <fileira> <coluna> <blocos> <semente>')
     b = Banca()

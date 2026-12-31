@@ -9,7 +9,7 @@
  *      feixe_bloco busca <refs> <rbsp> <redes> <molde> <bit0> <qp> <n0> <pesos> <mb> <j> <ini> <fim> <trocas> <saida> [senha] [parte partes] [peneira preco] [suspeitos cs cf leituras custo]
  *        refs     as 3 referencias, na ordem da lista 0: Y, U e V de 1920x1088, seguidas (feixe.py)
  *        rbsp     o RBSP do quadro alvo, ja com as trocas da hipotese
- *        redes    as 3 redes do juiz (feito fora daqui; fica em logs/lab/feixe13)
+ *        redes    as 3 redes do juiz (o treina_juiz.py as faz; ficam em logs/lab/feixe13)
  *        molde    40x72 float32: a continuacao da estampa da parede, para a janela de 3 MBs
  *        bit0     bit do RBSP onde comeca o slice data; qp e n0: o QP e as referencias ativas do slice
  *        pesos    do cabecalho, com virgula: denominadores de luma e croma (log2) e, por referencia, peso e soma de Y, U e V
