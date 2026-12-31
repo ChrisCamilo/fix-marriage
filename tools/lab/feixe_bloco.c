@@ -6,7 +6,7 @@
  *      feixe_bloco imagem <refs> <rbsp> <bit0> <qp> <n0> <pesos> <mb_fim> <linha0> <linhas> <saida>
  *        monta o quadro alvo ate mb_fim (sem ele) ou ate a leitura morrer, grava essas linhas de luma e imprime quantos
  *        MBs montou; o que nao se montou fica em 0
- *      feixe_bloco busca <refs> <rbsp> <redes> <molde> <bit0> <qp> <n0> <pesos> <mb> <j> <ini> <fim> <trocas> <saida> [senha] [parte partes] [peneira preco]
+ *      feixe_bloco busca <refs> <rbsp> <redes> <molde> <bit0> <qp> <n0> <pesos> <mb> <j> <ini> <fim> <trocas> <saida> [senha] [parte partes] [peneira preco] [suspeitos cs cf leituras custo]
  *        refs     as 3 referencias, na ordem da lista 0: Y, U e V de 1920x1088, seguidas (feixe.py)
  *        rbsp     o RBSP do quadro alvo, ja com as trocas da hipotese
  *        redes    as 3 redes do juiz (feito fora daqui; fica em logs/lab/feixe13)
@@ -24,6 +24,10 @@
  *        peneira  em %: a 1a rede da nota a todas as leituras e so as melhores, essa parte ou 1000 se for menos, passam pelas
  *                 outras duas e saem; as demais nao saem. 0 = todas passam pelas tres. preco: o que cada troca soma a nota
  *                 na hora de peneirar (negativo)
+ *        suspeitos  um byte por bit do RBSP (e folga depois): 1 = a chave da memoria diz que ele pode estar trocado
+ *                 (tools/medidas/chave_flash.py). Com ele `trocas` nao vale: testa conjuntos de ate 12 trocas do mais provavel para o
+ *                 menos, em faixas de custo. cs cf: custo da troca em bit suspeito e fora; para em `leituras` ou no custo `custo`.
+ *                 A saida passa a 56 bytes por registro: int32 t[12]. O busca_chave.py e quem usa
  *        imprime  leituras_validas impressao
  *        codigos  0 certo; 2 arquivo ruim; 3 a hipotese morre antes do bloco; 7 repetida
  *
@@ -47,6 +51,7 @@ static __thread int conta[8];
 #define CONTA_SIG(ns, ultimo) (conta[1] += (ns), conta[2] += (ultimo))
 #define CONTA_NIVEL(v) (conta[3] += (v), conta[4] += (v) > 2)
 #define CONTA_TIPO(tam, dir, intra, lis, np) (conta[5] = (intra) ? 4 : (tam))
+#define MAXT 12                 /* trocas por bloco na busca pela chave; na busca completa sao ate 5 */
 #include "monta_p.h"
 
 #define NSINT 12                /* contas por MB em le_conta() */
@@ -262,12 +267,20 @@ static P no_bloco; static T troca; static long ini, fim, validas, conta_parte; s
  * Devolve o estado depois do bloco. */
 static P le_com(int n, int *o) { P w = no_bloco; troca.n = n; tr = &troca; le_conta(&w, o); tr = NULL; return w; }
 
-typedef struct { int n, bits, t[5]; float z; } Leitura;               /* trocas, bits lidos, onde (menos ini) e a nota */
+typedef struct { int n, bits, t[MAXT]; float z; } Leitura;             /* trocas, bits lidos, onde (menos ini) e a nota */
 static Leitura *fila; static long nfila, cabem; static float peneira, preco;    /* o que espera a peneira */
+static uint8_t *suspeito; static float custo_sus, custo_fora, faixa_de, faixa_ate; static long max_leituras;      /* a busca pela chave */
 #define PASSAM 1000                                                     /* a peneira deixa passar pelo menos estas */
+
+/* Grava uma leitura da busca pela chave, com MAXT trocas. Fica fora do escreve() de proposito: com as duas gravacoes numa funcao, o
+ * compilador muda a ordem das somas das redes, e as notas da busca completa mudam no ultimo algarismo. Devolve nada. */
+static __attribute__((noinline)) void escreve_chave(const Leitura *q) {
+    int r[MAXT + 1]; memset(r, -1, sizeof r); r[MAXT] = q->bits; memcpy(r, q->t, 4*q->n); fwrite(r, 4, MAXT + 1, saida); fwrite(&q->z, 4, 1, saida);
+}
 
 /* Grava uma leitura no formato do uso. Devolve nada. */
 static void escreve(const Leitura *q) {
+    if (max_leituras) { escreve_chave(q); return; }
     int r[6] = { -1, -1, -1, -1, -1, q->bits }; memcpy(r, q->t, 4*q->n); fwrite(r, 4, 6, saida); fwrite(&q->z, 4, 1, saida);
 }
 
@@ -301,12 +314,19 @@ static void peneira_fila(void) {
 
 /* Todas as escolhas de trocas em ordem crescente: cada uma fica entre a anterior e o fim da leitura que ela muda.
  *   d      quantas ja estao escolhidas
- *   n      quantas ao todo
- * So segue as da sua parte (ver o uso). Devolve nada. */
-static void escolhe(int d, int n) {
-    if (d == n) { julga(n); return; }
-    int o[NSINT]; long l = le_com(d, o).pos; if (l > fim) l = fim;
-    for (long t = d ? troca.t[d - 1] + 1 : ini; t < l; t++) { if (d == (n > 1) && conta_parte++ % partes != parte) continue; troca.t[d] = t; escolhe(d + 1, n); }
+ *   n      quantas ao todo; -1 = pela chave da memoria: todo conjunto com custo na faixa (faixa_de, faixa_ate], ate max_leituras
+ *   custo  quanto custam as ja escolhidas; so conta pela chave
+ * Sem a chave, so segue as da sua parte (ver o uso). Devolve nada. */
+static void escolhe(int d, int n, float custo) {
+    int o[NSINT], chave = n < 0;
+    if (chave ? custo > faixa_de && custo <= faixa_ate : d == n) julga(d);
+    if (chave ? d == MAXT || validas >= max_leituras || custo + custo_sus > faixa_ate : d == n) return;
+    long l = le_com(d, o).pos; if (l > fim) l = fim;
+    for (long t = d ? troca.t[d - 1] + 1 : ini; t < l; t++) {
+        float c = chave ? custo + (suspeito[t] ? custo_sus : custo_fora) : 0;
+        if (chave ? c > faixa_ate : d == (n > 1) && conta_parte++ % partes != parte) continue;
+        troca.t[d] = t; escolhe(d + 1, n, c);
+    }
 }
 
 /* Os modos do uso. Devolve o codigo de saida descrito no topo. */
@@ -338,7 +358,11 @@ int main(int c, char **v) {
         if (q == INVALID_HANDLE_VALUE && GetLastError() == ERROR_FILE_EXISTS) { printf("0 %llu\n", (unsigned long long)h); return 7; }
         CloseHandle(q);
     }
-    for (int i = parte ? 1 : 0; i <= k; i++) escolhe(0, i);
+    if (c > 25) {
+        long m; suspeito = le(a[15], &m); if (m < fim) return 2;
+        custo_sus = atof(a[16]); custo_fora = atof(a[17]); max_leituras = atol(a[18]); float maximo = atof(a[19]);
+        faixa_de = -1; for (faixa_ate = custo_sus*1.01f; validas < max_leituras && faixa_ate <= maximo; faixa_ate += custo_sus) { escolhe(0, -1, 0); faixa_de = faixa_ate; }
+    } else for (int i = parte ? 1 : 0; i <= k; i++) escolhe(0, i, 0);
     if (peneira > 0) peneira_fila();
     if (fclose(saida)) return 2;
     printf("%ld %llu\n", validas, (unsigned long long)h); return 0;
