@@ -3301,6 +3301,9 @@ Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
   - **O sinal provado acaba perto do 84.** Suspeitos embaralhados do 79 em diante (2 sorteios, 300 vagas): 127,0 e 124,3 no 84, contra 139,4. Do 84 em diante (3 sorteios, 400 vagas): 134,3 a 135,0 no 87,
     contra 136,7, e no 88 129,5 a 133,4 contra 133,6. Do 88 em diante: 130,2 a 136,4 no 94, contra 135,0. **Corrige o "provável até o 88" acima:** as trocas do 85 em diante não se distinguem do acaso.
   - Com 2.500 vagas do 82 em diante a nota também cai (137,3 no 88, 132,5 no 94).
+  - **Levada até o bloco 119 a pedido do usuário, sabendo que a nota cairia:** 1.000 vagas, nota 139,8 no 88, 134,2 no 100 e 116,3 no 119, com 146 trocas (77 depois do 84). A imagem sai lisa, com mancha amarela perto do 108 e escura no fim.
+    **Do 85 em diante não é conserto:** com 200 vagas, a verdadeira chega ao 119 com 99,5 e duas embaralhadas do 84 em diante com 97,0 e 110,8. Lisa é o que o juiz escolhe, também quando erra.
+    O caminho final passa pela 1ª opção do 88 e difere da 1ª do 84 em 7 trocas do fim do trecho (bits 2399 a 2466). As 10 melhores de cada bloco estão em `logs/hipoteses_q13/chave54_inteira.txt`.
 - **Larguras:** nas fileiras 49 a 53, 20 mil leituras contêm a certa em 98 a 99% dos blocos das colunas 54 a 75, e em 88 a 90% das 44 a 53.
 
 ### A escada da chave, medida byte a byte (2026-12-31)
