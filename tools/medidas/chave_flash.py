@@ -22,11 +22,12 @@ Uso (da raiz):
     python tools/medidas/chave_flash.py listas            trocas de cada lista de data/lotes fora do estado: o que rever
 
     python tools/medidas/chave_flash.py vizinha           a celula da linha seguinte muda a chance de troca? (~2 s)
+    python tools/medidas/chave_flash.py segundo           a regra no 2o trecho, o dos dois blocos ruins seguidos (~2 s)
 
 De outro programa: `import chave_flash; sei, suspeito, no_estado = chave_flash.Chave().olha(bits)`.
 
-Limites: indicio forte, nao prova. Uns 5% das trocas provadas caem fora do estado. Nao cobre o trecho de 77.463.552 a
-81.641.472 (dois blocos ruins seguidos), nem as fases de folga menor que 3. A causa (3 bits por celula) e deducao: o que se
+Limites: indicio forte, nao prova. Uns 5% das trocas provadas caem fora do estado. O `olha` nao cobre o trecho de
+77.463.552 a 81.641.472 (dois blocos ruins seguidos), onde a mesma tabela vale mas a regra e outra (ver `segundo`), nem as fases de folga menor que 3. A causa (3 bits por celula) e deducao: o que se
 mediu e a regra. A tabela esta em data/medidas/chave_flash.txt. So le; nunca escreve no patches.txt nem no MP4.
 """
 import collections, os, sys, zlib
@@ -197,6 +198,25 @@ def vizinha():
         a, b = er[k & (e == 0)], er[k & (e != 0)]; q = er[k].mean(); print('%-24s estado 0: %.1f%% de %d; outros: %.1f%% de %d; %.1f desvios' % (nome, 100*a.mean(), len(a), 100*b.mean(), len(b), (a.mean() - b.mean())/(q*(1 - q)*(1/len(a) + 1/len(b)))**.5))
 
 
+def segundo():
+    """O 2o trecho tem duas paginas ruins seguidas, p e p+1. A tabela vale com as mesmas DESLOCA paginas a menos do 3o: prova-se testando
+    todos os deslocamentos com as trocas conhecidas de p. Depois, quantas trocas cada estado da celula tem (valores certos de p, p+1 e p+2,
+    desembaralhados) e a taxa nos cabecalhos de valor conhecido. O valor de p+1 pode ter erro que ninguem consertou."""
+    ini, fim, *_ = BR.REGIOES[1]; ch = Chave(); dentro = lambda x: (x >= ini*8) & (x < fim*8)
+    c = collections.Counter(tuple(map(int, l.split()[:2])) for l in open(os.path.join(caminhos.RAIZ, 'patches.txt')) if l[:1].isdigit()); t = np.array(sorted(o*8 + 7 - b for (o, b), n in c.items() if n % 2)); t = t[dentro(t)]
+    ab, v = cabecalhos(); m = dentro(ab); ab, v = ab[m], v[m]; er = ch.bits(ch.cru, ab) != v; t = np.union1d(t, ab[er])
+    def celula(x, val, r, d):                       # x: bits da pagina p+r; val: o valor certo deles. Devolve (estado, fase segura)
+        y = x - r*PAGINA - ORIGEM; g = (y//PAGINA - d) % CICLO; c = y % COLUNAS + ch.desloca[y % PAGINA//8]
+        return sum(((val if k == r else ch.bits(ch.certo, x + (k - r)*PAGINA)).astype(int) ^ ch.s[(c + ch.fases[g, k]) % N]) << (2 - k) for k in range(3)), ch.folga[g] >= FOLGA
+    pag = lambda x: (x - ORIGEM)//PAGINA % 3; T = t[pag(t) == 0]; R = []
+    for d in range(1, CICLO, 3): z, ok = celula(T, 1 - ch.bits(ch.cru, T), 0, d); R.append((np.bincount(z[ok], minlength=8).max()/max(1, ok.sum()), ok.sum(), d))
+    R.sort(reverse=True); print('deslocamentos testados: %d. Trocas de p num estado so: %s' % (len(R), '; '.join('%d paginas: %.0f%% de %d' % (d, 100*a, n) for a, n, d in R[:3])))
+    for r in (0, 1):
+        x = t[pag(t) == r]; z, ok = celula(x, 1 - ch.bits(ch.cru, x), r, DESLOCA); m = pag(ab) == r; h, k = celula(ab[m], v[m], r, DESLOCA); e = er[m]
+        print('pagina p+%d: trocas por estado: ' % r, ' '.join('%s:%d' % (format(i, '03b'), n) for i, n in enumerate(np.bincount(z[ok], minlength=8)))); print('   nos cabecalhos, trocados de quantos:', ' '.join('%s:%d/%d' % (format(i, '03b'), e[k & (h == i)].sum(), (k & (h == i)).sum()) for i in range(8)))
+    return 0 if R[0][2] == DESLOCA and R[0][0] > .8 else 1
+
+
 def listas():
     """Por lista de data/lotes: quantas trocas caem fora do estado que falha."""
     ch = Chave(); vale = set(trocas().tolist()); d = os.path.join(caminhos.RAIZ, 'data', 'lotes')
@@ -213,4 +233,5 @@ if __name__ == '__main__':
     elif a[:1] == ['quadro'] and a[1:]: quadros(map(int, a[1:]))
     elif a[:1] == ['listas']: listas()
     elif a[:1] == ['vizinha']: vizinha()
+    elif a[:1] == ['segundo']: sys.exit(segundo())
     else: sys.exit(__doc__)
