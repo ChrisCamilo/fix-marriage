@@ -8,7 +8,8 @@ uso (da raiz): python tools/lab/busca_chave.py confere                          
                python tools/lab/busca_chave.py fileira54 <blocos> [opcoes]          a busca de verdade, do bloco 43 em diante, sem resposta para conferir
                python tools/lab/busca_chave.py largura                               a busca caberia na fileira 54? So conta (~4 s)
   --vagas 140         hipoteses vivas por bloco
-  --leituras 200000   leituras por hipotese e bloco. A certa de um bloco de 7 trocas apareceu na 190 mil
+  --leituras 200000   leituras por hipotese e bloco. A certa de um bloco de 7 trocas apareceu na 190 mil. Com --rede a lista e guiada pela
+                      nota parcial (simbolos.c), e 3000 a 5000 bastam: a certa de um bloco de 8 trocas sai em 3000
   --corte 9           larga a hipotese que fica mais que isto atras da melhor
   --fora              testa tambem bits nao suspeitos (~5% dos erros); sem ela, so os suspeitos, e o limite de leituras rende mais
   --processos 12      programas ao mesmo tempo
@@ -215,6 +216,10 @@ def confere(b):
     print('nenhuma previsao olha para a frente: %d alteracoes, %d mudam o que veio antes' % (igual + muda, muda)); print('ganho nas fileiras 44 a 53: %.2f bits por bloco; com valores sorteados, %.2f' % tuple(g))
     ini, sus, err, base = b.problema(50, 48, 12, 1); p, fim = b.pos[50*120 + 50], b.pos[50*120 + 51]; y, im, si, cu = b.julga(base, 50, 48, 50, p, tuple(x for x in err if x < p), sus, 200000, False, 'c'); i = certa(y, p, fim, err); v = IMAGEM*im + SIMBOLOS*si - cu
     lug = None if i is None else int((v > v[i]).sum()) + 1; r.append(lug == 1); print('bloco de %d bits com %d erros: a certa em %s de %d leituras' % (fim - p, sum(p <= x < fim for x in err), lug, len(y)))
+    pesos = os.path.join(caminhos.RAIZ, 'logs', 'lab', 'juiz_forte', 'rede_49.bin')
+    if os.path.exists(pesos):                        # a lista guiada: as notas parciais batem (PROVA) e a certa de 8 trocas aparece em 3000 leituras
+        b.rede = pesos; ini, sus, err, base = b.problema(52, 83, 12, 1); p, fim = b.pos[52*120 + 85], b.pos[52*120 + 86]; os.environ['PROVA'] = '1'
+        y = b.lote(base, 52, 83, 85, [(p, tuple(x for x in err if x < p))], sus, 3000, True, 'g')[0][0]; del os.environ['PROVA']; i = certa(y, p, fim, err); r.append(i is not None); print('lista guiada: bloco com %d erros, a certa %s em 3000 leituras' % (sum(p <= x < fim for x in err), 'nao aparece' if i is None else 'aparece'))
     print('[+] tudo se mantem' if all(r) else '[!] alguma prova caiu: %s' % r); return 0 if all(r) else 1
 
 

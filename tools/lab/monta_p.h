@@ -24,9 +24,10 @@ static const uint8_t ZIGZAG[16] = { 0,1,4,8,5,2,3,6,9,12,13,10,7,11,14,15 };
 #define MAXEV 6000
 typedef struct { short c; uint8_t v, m, b, t, pos, ns; float pl; int maior, ult; } Ev;
 static __thread Ev ev[MAXEV]; static __thread int nev, ev_maior, ev_ult;
+static __thread int ev_pede, evp[MAXEV];           /* ate que bit do arquivo cada simbolo depende: trocar dali em diante nao o muda */
 static inline void anota(int c, int v, float pl, int m) {
     if (nev == MAXEV) return;
-    ev[nev++] = (Ev){ c, v, m, mt_b, mt_t, c >= 258 && mt_n ? mt_p[mt_n - 1] : mt_n, mt_n, pl, ev_maior, ev_ult };
+    evp[nev] = ev_pede; ev[nev++] = (Ev){ c, v, m, mt_b, mt_t, c >= 258 && mt_n ? mt_p[mt_n - 1] : mt_n, mt_n, pl, ev_maior, ev_ult };
 }
 #define ANOTA anota
 #define ZERA_NIVEIS ev_maior = ev_ult = 0

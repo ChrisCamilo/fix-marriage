@@ -14,6 +14,7 @@
 #define TAB (1 << 22)                               /* casas da tabela de contextos (32 MB) */
 #define NCLASSE 9
 typedef struct { float p; unsigned short n, k; } Casa;                  /* chance do 1, quantas vezes se viu, conferencia do hash */
+static float soma_ev[MAXEV];                       /* o ganho do ultimo MB ate cada simbolo, ele incluido */
 static Casa *tab; static float prev_ev[MAXEV];                          /* a chance que o modelo deu ao 1 em cada simbolo do ultimo MB */
 static float peso_m[16][NCT + 2], peso_b[16*32][NCT + 2];               /* pesos por classe, e por classe e posicao */
 static const int LIMITE = 200; static const float TAXA = .002f, TAXA_B = .003f, K0 = 6, K1 = 1.6f;      /* afinados nas fileiras 0 a 43 */
@@ -134,7 +135,7 @@ static float pontua(int mb, int aprende) {
         in[0] = base;
         for (int j = 0; j < n; j++) { S[j] = acha(c, x[j], j, cls, pc); float p = S[j]->p; p = p < .002f ? .002f : p > .998f ? .998f : p; in[j + 1] = (logito(p) - base)*S[j]->n/(S[j]->n + K0); s += in[j + 1]*w[j + 1]*3; s2 += in[j + 1]*w2[j + 1]*3; }
         float pf = chance((s + s2)/2); pf = pf < .0008f ? .0008f : pf > .9992f ? .9992f : pf; prev_ev[i] = pf;
-        float g = e->v ? log2f(pf/pc) : log2f((1 - pf)/(1 - pc)); total += g; ganho_classe[cls] += g; conta_classe[cls]++; bits_classe[cls] -= e->v ? log2f(pc) : log2f(1 - pc);
+        float g = e->v ? log2f(pf/pc) : log2f((1 - pf)/(1 - pc)); total += g; soma_ev[i] = total; ganho_classe[cls] += g; conta_classe[cls]++; bits_classe[cls] -= e->v ? log2f(pc) : log2f(1 - pc);
         if (quer_fx) { float *f = fx[i]; memset(f, 0, sizeof fx[i]); f[0] = e->v; f[1] = cls; f[2] = t; f[3] = c; f[4] = mb; f[5] = base; f[6] = logito(pf); f[7] = ps; f[8] = pc;
             if (res) { int X = mx*16, Y = my*16, id = b + 100*t;
                 if (bob != id) { bob = id; bo.n = 0; fb = base4;                       /* bloco novo: a borda dele */

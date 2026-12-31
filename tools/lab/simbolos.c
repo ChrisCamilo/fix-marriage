@@ -14,7 +14,7 @@
  *        resto da nota dela, em bits) e a saida um 3o float32: o ganho da rede, so nas k de maior resto + 0,6 x ganho; nas outras, -99.
  *      simbolos busca <refs> <rbsp> <bit0> <qp> <n0> <pesos> <entrada> <saida> <suspeitos> <custo> <custo_fora> <leituras> <k>
  *        enumera ele mesmo as leituras do MB seguinte de cada hipotese, como o `busca` do feixe_bloco.c pela chave, mas com uma leitura por conjunto
- *        e blocos de ate 400 bits. Entrada: como a do `nota`, sem as leituras (0 no lugar da conta). So as k melhores pelo ganho rapido e o custo
+ *        e blocos de ate 400 bits. A ordem e pela nota parcial (ver `guiada`); CEGA=1 volta a por numero de trocas, como o feixe_bloco.c. Entrada: como a do `nota`, sem as leituras (0 no lugar da conta). So as k melhores pelo ganho rapido e o custo
  *        passam pela rede (REDE no ambiente) e saem. Saida por hipotese: int32 quantas; e por leitura int32 t[12] (contados do comeco do MB) e
  *        bits, float32 ganho rapido, ganho da rede e custo
  *      No `mede`, REDE=arquivo acrescenta o ganho da rede a linha de cada MB.
@@ -63,7 +63,7 @@ static int prepara(const char *refs, const char *pesos) {
 static int menor(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return (x < y) - (x > y); }
 static float corte(const float *nota, int n, int k) { if (n <= k) return -1e9f; float *o = malloc(n*sizeof *o); memcpy(o, nota, n*sizeof *o); qsort(o, n, sizeof *o, menor); float c = o[k - 1]; free(o); return c; }
 
-/* ---- a busca: as leituras do MB de `aqui` com o custo das trocas em faixas crescentes ---- */
+/* ---- a busca cega (CEGA=1): as leituras do MB de `aqui` com o custo das trocas em faixas crescentes ---- */
 typedef struct { int n, t[MAXT], bits; float g, custo; } Lida;
 #define LONGO 400                                   /* bits de um MB, no maximo */
 #define TETO 40                                     /* tentativas por leitura pedida, como no feixe_bloco.c */
@@ -78,9 +78,32 @@ static void escolhe(int d, float custo) {
     if (l > aqui.pos + LONGO) l = aqui.pos + LONGO;
     for (long t = d ? tb.t[d - 1] + 1 : aqui.pos; t < l && nlida < max_l; t++) { float c = custo + (sus[t] ? c_sus : c_fora); if (c <= f_ate) { tb.t[d] = t; escolhe(d + 1, c); } }
 }
+/* ---- a lista guiada: os comecos mais promissores primeiro ----
+ * Uma leitura e a mesma com mais uma troca no bit t sao iguais ate t, e a nota de um simbolo so depende dos anteriores: o ganho ate t e exato.
+ * Se a leitura-mae morre, a nota dela depois da ultima troca se estima em -0,15 bit por bit. PROVA=1 confere que as notas parciais batem.
+ * A fila guarda (leitura, t) com 0,6 do ganho ate t menos o custo; cada conjunto entra uma vez, com as trocas em ordem. */
+typedef struct { float z; int pai, t; } No;
+typedef struct { int n, t[MAXT], viva; float g, custo; } Pai;
+static No *mon; static long nmon, cmon; static Pai *pai; static long npai; static double dif_max; static long n_dif;
+static void poe(No x) { if (nmon == cmon) mon = realloc(mon, (cmon = cmon ? 2*cmon : 1 << 16)*sizeof *mon); long i = nmon++; for (; i && mon[(i - 1) >> 1].z < x.z; i = (i - 1) >> 1) mon[i] = mon[(i - 1) >> 1]; mon[i] = x; }
+static No tira(void) { No r = mon[0], x = mon[--nmon]; long i = 0, f; while ((f = 2*i + 1) < nmon) { if (f + 1 < nmon && mon[f + 1].z > mon[f].z) f++; if (mon[f].z <= x.z) break; mon[i] = mon[f]; i = f; } mon[i] = x; return r; }
+/* Le o conjunto p; se serve, guarda; e poe na fila as filhas dele. */
+static void abre(int ip) {
+    Pai p = pai[ip]; tb.n = p.n; memcpy(tb.t, p.t, sizeof p.t); tr = &tb; s = aqui; tenta++; int ok = proximo(); long l = s.pos, ult = p.n ? p.t[p.n - 1] : aqui.pos - 1; float g = 0;
+    if (ok) { g = pontua(aqui.mb, 0); if (l <= aqui.pos + LONGO && ult < l) { Lida *q = lida + nlida++; q->n = p.n; memcpy(q->t, p.t, sizeof q->t); q->bits = l - aqui.pos; q->custo = p.custo; q->g = g; } }
+    if (l > aqui.pos + LONGO) l = aqui.pos + LONGO;
+    int i = 0; pai[ip].viva = ok; if (ok) { while (i < nev && evp[i] <= ult) i++; if (p.viva) { double d = fabs((i ? soma_ev[i - 1] : 0) - p.g); if (d > dif_max) dif_max = d; n_dif++; } }
+    if (p.n < MAXT) for (long t = ult + 1; t < l; t++) { float c = p.custo + (sus[t] ? c_sus : c_fora), h; if (ok) { while (i < nev && evp[i] <= t) i++; h = i ? soma_ev[i - 1] : 0; } else h = p.g - .15f*(t - ult); if (c <= 16) poe((No){ .6f*h - c/log(2), ip, t }); }
+}
+/* Abre os comecos em ordem ate ter max_l leituras. */
+static void guiada(void) {
+    static long cp; if (!cp) pai = malloc((cp = 4*max_l + 8)*sizeof *pai); nmon = npai = 0; pai[npai++] = (Pai){ 0 }; abre(0);
+    while (nmon && nlida < max_l && npai < cp - 1) { No x = tira(); Pai p = pai[x.pai]; p.t[p.n++] = x.t; p.custo += sus[x.t] ? c_sus : c_fora; p.g = (x.z + p.custo/log(2))/.6f; pai[npai++] = p; abre(npai - 1); }
+    if (getenv("PROVA") && (dif_max > 1e-3 || !n_dif)) { fprintf(stderr, "a nota parcial difere em %g\n", dif_max); exit(1); }
+}
 /* A busca de uma hipotese ja andada ate `aqui`. Grava as k melhores. */
 static void busca(FILE *o, int k) {
-    nlida = tenta = 0; f_de = -1; for (f_ate = c_sus*1.01f; nlida < max_l && tenta < TETO*max_l && f_ate <= 16; f_ate += c_sus) { escolhe(0, 0); f_de = f_ate; }
+    nlida = tenta = 0; if (!getenv("CEGA")) guiada(); else for (f_de = -1, f_ate = c_sus*1.01f; nlida < max_l && tenta < TETO*max_l && f_ate <= 16; f_ate += c_sus) { escolhe(0, 0); f_de = f_ate; }
     float *n = malloc((nlida + 1)*sizeof *n); for (int i = 0; i < nlida; i++) n[i] = .6f*lida[i].g - lida[i].custo/log(2);
     float c = corte(n, nlida, k); int m = 0; for (int i = 0; i < nlida; i++) m += n[i] >= c; fwrite(&m, 4, 1, o);
     for (int i = 0; i < nlida; i++) if (n[i] >= c) { Lida *q = lida + i; int r[13]; for (int j = 0; j < 12; j++) r[j] = j < q->n ? q->t[j] - aqui.pos : -1; r[12] = q->bits; float g[3] = { q->g, 0, q->custo };

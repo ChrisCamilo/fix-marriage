@@ -69,7 +69,7 @@ static inline int rd(P *s) {
 static inline int bin(P *s, int c) {
     int e = s->st[c], r = rLPS_table_64x4[e][(s->rng >> 6) & 3], v;
 #ifdef ANOTA
-    int mais = s->mps[c]; float menos = (float)r/s->rng;
+    int mais = s->mps[c]; float menos = (float)r/s->rng; ev_pede = s->pos;
 #endif
     s->rng -= r;
     if (s->off >= s->rng) { v = !s->mps[c]; s->off -= s->rng; s->rng = r; if (!e) s->mps[c] ^= 1; s->st[c] = AC_next_state_LPS_64[e]; }
@@ -129,7 +129,7 @@ static int bloco(P *s, int t, int inc) {
         CONTA_NIVEL(v);
         int neg = byp(s); (void)neg;
 #ifdef ANOTA
-        ANOTA(400, neg, .5f, 0);
+        ev_pede = s->pos; ANOTA(400, neg, .5f, 0);
 #endif
         GUARDA_NIVEL(neg ? -v : v);
     }
