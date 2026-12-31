@@ -9,7 +9,8 @@ pedacos de 4 KB; o que nao se le fica anotado em passada_N.erros (offset, tamanh
 
 O que decide e a linha das trocas conhecidas: dos bits que o patches.txt prova estarem trocados no original.mp4, quantos vem CERTOS do
 pendrive. 0% em toda passada = ele devolve os mesmos erros. Entre 0 e 100%, mudando de uma passada para outra = a releitura informa, e
-o voto de muitas passadas separa o certo do errado. Nada daqui vai para o patches.txt sem prova e sem o usuario.
+juntar muitas passadas separa o certo do errado. O erro e quase de mao unica (`chave_flash.py niveis`: 9.192 trocas num sentido, 15 no outro):
+num bit suspeito, UMA passada que o traga diferente do original.mp4 ja vale quase como certa, e o voto da maioria joga informacao fora. Nada daqui vai para o patches.txt sem prova e sem o usuario.
 """
 import ctypes, mmap, os, sys, time
 from ctypes import wintypes
@@ -95,7 +96,7 @@ def compara():
         for p in P[1:]: muda |= P[0][:tam] ^ p[:tam]
         ab = np.flatnonzero(np.unpackbits(muda)); sei, sus, ok = CF.Chave().olha(ab) if len(ab) else (np.zeros(0, bool),)*3
         print('bits que mudam de uma passada para outra: %d nos blocos ruins, %d fora' % (conta(muda, mb), conta(muda, ml)) + (' | no estado que a chave aponta: %.0f%% dos %d que ela cobre' % (100*(sus | ok)[sei].mean(), sei.sum()) if sei.any() else ''))
-        voto = sum((bit(p) != bit(cru)).astype(int) for p in P); print('trocas conhecidas certas em pelo menos uma passada: %.1f%%; na maioria: %.1f%%' % (100*(voto > 0).mean(), 100*(voto*2 > len(P)).mean()))
+        voto = sum((bit(p) != bit(cru)).astype(int) for p in P); print('trocas conhecidas certas em pelo menos uma passada (o que vale, o erro e de mao unica): %.1f%%; na maioria: %.1f%%' % (100*(voto > 0).mean(), 100*(voto*2 > len(P)).mean()))
     print('[+] a releitura informa' if max(certas) > .02 else '[-] ele devolve os mesmos erros do original.mp4'); return certas
 
 
