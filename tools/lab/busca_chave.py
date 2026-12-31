@@ -13,6 +13,7 @@ uso (da raiz): python tools/lab/busca_chave.py confere                          
   --fora              testa tambem bits nao suspeitos (~5% dos erros); sem ela, so os suspeitos, e o limite de leituras rende mais
   --processos 12      programas ao mesmo tempo
   --rede              troca a nota dos simbolos pela da rede do juiz_forte.py (`rede 49` para os controles, `rede 54` para a fileira 54)
+  --fundo 0           com a rede: quantas das primeiras hipoteses leem 10 vezes mais fundo
 
 O que muda da busca do feixe.py: (1) as trocas testadas sao as que a memoria permite (tools/medidas/chave_flash.py), ate 12 por bloco,
 das mais provaveis para as menos; (2) a nota soma dois juizes: o de imagem (as redes de feixe13/) e o de simbolos (simbolos.h). Nota de
@@ -32,6 +33,7 @@ CUSTO, CUSTO_FORA = -math.log(.22/.78), -math.log(.0015/.9985)       # de uma tr
 IMAGEM, SIMBOLOS = .8, .6*math.log(2)                                # pesos dos juizes; o de simbolos vem em bits
 IMAGEM_REDE = .4                                                     # o de imagem quando a rede entra; o dela fica no dos simbolos
 PRIMEIRAS = 400                                                      # leituras por hipotese e bloco que passam pela rede e pelo juiz de imagem, as melhores sem eles
+FUNDO = 10                                                           # quantas vezes mais leituras, e 3 vezes mais PRIMEIRAS, para as hipoteses do --fundo
 LOTE = 6                                                             # hipoteses por programa
 NUNCA = 40.                                                          # custo que tira do alcance o bit nao suspeito
 LIDA = np.dtype([('t', '<i4', 12), ('bits', '<i4'), ('g', '<f4'), ('rede', '<f4'), ('custo', '<f4')])
@@ -83,13 +85,13 @@ class Banca:
         if r: k = r[0] > -99; return y[k], im[k]*IMAGEM_REDE/IMAGEM, r[0][k].astype(float), cu[k]
         return y, im, g.astype(float), cu
 
-    def lote(self, base, fil, col, c, V, suspeitos, leituras, fora, nome):
+    def lote(self, base, fil, col, c, V, suspeitos, leituras, fora, nome, primeiras=None):
         """O bloco c para varias hipoteses V [(bit, trocas)], com a rede: o simbolos.c enumera e da a nota rapida a todas as leituras; so as
         PRIMEIRAS de cada uma passam pela rede e pelo juiz de imagem. Devolve [(leituras, imagem ja no peso da rede, rede, custo)]."""
         d = self.tmp + nome + '_'; open(d + 'b', 'wb').write(base); np.concatenate([[fil*120 + col]] + [[len(t), c - col, 0, *t] for _, t in V]).astype(np.int32).tofile(d + 'e'); np.r_[suspeitos.astype(np.uint8), np.zeros(4096, np.uint8)].tofile(d + 'k')
         j = self.janela(fil, col, c); self.molde[fil, c - j].astype(np.float32).tofile(d + 'm'); custos = [str(CUSTO), str(CUSTO_FORA if fora else NUNCA)]; R = []
         try:
-            subprocess.run([self.sim, 'busca', self.fita.refs, d + 'b', *self.fita.slice, self.fita.pesos, d + 'e', d + 'n', d + 'k', *custos, str(leituras), str(PRIMEIRAS)], check=True, timeout=900, env=dict(os.environ, REDE=self.rede)); x = open(d + 'n', 'rb').read(); o = 0
+            subprocess.run([self.sim, 'busca', self.fita.refs, d + 'b', *self.fita.slice, self.fita.pesos, d + 'e', d + 'n', d + 'k', *custos, str(leituras), str(primeiras or PRIMEIRAS)], check=True, timeout=900, env=dict(os.environ, REDE=self.rede)); x = open(d + 'n', 'rb').read(); o = 0
             for ini, t in V:
                 n = int.from_bytes(x[o:o + 4], 'little'); y = np.frombuffer(x, LIDA, n, o + 4); o += 4 + n*LIDA.itemsize; im = np.zeros(0)
                 if n:
@@ -142,7 +144,7 @@ def certa(y, ini, fim, err):
 
 def controle(b, fil, col, blocos, semente, op):
     """A busca com os erros plantados. Cada bloco grava as vivas; diz a nota e o lugar da certa. Devolve o lugar dela no fim, ou None."""
-    ini, sus, err, base = b.problema(fil, col, blocos, semente) if fil < 54 else b.fileira54(); arq = os.path.join(F.PASTA, 'chave_%d_%d_s%d_v%d_l%d%s.pkl' % (fil, col, semente, op.vagas, op.leituras, ('_fora' if op.fora else '') + ('_rede' if op.rede else '')))
+    ini, sus, err, base = b.problema(fil, col, blocos, semente) if fil < 54 else b.fileira54(); arq = os.path.join(F.PASTA, 'chave_%d_%d_s%d_v%d_l%d%s.pkl' % (fil, col, semente, op.vagas, op.leituras, ('_fora' if op.fora else '') + ('_rede' if op.rede else '') + ('_f%d' % op.fundo if op.fundo else '')))
     E = pickle.load(open(arq, 'rb')) if os.path.exists(arq) else []; lug = None              # E[n]: as vivas depois do bloco n: (nota, onde parou, trocas, [(imagem, simbolos)])
     for n in range(blocos):
         c = col + n; fim = b.pos[fil*120 + c + 1] if fil < 54 else 0; t0 = time.time()
@@ -152,7 +154,8 @@ def controle(b, fil, col, blocos, semente, op):
                 return [(s + float(v[k]), p + int(y['bits'][k]), t + tuple(p + int(x) for x in y['t'][k] if x >= 0), z + [(round(float(im[k]), 1), round(float(si[k]), 1))]) for k in np.argsort(-v)[:op.vagas] if fil < 54 or n or all(p + x >= F.INI for x in y['t'][k] if x >= 0)], len(y)
             V = E[-1] if E else [(0., ini, (), [])]
             def algumas(q):
-                if op.rede: return [filhas(i, *r) for i, r in zip(q, b.lote(base, fil, col, c, [V[i][1:3] for i in q], sus, op.leituras, op.fora, 'h%d' % q[0]))]
+                fundo = q[0] < op.fundo
+                if op.rede: return [filhas(i, *r) for i, r in zip(q, b.lote(base, fil, col, c, [V[i][1:3] for i in q], sus, op.leituras*(FUNDO if fundo else 1), op.fora, 'h%d' % q[0], PRIMEIRAS*(3 if fundo else 1)))]
                 return [filhas(i, *b.julga(base, fil, col, c, *V[i][1:3], sus, op.leituras, op.fora, 'h%d' % i)) for i in q]
             Q = [range(i, min(i + LOTE, len(V))) for i in range(0, len(V), LOTE)] if op.rede else [[i] for i in range(len(V))]
             with ThreadPoolExecutor(op.processos) as ex: R = [r for x in ex.map(algumas, Q) for r in x]
@@ -217,7 +220,7 @@ def confere(b):
 
 def main():
     os.chdir(caminhos.RAIZ); a = argparse.ArgumentParser(usage=__doc__); a.add_argument('modo', choices=('confere', 'duvida', 'controle', 'fileira54', 'largura')); a.add_argument('n', type=int, nargs='*')
-    a.add_argument('--vagas', type=int, default=140); a.add_argument('--leituras', type=int, default=200000); a.add_argument('--corte', type=float, default=9); a.add_argument('--fora', action='store_true'); a.add_argument('--rede', action='store_true'); a.add_argument('--processos', type=int, default=12); op = a.parse_args()
+    a.add_argument('--vagas', type=int, default=140); a.add_argument('--leituras', type=int, default=200000); a.add_argument('--corte', type=float, default=9); a.add_argument('--fora', action='store_true'); a.add_argument('--rede', action='store_true'); a.add_argument('--fundo', type=int, default=0); a.add_argument('--processos', type=int, default=12); op = a.parse_args()
     if not all(os.path.exists(os.path.join(F.PASTA, x)) for x in ('redes.bin', 'moldes.npz')): print('[-] sem as redes em logs/lab/feixe13/: o treina_juiz.py as refaz'); return 0
     os.makedirs(os.path.join(F.PASTA, 'tmp'), exist_ok=True)
     if op.modo == 'controle' and len(op.n) != 4: a.error('controle <fileira> <coluna> <blocos> <semente>')
