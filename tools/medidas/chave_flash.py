@@ -23,6 +23,7 @@ Uso (da raiz):
 
     python tools/medidas/chave_flash.py vizinha           a celula da linha seguinte muda a chance de troca? (~2 s)
     python tools/medidas/chave_flash.py segundo           a regra no 2o trecho, o dos dois blocos ruins seguidos (~2 s)
+    python tools/medidas/chave_flash.py niveis            as trocas como degraus de carga da celula, e linhas pares x impares (~2 s)
 
 De outro programa: `import chave_flash; sei, suspeito, no_estado = chave_flash.Chave().olha(bits)`.
 
@@ -38,6 +39,7 @@ import f11, blocos_ruins as BR
 TABELA = os.path.join(caminhos.RAIZ, 'data', 'medidas', 'chave_flash.txt')
 N = 32767                                         # periodo do embaralhador
 SEMENTE = '111111111111111'                             # os 15 primeiros bits: so fixam de onde se contam as fases
+ORDEM = '000 100 110 010 011 111 101 001'.split()    # os 8 estados, da celula vazia a mais cheia (ver `niveis`)
 SINAL = (0, 1, 0)                                 # no estado que falha, o bit de p+1 e o contrario da sequencia
 PAGINA, ORIGEM, COLUNAS = 131072, 32768, 8192     # bits por pagina, bit do MP4 onde comeca a pagina 0, bits ate o reinicio
 CICLO, DESLOCA = 258, 34                          # paginas ate as fases se repetirem; deslocamento da tabela no 3o trecho
@@ -217,6 +219,21 @@ def segundo():
     return 0 if R[0][2] == DESLOCA and R[0][0] > .8 else 1
 
 
+def niveis():
+    """As trocas da pagina ruim como passagem entre dois niveis de carga vizinhos. A ordem ORDEM e a do codigo de Gray 4-2-1 das memorias de 3
+    bits: a pagina p depende de 4 limites de leitura, p+1 de 2 e p+2 de 1. Estado = bits certos de p, p+1 e p+2, desembaralhados. As
+    listas da cauda ficam fora: muitas trocas delas estao sob suspeita. Depois, a chance no estado que falha em linhas pares e impares."""
+    ch = Chave(); fora = set()
+    for f in ('patches_cauda_pb.txt', 'patches_cauda.txt'): fora |= {o*8 + 7 - b for o, b in (map(int, l.split()[:2]) for l in open(os.path.join(caminhos.RAIZ, 'data', 'lotes', f), encoding='utf-8') if l[:1].isdigit())}
+    t = np.array([x for x in trocas() if x not in fora]); ab, v = cabecalhos(); m = trecho(ab) > 0; ab, v = ab[m], v[m]; er = ch.bits(ch.cru, ab) != v
+    def estado(x, val): g, c = ch.lugar(x); return sum(((val if k == 0 else ch.bits(ch.certo, x + k*PAGINA)).astype(int) ^ ch.s[(c + ch.fases[g, k]) % N]) << (2 - k) for k in range(3)), ch.folga[g] >= FOLGA
+    e, k = estado(t, 1 - ch.bits(ch.cru, t)); n = np.bincount(e[k], minlength=8); h, q = estado(ab, v); print('%d trocas em linha segura; limite entre os niveis | descem | sobem | nos cabecalhos, descem e sobem de quantos' % k.sum())
+    for i in range(7):
+        a, b = int(ORDEM[i], 2), int(ORDEM[i + 1], 2)
+        if a ^ b == 4: c = [(er[q & (h == x)].sum(), (q & (h == x)).sum()) for x in (b, a)]; print('   %d (%s) e %d (%s): %5d | %5d | %d/%d e %d/%d' % (i, ORDEM[i], i + 1, ORDEM[i + 1], n[b], n[a], *c[0], *c[1]))
+    w = ch.lugar(ab)[0]//3; r = [er[q & (h == 2) & (w % 2 == i)] for i in (0, 1)]; p = np.concatenate(r).mean(); print('chance no estado que falha, cabecalhos: linhas pares %.1f%% de %d, impares %.1f%% de %d; %.1f desvios' % (100*r[0].mean(), len(r[0]), 100*r[1].mean(), len(r[1]), (r[0].mean() - r[1].mean())/(p*(1 - p)*(1/len(r[0]) + 1/len(r[1])))**.5))
+
+
 def listas():
     """Por lista de data/lotes: quantas trocas caem fora do estado que falha."""
     ch = Chave(); vale = set(trocas().tolist()); d = os.path.join(caminhos.RAIZ, 'data', 'lotes')
@@ -233,5 +250,6 @@ if __name__ == '__main__':
     elif a[:1] == ['quadro'] and a[1:]: quadros(map(int, a[1:]))
     elif a[:1] == ['listas']: listas()
     elif a[:1] == ['vizinha']: vizinha()
+    elif a[:1] == ['niveis']: niveis()
     elif a[:1] == ['segundo']: sys.exit(segundo())
     else: sys.exit(__doc__)
