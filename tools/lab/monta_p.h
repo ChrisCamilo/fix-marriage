@@ -7,6 +7,8 @@
  * caso do quadro 13 (QP 10, deslocamento -2); o feixe.py confere no cabecalho. Conferido contra o FFmpeg, ponto a ponto, nas
  * fileiras 0 a 53 do quadro 13.
  *
+ * Com SIMBOLOS definido antes, guarda tambem cada simbolo lido (ev) e a previsao antes do residuo (mprev), para o simbolos.h.
+ *
  * Onde difere do FFmpeg: nivel absurdo, que estoura os 16 bits das contas dele. So o lixo tem. Aqui as contas sao de 32. */
 #include <stdint.h>
 #include <string.h>
@@ -16,9 +18,28 @@
 static __thread struct { unsigned tem; int c[27][16]; signed char i4[16]; int i16, cipr; } mt;
 static __thread int mt_b, mt_t, mt_n, mt_p[16];
 static const uint8_t ZIGZAG[16] = { 0,1,4,8,5,2,3,6,9,12,13,10,7,11,14,15 };
-#define GUARDA_BLOCO(t, k) (mt_t = (t), mt_n = 0, mt_b = (t) == 0 ? 0 : (t) < 3 ? 1 + (k) : (t) == 3 ? 17 + (k) : 19 + (k))
+#ifdef SIMBOLOS
+/* Os simbolos do MB, na ordem lida: contexto (400 = sinal), valor, o mais provavel, bloco e tipo dele, posicao do coeficiente, quantos nao
+ * zero ja se conhecem no bloco, chance do menos provavel no CABAC, e o maior e o ultimo nivel lidos no bloco */
+#define MAXEV 6000
+typedef struct { short c; uint8_t v, m, b, t, pos, ns; float pl; int maior, ult; } Ev;
+static __thread Ev ev[MAXEV]; static __thread int nev, ev_maior, ev_ult;
+static inline void anota(int c, int v, float pl, int m) {
+    if (nev == MAXEV) return;
+    ev[nev++] = (Ev){ c, v, m, mt_b, mt_t, c >= 258 && mt_n ? mt_p[mt_n - 1] : mt_n, mt_n, pl, ev_maior, ev_ult };
+}
+#define ANOTA anota
+#define ZERA_NIVEIS ev_maior = ev_ult = 0
+#define VE_NIVEL(v) (ev_ult = abs(v), ev_maior = ev_ult > ev_maior ? ev_ult : ev_maior)
+#define GUARDA_PREV(x, y, n) for (int i_ = 0; i_ < (n); i_++) memcpy(mprev + ((y) + i_)*MLUMA + (x), mim.p[0] + ((y) + i_)*MLUMA + (x), n);
+#else
+#define ZERA_NIVEIS (void)0
+#define VE_NIVEL(v) (void)0
+#define GUARDA_PREV(x, y, n)
+#endif
+#define GUARDA_BLOCO(t, k) (ZERA_NIVEIS, mt_t = (t), mt_n = 0, mt_b = (t) == 0 ? 0 : (t) < 3 ? 1 + (k) : (t) == 3 ? 17 + (k) : 19 + (k))
 #define GUARDA_POS(i) { if (!mt_n) { mt.tem |= 1u << mt_b; memset(mt.c[mt_b], 0, sizeof mt.c[0]); } mt_p[mt_n++] = (i); }
-#define GUARDA_NIVEL(v) { int p_ = mt_p[--mt_n]; mt.c[mt_b][mt_t == 3 ? p_ : ZIGZAG[p_ + (mt_t == 1 || mt_t == 4)]] = (v); }
+#define GUARDA_NIVEL(v) { VE_NIVEL(v); int p_ = mt_p[--mt_n]; mt.c[mt_b][mt_t == 3 ? p_ : ZIGZAG[p_ + (mt_t == 1 || mt_t == 4)]] = (v); }
 #define GUARDA_I4(k, r) mt.i4[k] = (r)
 #define GUARDA_I16(m) mt.i16 = (m)
 #define GUARDA_CIPR(m) mt.cipr = (m)
@@ -29,6 +50,9 @@ static const uint8_t ZIGZAG[16] = { 0,1,4,8,5,2,3,6,9,12,13,10,7,11,14,15 };
 #define MALTO 1088                                  /* linhas codificadas; o filme mostra 1080 */
 #define MTAM (MLUMA*MALTO*3/2)                      /* bytes de um quadro: Y, U e V seguidos */
 typedef struct { uint8_t *p[3]; } Quadro;
+#ifdef SIMBOLOS
+static uint8_t mprev[MLUMA*MALTO];                  /* a luma prevista, antes do residuo */
+#endif
 static Quadro mim, mref[3];                         /* o quadro que se monta e as referencias, na ordem da lista 0 */
 static int mpeso[3][3][2], mlog[2];                 /* [referencia][Y U V][peso, soma] e os denominadores (log2) de luma e croma */
 static int mqp, mqpc;                               /* QP de luma e de croma */
@@ -169,6 +193,7 @@ static int monta(int mb, const Modos *md, signed char modo[16]) {
     if (e_tam != -2) {
         const V *v = e_v; int um = 1; for (int i = 1; i < 4; i++) um &= v[i].r == v->r && v[i].x == v->x && v[i].y == v->y;
         if (um) preve_inter(x0, y0, 16, *v); else for (int i = 0; i < 4; i++) preve_inter(x0 + 8*(i & 1), y0 + 8*(i >> 1), 8, v[i]);
+        GUARDA_PREV(x0, y0, 16)
         for (int k = 0; k < 16; k++) if (mt.tem >> (1 + k) & 1) residuo4(o + BY[k]*4*MLUMA + BX[k]*4, MLUMA, mt.c[1 + k], mqp, 0);
     } else {
         if (mt.i16 < 0) for (int k = 0; k < 16; k++) {
@@ -176,11 +201,13 @@ static int monta(int mb, const Modos *md, signed char modo[16]) {
             int p = a < 0 || b < 0 ? 2 : a < b ? a : b, r = mt.i4[k], m = r < 0 ? p : r + (r >= p); uint8_t *q = o + y*4*MLUMA + x*4;
             int h = (x || mx) | (y || my) << 1 | ((x || mx) && (y || my)) << 2 | (y ? !(0xA888 >> k & 1) : my && (x < 3 || mx < W - 1)) << 3;
             modo[4*y + x] = m; if (!preve_i4(q, MLUMA, m, h)) return 0;
+            GUARDA_PREV(x0 + x*4, y0 + y*4, 4)
             if (mt.tem >> (1 + k) & 1) residuo4(q, MLUMA, mt.c[1 + k], mqp, 0);
         } else {
             if (mt.i16 == 2) { int s = 0; for (int i = 0; i < 16; i++) s += (mx ? o[i*MLUMA - 1] : 0) + (my ? o[i - MLUMA] : 0);
                 s = mx && my ? (s + 16) >> 5 : mx || my ? (s + 8) >> 4 : 128; for (int i = 0; i < 16; i++) memset(o + i*MLUMA, s, 16); }
             else if (!preve_n(o, MLUMA, 16, mt.i16, ha)) return 0;
+            GUARDA_PREV(x0, y0, 16)
             dc_luma(dc);
             for (int k = 0; k < 16; k++) { int d = dc[BY[k]*4 + BX[k]], t = mt.tem >> (1 + k) & 1; if (d || t) residuo4(o + BY[k]*4*MLUMA + BX[k]*4, MLUMA, t ? mt.c[1 + k] : 0, mqp, &d); }
         }

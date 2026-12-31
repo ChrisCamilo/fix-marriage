@@ -47,7 +47,9 @@ typedef struct {
 } P;
 static inline void copia(P *d, const P *s) { memcpy(d, s, TB ? offsetof(P, vc) : sizeof *s); }
 /* trocas pedidas, em ordem crescente */
+#ifndef MAXT
 #define MAXT 6
+#endif
 typedef struct { long t[MAXT]; int n; } T;
 static __thread const T *tr;
 static __thread int e_mvd, e_niv, e_dq;             /* maiores valores lidos no MB: para medir */
@@ -58,12 +60,20 @@ static inline int rd(P *s) {
     if (tr) for (int i = 0; i < tr->n; i++) if (tr->t[i] == s->pos) b ^= 1;
     s->pos++; return b;
 }
+/* gancho do simbolos.h: ANOTA(contexto, valor lido, chance do menos provavel, o mais provavel) a cada simbolo; o sinal do coeficiente vai
+ * como contexto 400. Sem ANOTA, nao custa nada */
 static inline int bin(P *s, int c) {
     int e = s->st[c], r = rLPS_table_64x4[e][(s->rng >> 6) & 3], v;
+#ifdef ANOTA
+    int mais = s->mps[c]; float menos = (float)r/s->rng;
+#endif
     s->rng -= r;
     if (s->off >= s->rng) { v = !s->mps[c]; s->off -= s->rng; s->rng = r; if (!e) s->mps[c] ^= 1; s->st[c] = AC_next_state_LPS_64[e]; }
     else { v = s->mps[c]; s->st[c] = AC_next_state_MPS_64[e]; }
     while (s->rng < 256) { s->rng <<= 1; s->off = (s->off << 1) | rd(s); }
+#ifdef ANOTA
+    ANOTA(c, v, menos, mais);
+#endif
     return v;
 }
 static inline int byp(P *s) { s->off = (s->off << 1) | rd(s); if (s->off >= s->rng) { s->off -= s->rng; return 1; } return 0; }
@@ -113,7 +123,11 @@ static int bloco(P *s, int t, int inc) {
         } else if (c1 && c1 < 4) c1++;
         if (v > e_niv) e_niv = v;
         CONTA_NIVEL(v);
-        int neg = byp(s); (void)neg; GUARDA_NIVEL(neg ? -v : v);
+        int neg = byp(s); (void)neg;
+#ifdef ANOTA
+        ANOTA(400, neg, .5f, 0);
+#endif
+        GUARDA_NIVEL(neg ? -v : v);
     }
     return 1;
 }
