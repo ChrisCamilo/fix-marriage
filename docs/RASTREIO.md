@@ -3247,6 +3247,20 @@ propagação inversa a partir do 2333 também morre aí: depois do corte quase n
 - **O 1526 e o 1347 cabem nisso, mas não trazem imagem.** São B que ninguém usa de referência, e os quadros de que dependem param cedo: 1524, 1525 e 1529 nos MBs 1.080, 2.887 e 3.023; do 1321 ao 1346, entre 188 e
   4.248. O 2792, já consertado, é igual: bits certos, imagem ainda ruim. Antes de sugerir um alvo, olhar a cadeia, não só o tamanho do dano.
 
+### IDR 1773 com a chave: também não cabe (2026-12-31)
+
+Era o melhor caso no papel: IDR com 6.940 MBs certos, uns 190 de cena a ler e depois a tarja de baixo, de conteúdo conhecido, que provaria. O trecho ruim são os últimos 12.584 bits do quadro, com 1.960 suspeitos e chave
+segura em 100%. A dúvida é de 0,129 bit por bit; o juiz ensinado dá **0,104** nas fileiras 50 a 56 dele. A largura, contada nos blocos anteriores dele mesmo:
+
+| blocos | juiz de hoje, log2 (mediana / 10% melhores) | 1,5 vez melhor |
+|---|---|---|
+| 12 | 11 / 0 | 10 / 0 |
+| 24 | 23 / 2 | 17 / 3 |
+| 60 | 77 / 26 | 37 / 16 |
+| 190 (toda a cena que falta) | 216 / 143 | 77 / 52 |
+
+Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
+
 ### Quadro 13 com a chave: a busca não vai além de uns 12 blocos (2026-12-31, pedido do usuário)
 
 Com o 2359, o 2360 e o 2361, é um dos quatro quebrados de referências inteiras: conserto nele viraria imagem. Mas o trecho ruim vai do bit 246.848 (MB 44 da fileira 54) **até o fim do quadro**: 45.376 bits, 6.999 suspeitos,
