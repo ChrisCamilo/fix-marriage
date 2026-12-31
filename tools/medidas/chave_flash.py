@@ -21,6 +21,8 @@ Uso (da raiz):
     python tools/medidas/chave_flash.py quadro 13 2304    quantos bits de cada quadro estao em bloco ruim e quantos sao suspeitos
     python tools/medidas/chave_flash.py listas            trocas de cada lista de data/lotes fora do estado: o que rever
 
+    python tools/medidas/chave_flash.py vizinha           a celula da linha seguinte muda a chance de troca? (~2 s)
+
 De outro programa: `import chave_flash; sei, suspeito, no_estado = chave_flash.Chave().olha(bits)`.
 
 Limites: indicio forte, nao prova. Uns 5% das trocas provadas caem fora do estado. Nao cobre o trecho de 77.463.552 a
@@ -186,6 +188,15 @@ def quadros(ids):
     for q in ids: o, n = ix[q]; ab = np.arange((o + 4)*8, (o + n)*8); m = trecho(ab) > 0; sei, sus, _ = ch.olha(ab); print('quadro %d: %d bits, %d em bloco ruim, %d com chave segura, %d suspeitos' % (q, len(ab), m.sum(), sei.sum(), sus.sum()))
 
 
+def vizinha():
+    """A chance de troca no estado que falha, conforme o estado da celula da linha seguinte (paginas p+3 a p+5, mesma coluna), nos
+    cabecalhos de valor conhecido. Estado 0: os tres bits iguais aos da sequencia. Controle: linha vizinha de fase incerta."""
+    ch = Chave(); ab, v = cabecalhos(); m = trecho(ab) > 0; ab, v = ab[m], v[m]; m = (ch.folga[ch.lugar(ab)[0]] >= FOLGA) & ch.no_estado(ab) & (ch.bits(ch.certo, ab) == v); ab = ab[m]; er = ch.bits(ch.cru, ab) != v[m]
+    x = ab + 3*PAGINA; g, c = ch.lugar(x); e = sum((ch.s[(c + ch.fases[g, k]) % N] ^ ch.bits(ch.certo, x + k*PAGINA)).astype(int) << k for k in range(3))
+    for nome, k in (('fase da vizinha segura', ch.folga[g] >= FOLGA), ('controle, fase incerta', ch.folga[g] < FOLGA)):
+        a, b = er[k & (e == 0)], er[k & (e != 0)]; q = er[k].mean(); print('%-24s estado 0: %.1f%% de %d; outros: %.1f%% de %d; %.1f desvios' % (nome, 100*a.mean(), len(a), 100*b.mean(), len(b), (a.mean() - b.mean())/(q*(1 - q)*(1/len(a) + 1/len(b)))**.5))
+
+
 def listas():
     """Por lista de data/lotes: quantas trocas caem fora do estado que falha."""
     ch = Chave(); vale = set(trocas().tolist()); d = os.path.join(caminhos.RAIZ, 'data', 'lotes')
@@ -201,4 +212,5 @@ if __name__ == '__main__':
     elif a[:1] == ['refaz']: sys.exit(refaz('--grava' in a))
     elif a[:1] == ['quadro'] and a[1:]: quadros(map(int, a[1:]))
     elif a[:1] == ['listas']: listas()
+    elif a[:1] == ['vizinha']: vizinha()
     else: sys.exit(__doc__)
