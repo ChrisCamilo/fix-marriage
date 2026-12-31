@@ -3269,6 +3269,31 @@ segura em 100%. A dúvida é de 0,129 bit por bit; o juiz ensinado dá **0,104**
 
 Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
 
+### Fileira 54 do quadro 13: os 10 primeiros blocos, pela primeira vez com um caminho que se sustenta (2026-12-31, pedido do usuário)
+
+`python tools/lab/busca_chave.py fileira54 13 --rede --fora --vagas 200 --leituras 60000 --processos 14` (~5 min). **Hipótese forte, não prova; nada foi ao `patches.txt`.**
+
+| até o bloco | nota, suspeitos verdadeiros | vivas | nota, suspeitos embaralhados (2 sorteios) |
+|---|---|---|---|
+| 44 | 11,0 | 26 | 3,7 e 5,7 |
+| 45 | 30,9 | 9 | -1,1 e 1,4 |
+| 46 | 35,4 | 115 | -3,0 e 0,1 |
+| 49 | 61,7 | 5 | parado no 46 |
+| 52 | 95,5 | 9 | |
+| 53 | 101,4 | 36 | |
+
+- **Por que se acredita:** a nota sobe quase todo bloco e a fila se afunila; com os suspeitos embaralhados (mesma quantidade), ela empaca com as 200 vagas cheias. As 200 vivas do bloco 55 têm as mesmas 24 trocas até o 52. O braço, os dedos e o
+  pano emendam com a fileira 53, e o juiz não vê a imagem inteira. O contorno é indício (palavras do usuário).
+- **O que falta para ser prova:** nada limpo depois do trecho confirma a leitura, e 24 trocas em 164 suspeitos (15%) são menos que os 21% esperados: pode haver alguma errada. No 52, 5 trocas que só algumas vivas têm somam até 22% do peso.
+- **Do 54 em diante se perde:** a nota cai uns 2 por bloco, como nos embaralhados. Refeito do 52 com 600 vagas e 200 mil leituras: o 54 dá a mesma nota (99,3), e o 55 não coube em 9 min.
+- **O dano começa no meio do bloco 43,** não no 44: o 43 vai do bit -37 ao 23, contados do 246.848. As buscas de antes partiam do 44 com a posição errada por esses 23 bits, ou com o 43 fixo; a hipótese antiga (15, 32, 33, 111, 188...) não tem
+  nenhuma troca em comum com esta.
+- **Controles** (fileiras 49 a 53, coluna 44, 2 sorteios, 100 vagas, cortados por tempo entre 3 e 10 blocos): em 6 de 10 a certa seguia viva no fim. Na fileira 53, a 1ª acertava 12 de 13 e 14 de 14 trocas em 5 blocos. Nos
+  outros 4 ela se perdeu entre o 45 e o 49: perder-se é comum.
+- **A conta da largura foi pessimista aqui:** ela dava 2^19 na mediana para 12 blocos e 2^6 nos 10% melhores; bastaram 2^8. Uma conta de média não decide sozinha se vale tentar um trecho curto.
+
+As 10 melhores de cada bloco e as buscas estão em `logs/hipoteses_q13/chave54.txt` e `chave54_*.pkl`, só na máquina.
+
 ### Quadro 13 com a chave: a busca não vai além de uns 12 blocos (2026-12-31, pedido do usuário)
 
 Com o 2359, o 2360 e o 2361, é um dos quatro quebrados de referências inteiras: conserto nele viraria imagem. Mas o trecho ruim vai do bit 246.848 (MB 44 da fileira 54) **até o fim do quadro**: 45.376 bits, 6.999 suspeitos,
@@ -3295,7 +3320,7 @@ e nenhuma parte limpa depois que sirva de prova. A dúvida é de 0,128 bit por b
   | com a rede | 19 / 6 | 22 / 10 | 33 / 19 | 148 / 128 |
   | a rede, se fosse 2 vezes melhor | 16 / 0 | 16 / 4 | 24 / 13 | 104 / 85 |
 
-  Mesmo com o dobro o resto da fileira pede 2^24: o que pesa são poucos blocos caros, em que muita coisa nova aparece de uma vez, e cada fileira começa por eles (colunas 0 a 14). **Não insistir em juiz melhor para o 13.**
+  Mesmo com o dobro o resto da fileira pede 2^24: o que pesa são poucos blocos caros, em que muita coisa nova aparece de uma vez, e cada fileira começa por eles (colunas 0 a 14). A mesma rede, ligada à busca no mesmo dia, achou um caminho nos 10 primeiros blocos (acima).
 - **Não rodar para consertar o 13.** Uns 12 blocos de ~1.600, sem prova, não são conserto.
 
 ### Quadro 2359 com a chave: também não cabe (2026-12-31, pergunta do usuário)

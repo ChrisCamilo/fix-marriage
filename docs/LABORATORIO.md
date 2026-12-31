@@ -759,7 +759,7 @@ Blocos em que a certa foi lida: 68, 74 e 76 de 78. Os pesos (0,8 e 0,6) saíram 
 - Os dois casos que chegaram **não tinham erro fora dos suspeitos**, e a busca só olhava os suspeitos. No filme, uns 5% ficam fora. Com `--fora` ela os alcança, mas gasta o limite de leituras.
 - **Fileira 52, colunas 48 a 50:** a certa fica uns 35 atrás nos dois sorteios. O juiz de imagem não gosta dela. Não resolvido.
 - **Limite pequeno engana:** com 15 mil leituras a certa de um bloco de 7 trocas (a 190 mil) nem é lida, e a busca também não acha as falsas boas; por isso, comparar a soma da certa com a da melhor achada parece melhor do que é.
-- **Não rodou na fileira 54,** e `busca_chave.py largura` diz que não passaria de uns 12 blocos (`RASTREIO.md`, "Quadro 13 com a chave"). Só serve ao quadro 13, e precisa das redes e dos moldes de `logs/lab/feixe13/`, que o `treina_juiz.py` refaz. O juiz de símbolos não precisa deles.
+- **Na fileira 54** rodou com a rede da §18 e se sustenta por 10 blocos (`RASTREIO.md`, "Fileira 54 do quadro 13"). Só serve ao quadro 13, e precisa das redes e dos moldes de `logs/lab/feixe13/`, que o `treina_juiz.py` refaz. O juiz de símbolos não precisa deles.
 
 **Peças:** `simbolos.c` e `simbolos.h`; ganchos no `leitor_pb.h` e no `monta_p.h` (vazios para quem não os liga); o modo pela chave no `feixe_bloco.c`. A busca antiga (§14) dá as mesmas notas,
 byte a byte. O ganho por bloco varia com o arredondamento do compilador (até 1,8 bit num bloco; a média não muda): sem `-ffast-math`, esta versão e a de laboratório
@@ -833,7 +833,7 @@ A conta não foi conferida contra uma busca de verdade em IDR, que não existe. 
 
 ## 18. O juiz forte: uma rede sobre o de símbolos (2026-12-31)
 
-`tools/lab/juiz_forte.py mede` (~15 s) treina no quadro 13, fileiras 8 a 48, e mede nas 49 a 53. **0,128 → 0,167 bit por bit, 30% a mais.** Só mede: a busca ainda não a usa.
+`tools/lab/juiz_forte.py mede` (~15 s) treina no quadro 13, fileiras 8 a 48, e mede nas 49 a 53. **0,128 → 0,167 bit por bit, 30% a mais.**
 
 | símbolo | bits no CABAC | juiz | com a rede |
 |---|---|---|---|
@@ -852,7 +852,18 @@ A conta não foi conferida contra uma busca de verdade em IDR, que não existe. 
 - **Teto à vista:** as três últimas ideias pararam entre 0,162 e 0,167.
 - **Vazamento, de novo:** a 1ª medida deu 1,40 vez, e parte era falsa. Dois campos diziam se o MB é intra, na hora de prever o tipo. O `mede causal` não pegava, porque só mexe em coeficientes. Hoje ele confere os campos um a um, na luma e na
   cor (6.273 alterações, 0 mudam); os campos de tipo se conferem lendo o código.
-- **Não medido:** somada ao juiz de imagem da §15, que olha parte da mesma informação.
+
+**Na busca** (`busca_chave.py --rede`, mesmo dia). O juiz rápido ordena todas as leituras, e a rede (`rede_juiz.h`, em C) julga as 1.500 melhores de cada hipótese. Nas colunas 44 a 55 das fileiras 49 a 53, a dúvida por bloco cai de 3,46 para 2,79
+bits e de 2,72 para 2,18 (sorteios 3 e 4, 54 e 55 de 60 blocos; os pesos saíram dos sorteios 1 e 2: imagem 0,4, rede 0,6). O C e o Python dão a mesma nota (diferença média de 0,0004 bit por bloco).
+
+```bash
+python tools/lab/juiz_forte.py mede && python tools/lab/juiz_forte.py rede 49 && python tools/lab/juiz_forte.py rede 54    # os pesos (~45 s)
+python tools/lab/treina_juiz.py moldes44                                                                                  # os moldes desde a coluna 43
+python tools/lab/busca_chave.py controle 53 44 5 4 --rede --fora --vagas 100 --leituras 60000                             # contra a resposta
+python tools/lab/busca_chave.py fileira54 13 --rede --fora --vagas 200 --leituras 60000 --processos 14                    # a fileira 54 (~5 min)
+```
+
+O `feixe_bloco.c` ganhou um teto de 40 tentativas por leitura pedida: em hipótese errada quase tudo morre, e ele ficava minutos preso. O que se achou está no `RASTREIO.md`, "Fileira 54 do quadro 13".
 
 A conta da busca com ela está no `RASTREIO.md`, "Quadro 13 com a chave".
 
