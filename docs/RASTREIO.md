@@ -3290,6 +3290,12 @@ Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
 - **Por que antes se perdia no 54:** o caminho certo caiu ao 170º lugar no bloco 55 e só voltou ao 1º no 64. Precisa das vagas e da chave certa: com 1.200 vagas e a tabela velha, a nota só caía.
 - **Onde é firme:** do 43 ao 82. Do 83 ao 88 é provável (há manchinhas na imagem). Do 89 em diante a nota oscila e desce: perdido, e não se deve usar.
 - **O que falta para ser prova:** a leitura chegar a um lugar que a confirme, como a tarja de baixo.
+- **Retomada do 79 (mesmo dia, pedido do usuário): não passa do 85.** Quatro buscas dão a mesma 1ª opção em todos os blocos comparados: 1.000 vagas rasas; as 250 e depois as 150 primeiras com 200 mil leituras (até o 100, notas iguais a menos de 0,3);
+  e as 30 primeiras com 2 milhões (até o 86). **Não repetir com mais força.**
+  - Embaralhando os suspeitos do 79 em diante (3 sorteios, 400 vagas), a nota do bloco 84 é 125,1, 126,9 e 127,4; a verdadeira, 138,0. O caminho é real até perto do 84, e a perda é no 85.
+  - A chave está certa ali: nos bytes 292 a 351 e 416 a 441 da página, o deslocamento da tabela vence com 12,9 desvios ou mais.
+  - A fila não está cheia de repetidas: de 1.000 opções, 780 a 915 têm estados diferentes. Limitar quantas ficam no mesmo ponto do CABAC não muda nada, e o código disso foi desfeito.
+  - Nas fileiras 49 a 53, colunas 83 a 116, a nota da certa quase nunca cai mais de 8 (1 de 10 casos: 17,8), mas em uns 9% dos blocos ela não está entre as 20 mil leituras e 400 da triagem.
 - **Larguras:** nas fileiras 49 a 53, 20 mil leituras contêm a certa em 98 a 99% dos blocos das colunas 54 a 75, e em 88 a 90% das 44 a 53.
 
 ### A escada da chave, medida byte a byte (2026-12-31)
