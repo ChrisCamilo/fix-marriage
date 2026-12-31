@@ -3241,7 +3241,23 @@ As referências dele estão inteiras (ilha 2333–2358), então conserto viraria
 50 (fase segura, folga 5).
 
 - **Suspeitos: 20.628** (16,9%), e ali cada um tem ~32% de chance de estar trocado: umas 6.500 trocas. A dúvida é de **0,166 bit por bit** (0,154 a 0,174 pela margem da taxa), pior que os 0,135 do resto do filme.
-- **O juiz não alcança.** Em P ele dá 0,134 no melhor lugar medido (quadro 13); em B não foi medido, porque o `monta_p.h` só monta P. Mesmo com 0,134 faltariam uns 4 mil bits de informação até o fim do quadro.
+- **O juiz não alcança, nem com as referências boas como gabarito** (pergunta do usuário). Medido nos três B vizinhos e inteiros de mesmo QP (2355, 2356 e 2357), fileiras 39 a 59, ensinado com os outros cinco B de 2351 a 2357:
+
+  | o que o juiz consulta | 2355 | 2356 | 2357 |
+  |---|---|---|---|
+  | a previsão, que já sai das referências | 0,083 | 0,082 | 0,081 |
+  | mais a imagem da referência seguinte | 0,088 | 0,086 | 0,087 |
+  | mais a imagem do B anterior | 0,099 | 0,091 | 0,089 |
+  | mais o desenho dos blocos (bits, tipo, cbp, onde há resíduo) na referência e no B | 0,089 | 0,087 | 0,086 |
+  | tudo isso | 0,094 | 0,091 | 0,092 |
+  | o B logo ao lado, que o 2359 não tem | 0,109 | 0,098 | 0,099 |
+  | tudo isso, com valores sorteados (controle) | -0,006 | -0,005 | -0,006 |
+
+  - É preciso 0,166. Faltam uns 3,4 bits por bloco, e 8,7 mil até o fim do quadro.
+  - **Por quê:** o arquivo só guarda o que as referências *não* dizem. A parte que elas sabem o codificador já descontou; sobra o grão e o erro da previsão. Sinais e mapa de coeficientes são quase metade dos bits, e neles o
+    gabarito quase não ajuda.
+  - A previsão se obteve da imagem certa menos o resíduo lido: serve para medir, não para buscar. Vetor do vizinho não entrou (os vetores são 5% dos bits). Roteiros em `logs/lab/gabarito_b/`, fora do git.
+  - A 1ª conta deu 0,24 a 0,26 e era vazamento: um contexto novo usava o histórico já com o símbolo a prever. O tipo com 99,8% de ganho o denunciou (armadilha 71).
 - **Não há prova:** nenhuma parte limpa depois do dano. O 2360 tem 16 mil bytes ruins (começo e fim) e o 2361, 20 mil: não são mais fáceis.
 - **Não repetir** sem reler a memória ou um juiz muito melhor em B.
 
