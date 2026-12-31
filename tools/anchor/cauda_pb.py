@@ -13,6 +13,9 @@
 # NAO escreve no patches.txt. A saida e a proposta; a versao aprovada e aplicada
 # (2026-09-24, niveis A e B, sem os quadros com enchimento no fim: 10, 11, 560,
 # 970, 1119) esta em data/lotes/patches_cauda_pb.txt.
+#
+# A REGRA ERRA (2026-12-31): em 1 quadro de cada 3 a leitura com menos trocas nao era a certa, e o 03 de protecao
+# trocado (00 00 43) nem se testa. 167 linhas sairam; ver docs/RASTREIO.md antes de usar a saida deste programa.
 # uso (da raiz): python tools/anchor/cauda_pb.py <scratch> <saida.txt> <censo.txt>
 import sys, os, subprocess
 S = sys.argv[1]; SAIDA = sys.argv[2]; CENSO = sys.argv[3]

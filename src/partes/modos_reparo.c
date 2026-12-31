@@ -70,8 +70,8 @@ static int modo_verify(int argc, char **argv) {
          *
          * E as caudas de quadros P/B (patches_cauda_pb, cauda_pb.py): a tarja
          * de baixo deles e so skip e prova os ultimos bytes do NAL do mesmo
-         * jeito. Sao 475 linhas (o patches_cauda perdeu 32 linhas em
-         * 2026-09-25, comentadas com #).
+         * jeito. Sao 308 linhas (perdeu 167 em 2026-12-31, e o patches_cauda
+         * 32 em 2026-09-25, comentadas com #).
          *
          * E o frame 11 recodificado inteiro (patches_f11, plano 5,
          * tools/anchor/f11.py): as 873 linhas so fecham o quadro juntas;
@@ -99,7 +99,7 @@ static int modo_verify(int argc, char **argv) {
          * (patches_audio, tools/arquivo/tabelas_audio.py), que ficam fora de
          * qualquer quadro; e o comeco do cabecalho de P e B pelo ctts
          * (patches_ctts, tools/cabecalho/inicio_ctts.py). Das dezesseis listas
-         * juntas saem 9.438 pulados. */
+         * juntas saem 9.271 pulados. */
         const char *listas[16] = {
             getenv("DET") ? getenv("DET") : "data/lotes/deterministicos.txt",
             "data/lotes/patches_cabecalho.txt", "data/lotes/patches_cauda.txt",
