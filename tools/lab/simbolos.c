@@ -12,6 +12,11 @@
  *        O caminho de cada hipotese se refaz sem ensinar o modelo.
  *        Com REDE=arquivo (rede_juiz.h) e PRIMEIRAS=k no ambiente, a entrada traz, depois das leituras de cada hipotese, um float32 por leitura (o
  *        resto da nota dela, em bits) e a saida um 3o float32: o ganho da rede, so nas k de maior resto + 0,6 x ganho; nas outras, -99.
+ *      simbolos busca <refs> <rbsp> <bit0> <qp> <n0> <pesos> <entrada> <saida> <suspeitos> <custo> <custo_fora> <leituras> <k>
+ *        enumera ele mesmo as leituras do MB seguinte de cada hipotese, como o `busca` do feixe_bloco.c pela chave, mas com uma leitura por conjunto
+ *        e blocos de ate 400 bits. Entrada: como a do `nota`, sem as leituras (0 no lugar da conta). So as k melhores pelo ganho rapido e o custo
+ *        passam pela rede (REDE no ambiente) e saem. Saida por hipotese: int32 quantas; e por leitura int32 t[12] (contados do comeco do MB) e
+ *        bits, float32 ganho rapido, ganho da rede e custo
  *      No `mede`, REDE=arquivo acrescenta o ganho da rede a linha de cada MB.
  * No ambiente, so para o `mede`: FATIA_I=1 o quadro e um IDR (refs e pesos nao se usam, mas tem de vir); ANTES=arquivo,bit0,qp;... aprende
  *   antes com esses quadros; GUIA=arquivo a luma (1920 x 1080, no comeco do arquivo) de um quadro parecido vira mais contextos.
@@ -58,9 +63,34 @@ static int prepara(const char *refs, const char *pesos) {
 static int menor(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return (x < y) - (x > y); }
 static float corte(const float *nota, int n, int k) { if (n <= k) return -1e9f; float *o = malloc(n*sizeof *o); memcpy(o, nota, n*sizeof *o); qsort(o, n, sizeof *o, menor); float c = o[k - 1]; free(o); return c; }
 
+/* ---- a busca: as leituras do MB de `aqui` com o custo das trocas em faixas crescentes ---- */
+typedef struct { int n, t[MAXT], bits; float g, custo; } Lida;
+#define LONGO 400                                   /* bits de um MB, no maximo */
+#define TETO 40                                     /* tentativas por leitura pedida, como no feixe_bloco.c */
+static P aqui; static T tb; static Lida *lida; static long nlida, tenta, max_l; static u8 *sus; static float c_sus, c_fora, f_de, f_ate;
+/* Uma vez por conjunto: le, da a nota se ele esta na faixa, e segue com mais uma troca ate o fim da leitura. */
+static void escolhe(int d, float custo) {
+    if (tenta >= TETO*max_l) return;
+    int dentro = custo > f_de && custo <= f_ate, desce = d < MAXT && nlida < max_l && custo + c_sus <= f_ate; if (!dentro && !desce) return;
+    tb.n = d; tr = &tb; s = aqui; int ok = proximo(); long l = s.pos;
+    if (dentro) { tenta++; if (ok && l <= aqui.pos + LONGO && !(d && tb.t[d - 1] >= l)) { Lida *q = lida + nlida++; q->n = d; memcpy(q->t, tb.t, sizeof q->t); q->bits = l - aqui.pos; q->custo = custo; q->g = pontua(aqui.mb, 0); } }
+    if (!desce) return;
+    if (l > aqui.pos + LONGO) l = aqui.pos + LONGO;
+    for (long t = d ? tb.t[d - 1] + 1 : aqui.pos; t < l && nlida < max_l; t++) { float c = custo + (sus[t] ? c_sus : c_fora); if (c <= f_ate) { tb.t[d] = t; escolhe(d + 1, c); } }
+}
+/* A busca de uma hipotese ja andada ate `aqui`. Grava as k melhores. */
+static void busca(FILE *o, int k) {
+    nlida = tenta = 0; f_de = -1; for (f_ate = c_sus*1.01f; nlida < max_l && tenta < TETO*max_l && f_ate <= 16; f_ate += c_sus) { escolhe(0, 0); f_de = f_ate; }
+    float *n = malloc((nlida + 1)*sizeof *n); for (int i = 0; i < nlida; i++) n[i] = .6f*lida[i].g - lida[i].custo/log(2);
+    float c = corte(n, nlida, k); int m = 0; for (int i = 0; i < nlida; i++) m += n[i] >= c; fwrite(&m, 4, 1, o);
+    for (int i = 0; i < nlida; i++) if (n[i] >= c) { Lida *q = lida + i; int r[13]; for (int j = 0; j < 12; j++) r[j] = j < q->n ? q->t[j] - aqui.pos : -1; r[12] = q->bits; float g[3] = { q->g, 0, q->custo };
+        tb.n = q->n; memcpy(tb.t, q->t, sizeof q->t); tr = &tb; s = aqui; if (redes && proximo()) { quer_fx = 1; pontua(aqui.mb, 0); quer_fx = 0; g[1] = pontua_rede(aqui.mb); } fwrite(r, 4, 13, o); fwrite(g, 4, 3, o); }
+    tr = 0; free(n);
+}
+
 /* Os modos do uso. Devolve 0; 1 se a prova falha ou o trecho bom morre; 2 se a entrada nao serve. */
 int main(int c, char **v) {
-    int mede = c > 8 && !strcmp(v[1], "mede"), nota = c > 9 && !strcmp(v[1], "nota"); long n; if (!mede && !nota) { fprintf(stderr, "uso: ver o topo do simbolos.c\n"); return 2; }
+    int mede = c > 8 && !strcmp(v[1], "mede"), nota = c > 9 && !strcmp(v[1], "nota"), acha_ = c > 14 && !strcmp(v[1], "busca"); long n; if (!mede && !nota && !acha_) { fprintf(stderr, "uso: ver o topo do simbolos.c\n"); return 2; }
     dado = le(v[3], &n); nbits = 8*n; QP = atoi(v[5]); MODELO = 0; TB = getenv("FATIA_I") ? 2 : 0; NR[0] = atoi(v[6]); if (NR[0] != 3 || !prepara(v[2], v[7])) { fprintf(stderr, "referencias ou pesos fora do previsto\n"); return 2; }
     if (getenv("GUIA")) { long g; u8 *a = le(getenv("GUIA"), &g); guia_img = malloc(MLUMA*MALTO); for (int y = 0; y < MALTO; y++) memcpy(guia_img + y*MLUMA, a + mlim(y, 1079)*MLUMA, MLUMA); }
     fx = malloc(MAXEV*sizeof *fx); if (getenv("REDE") && !le_redes(getenv("REDE"))) { fprintf(stderr, "pesos da rede fora do previsto\n"); return 2; }
@@ -84,11 +114,12 @@ int main(int c, char **v) {
     }
     long ne; int *e = (int *)le(v[8], &ne), *fim = e + ne/4; FILE *o = fopen(v[9], "wb"); if (!o) return 2;
     for (int mb0 = *e++; s.mb < mb0; ) { int mb = s.mb; long p = s.pos; if (!proximo()) return 1; fecha(mb, p, 1); }
-    P s0 = s; Modos md0 = md;
+    P s0 = s; Modos md0 = md; if (acha_) { long m; sus = le(v[10], &m); if (m < nbits) return 2; c_sus = atof(v[11]); c_fora = atof(v[12]); max_l = atol(v[13]); lida = malloc((max_l + 1)*sizeof *lida); }
     while (e < fim) {
         int nt = e[0], nb = e[1], nl = e[2], *m = e + 3, *l = m + nt; for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7);
         s = s0; md = md0; while (nb--) { int mb = s.mb; long p = s.pos; if (!proximo()) return 1; fecha(mb, p, 0); }
-        P aqui = s; T t; int *l0 = l; float *n1 = malloc((nl + 1)*2*sizeof *n1), *n2 = malloc((nl + 1)*sizeof *n2);
+        aqui = s; if (acha_) { busca(o, atoi(v[14])); for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7); e = l; continue; }
+        T t; int *l0 = l; float *n1 = malloc((nl + 1)*2*sizeof *n1), *n2 = malloc((nl + 1)*sizeof *n2);
         for (int i = 0; i < nl; i++, l += 12) {
             for (t.n = 0; t.n < 12 && l[t.n] >= 0; t.n++) t.t[t.n] = l[t.n];
             tr = &t; s = aqui; float g[2] = { -99, -1 }; if (proximo()) { g[0] = pontua(aqui.mb, 0); g[1] = s.pos - aqui.pos; } n1[2*i] = g[0]; n1[2*i + 1] = g[1]; if (!redes) fwrite(g, 4, 2, o); }

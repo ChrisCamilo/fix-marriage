@@ -31,8 +31,10 @@ import feixe as F
 CUSTO, CUSTO_FORA = -math.log(.22/.78), -math.log(.0015/.9985)       # de uma troca em bit suspeito e fora dele
 IMAGEM, SIMBOLOS = .8, .6*math.log(2)                                # pesos dos juizes; o de simbolos vem em bits
 IMAGEM_REDE = .4                                                     # o de imagem quando a rede entra; o dela fica no dos simbolos
-PRIMEIRAS = 1500                                                     # leituras por hipotese e bloco que passam pela rede, as melhores sem ela
+PRIMEIRAS = 400                                                      # leituras por hipotese e bloco que passam pela rede e pelo juiz de imagem, as melhores sem eles
+LOTE = 6                                                             # hipoteses por programa
 NUNCA = 40.                                                          # custo que tira do alcance o bit nao suspeito
+LIDA = np.dtype([('t', '<i4', 12), ('bits', '<i4'), ('g', '<f4'), ('rede', '<f4'), ('custo', '<f4')])
 REGISTRO = np.dtype([('t', '<i4', 12), ('bits', '<i4'), ('z', '<f4')])
 LUGARES = [(50, 48, 6), (51, 49, 6), (51, 58, 3), (51, 70, 6), (51, 112, 6), (52, 47, 6), (53, 49, 6), (53, 55, 6), (53, 64, 3), (53, 70, 6),
            (53, 76, 3), (53, 82, 3), (53, 88, 3), (53, 94, 3), (53, 100, 3), (53, 106, 3), (53, 112, 6)]      # onde ha molde: fileira, coluna, blocos
@@ -44,10 +46,14 @@ class Banca:
         self.rede = rede and os.path.join(caminhos.RAIZ, 'logs', 'lab', 'juiz_forte', 'rede_%d.bin' % rede); self.fita, self.exe, self.sim = F.Fita(), F.compila(), compila(); self.molde = {(int(r), int(c)): g for a in ('moldes44.npz', 'moldes.npz') if os.path.exists(os.path.join(F.PASTA, a)) for m in [np.load(os.path.join(F.PASTA, a))] for (r, c), g in zip(m['rc'], m['G'])}
         self.pos = F.comecos(self.exe, self.fita, self.fita.rbsp, 54*120); self.tmp = os.path.join(F.PASTA, 'tmp', 'chave%d_' % os.getpid())
 
+    def janela(self, fil, col, c):
+        """O lugar do bloco c na janela de 3: contada de col, ou do 44 se col for 43. No fim da fileira, a que tiver molde."""
+        j = 0 if c == 43 else (c - max(col, 44)) % 3; return next(k for k in (j, 0, 1, 2) if (fil, c - k) in self.molde)
+
     def le(self, r, fil, c, col, ini, suspeitos, leituras, fora, nome):
         """As leituras do bloco c do RBSP r, que comeca no bit ini, com a nota do juiz de imagem. A janela dele tem 3 blocos, contados de col, ou do 44 se
         col for 43, que fica com uma janela so dele."""
-        d = self.tmp + nome + '_'; j = 0 if c == 43 else (c - max(col, 44)) % 3; open(d + 'r', 'wb').write(r); self.molde[fil, c - j].astype(np.float32).tofile(d + 'm'); np.r_[suspeitos.astype(np.uint8), np.zeros(4096, np.uint8)].tofile(d + 'k')
+        d = self.tmp + nome + '_'; j = self.janela(fil, col, c); open(d + 'r', 'wb').write(r); self.molde[fil, c - j].astype(np.float32).tofile(d + 'm'); np.r_[suspeitos.astype(np.uint8), np.zeros(4096, np.uint8)].tofile(d + 'k')
         try:
             p = subprocess.run([self.exe, 'busca', self.fita.refs, d + 'r', os.path.join(F.PASTA, 'redes.bin'), d + 'm', *self.fita.slice, self.fita.pesos, str(fil*120 + c - j), str(j), str(ini), str(ini + 200), '0', d + 's', '-', '0', '1', '0', '0',
                                 d + 'k', str(CUSTO), str(CUSTO_FORA if fora else NUNCA), str(leituras), '16'], capture_output=True, text=True, timeout=300)
@@ -76,6 +82,27 @@ class Banca:
         if (b != y['bits']).any(): raise SystemExit('os dois programas leram diferente no bloco %d' % c)
         if r: k = r[0] > -99; return y[k], im[k]*IMAGEM_REDE/IMAGEM, r[0][k].astype(float), cu[k]
         return y, im, g.astype(float), cu
+
+    def lote(self, base, fil, col, c, V, suspeitos, leituras, fora, nome):
+        """O bloco c para varias hipoteses V [(bit, trocas)], com a rede: o simbolos.c enumera e da a nota rapida a todas as leituras; so as
+        PRIMEIRAS de cada uma passam pela rede e pelo juiz de imagem. Devolve [(leituras, imagem ja no peso da rede, rede, custo)]."""
+        d = self.tmp + nome + '_'; open(d + 'b', 'wb').write(base); np.concatenate([[fil*120 + col]] + [[len(t), c - col, 0, *t] for _, t in V]).astype(np.int32).tofile(d + 'e'); np.r_[suspeitos.astype(np.uint8), np.zeros(4096, np.uint8)].tofile(d + 'k')
+        j = self.janela(fil, col, c); self.molde[fil, c - j].astype(np.float32).tofile(d + 'm'); custos = [str(CUSTO), str(CUSTO_FORA if fora else NUNCA)]; R = []
+        try:
+            subprocess.run([self.sim, 'busca', self.fita.refs, d + 'b', *self.fita.slice, self.fita.pesos, d + 'e', d + 'n', d + 'k', *custos, str(leituras), str(PRIMEIRAS)], check=True, timeout=900, env=dict(os.environ, REDE=self.rede)); x = open(d + 'n', 'rb').read(); o = 0
+            for ini, t in V:
+                n = int.from_bytes(x[o:o + 4], 'little'); y = np.frombuffer(x, LIDA, n, o + 4); o += 4 + n*LIDA.itemsize; im = np.zeros(0)
+                if n:
+                    open(d + 'r', 'wb').write(F.troca(base, t)); y['t'].tofile(d + 'l')
+                    subprocess.run([self.exe, 'busca', self.fita.refs, d + 'r', os.path.join(F.PASTA, 'redes.bin'), d + 'm', *self.fita.slice, self.fita.pesos, str(fil*120 + c - j), str(j), str(ini), str(ini + 400), '0', d + 's', '-', '0', '1', '0', '0',
+                                    d + 'k', *custos, '1', '16'], check=True, capture_output=True, timeout=300, env=dict(os.environ, LISTA=d + 'l')); z = np.fromfile(d + 's', REGISTRO)
+                    if len(z) != n or (z['bits'] != y['bits']).any() or (z['t'] != y['t']).any(): raise SystemExit('os dois programas leram diferente no bloco %d' % c)
+                    im = z['z'].astype(float)*IMAGEM_REDE/IMAGEM
+                R.append((y, im, y['rede'].astype(float), y['custo'].astype(float)))
+            return R
+        finally:
+            for x in 'benkmrls':
+                if os.path.exists(d + x): os.remove(d + x)
 
     def problema(self, fil, col, blocos, semente):
         """Erros plantados a partir do bloco (fil, col). Devolve (bit onde comeca, suspeitos, erros, RBSP estragado)."""
@@ -120,11 +147,15 @@ def controle(b, fil, col, blocos, semente, op):
     for n in range(blocos):
         c = col + n; fim = b.pos[fil*120 + c + 1] if fil < 54 else 0; t0 = time.time()
         if n == len(E):
-            def uma(i):                              # uma hipotese por vez: so as melhores ficam na memoria
-                s, p, t, z = V[i]; y, im, si, cu = b.julga(base, fil, col, c, p, t, sus, op.leituras, op.fora, 'h%d' % i); v = IMAGEM*im + SIMBOLOS*si - cu
+            def filhas(i, y, im, si, cu):            # so as melhores ficam na memoria
+                s, p, t, z = V[i]; v = IMAGEM*im + SIMBOLOS*si - cu
                 return [(s + float(v[k]), p + int(y['bits'][k]), t + tuple(p + int(x) for x in y['t'][k] if x >= 0), z + [(round(float(im[k]), 1), round(float(si[k]), 1))]) for k in np.argsort(-v)[:op.vagas] if fil < 54 or n or all(p + x >= F.INI for x in y['t'][k] if x >= 0)], len(y)
             V = E[-1] if E else [(0., ini, (), [])]
-            with ThreadPoolExecutor(op.processos) as ex: R = list(ex.map(uma, range(len(V))))
+            def algumas(q):
+                if op.rede: return [filhas(i, *r) for i, r in zip(q, b.lote(base, fil, col, c, [V[i][1:3] for i in q], sus, op.leituras, op.fora, 'h%d' % q[0]))]
+                return [filhas(i, *b.julga(base, fil, col, c, *V[i][1:3], sus, op.leituras, op.fora, 'h%d' % i)) for i in q]
+            Q = [range(i, min(i + LOTE, len(V))) for i in range(0, len(V), LOTE)] if op.rede else [[i] for i in range(len(V))]
+            with ThreadPoolExecutor(op.processos) as ex: R = [r for x in ex.map(algumas, Q) for r in x]
             H = sorted((h for r, _ in R for h in r), key=lambda h: -h[0])
             if not H: print('nenhuma hipotese le o bloco %d' % c); return None
             E.append([h for h in H[:op.vagas] if h[0] > H[0][0] - op.corte]); pickle.dump(E, open(arq + '.novo', 'wb')); os.replace(arq + '.novo', arq); conta = ' de %d leituras, %.0f s' % (sum(x for _, x in R), time.time() - t0)

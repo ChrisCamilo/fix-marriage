@@ -29,6 +29,8 @@
  *                 menos, em faixas de custo. cs cf: custo da troca em bit suspeito e fora; para em `leituras`, no custo `custo` ou
  *                 em 40 tentativas por leitura pedida.
  *                 A saida passa a 56 bytes por registro: int32 t[12]. O busca_chave.py e quem usa
+ *        LISTA=arquivo no ambiente, com a chave: so as leituras dele (int32 t[12] cada, contados de ini, -1 = nada), na ordem; a que nao serve
+ *                 sai com nota -99
  *        imprime  leituras_validas impressao
  *        codigos  0 certo; 2 arquivo ruim; 3 a hipotese morre antes do bloco; 7 repetida
  *
@@ -363,7 +365,8 @@ int main(int c, char **v) {
     if (c > 25) {
         long m; suspeito = le(a[15], &m); if (m < fim) return 2;
         custo_sus = atof(a[16]); custo_fora = atof(a[17]); max_leituras = atol(a[18]); float maximo = atof(a[19]);
-        faixa_de = -1; for (faixa_ate = custo_sus*1.01f; validas < max_leituras && faixa_ate <= maximo; faixa_ate += custo_sus) { escolhe(0, -1, 0); faixa_de = faixa_ate; }
+        if (getenv("LISTA")) { long nl; int *l = (int *)le(getenv("LISTA"), &nl); for (nl /= 48; nl--; l += 12) { int d = 0; for (; d < 12 && l[d] >= 0; d++) troca.t[d] = ini + l[d]; long antes = validas; julga(d); if (validas == antes) { Leitura q = { d }; q.z = -99; for (int i = 0; i < d; i++) q.t[i] = l[i]; escreve(&q); } } }
+        else for (faixa_de = -1, faixa_ate = custo_sus*1.01f; validas < max_leituras && faixa_ate <= maximo; faixa_ate += custo_sus) { escolhe(0, -1, 0); faixa_de = faixa_ate; }
     } else for (int i = parte ? 1 : 0; i <= k; i++) escolhe(0, i, 0);
     if (peneira > 0) peneira_fila();
     if (fclose(saida)) return 2;
