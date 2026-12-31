@@ -714,6 +714,53 @@ python tools/lab/feixe.py controle 4 3 --tres 4       # o mesmo numa fileira boa
   nos 12 blocos; a soma muda na 6ª casa decimal, por arredondamento. O controle 4 também saiu igual nos 2 blocos comparados. As imagens das opções
   e a cópia em `logs/hipoteses_q13/` ainda saem dos roteiros avulsos.
 
+## 15. A busca com a chave da memória e o juiz de símbolos (2026-12-31)
+
+**O que é:** a busca bloco a bloco do quadro 13, refeita em cima de dois achados. Só testa as trocas que a memória permite (`RASTREIO.md`, "A chave da memória"), até 12 por
+bloco, e soma ao juiz de imagem um segundo juiz. Pela primeira vez a leitura certa **sobrevive e vai para o 1º lugar** em vez de se perder no 3º bloco.
+
+```bash
+python tools/medidas/chave_flash.py confere                # a chave: as provas (~3 s)
+python tools/lab/busca_chave.py confere                    # o juiz e a busca: as provas (~12 s)
+python tools/lab/busca_chave.py duvida 3                   # quanto cada juiz separa, com o sorteio de erros 3 (~13 s)
+python tools/lab/busca_chave.py controle 50 48 12 1        # a busca inteira contra a resposta (minutos; salva a cada bloco)
+```
+
+**O juiz de símbolos** (`simbolos.h`). Um modelo prevê cada símbolo que o CABAC lê, com o que veio antes: vizinhos, DCT da previsão, salto na borda, brilho. A nota é quanto ele
+acerta a mais que o próprio CABAC. Leitura certa é previsível; lixo sai como sorteio. Aprende em ordem, no próprio quadro, até o bloco que vai julgar; não tem treino à parte.
+- **Ganho nas fileiras 44 a 53:** 6,8 bits por bloco. Vem dos sinais (29%), do nível acima de 1 (32%) e dos blocos com resíduo (11%). Com valores sorteados, -0,17.
+- **O vazamento que quase passou:** a primeira versão dava 12,6 bits por bloco. Nos blocos intra, a "previsão" consultada já tinha o resíduo somado: o modelo via a resposta. Repondo o defeito
+  de propósito (só nos blocos intra 4x4), o ganho vai a 9,4 e o controle sorteado continua em -0,17: ele não acusa. Quem acusa é mudar um coeficiente e exigir iguais todas as previsões anteriores: 2.459
+  mudanças com o defeito, 0 em 5.865 sem ele. **Juiz novo que olha a imagem passa por essa prova** (armadilha 71).
+
+**Quanto separa.** Erros plantados como a memória erra, começo certo, 78 blocos das fileiras 50 a 53. A dúvida é log2 de 1/(chance da certa):
+
+| dúvida média, em bits por bloco | sorteio 1 | sorteio 3 | sorteio 4 |
+|---|---|---|---|
+| só a chave | 7,90 | 7,30 | 7,80 |
+| com o juiz de imagem | 4,22 | 3,26 | 4,33 |
+| com o de símbolos | 3,94 | 3,33 | 3,86 |
+| **com os dois** | **2,85** | **2,43** | **3,01** |
+| certa em 1º: imagem → os dois | 29 → 37 | 32 → 39 | 33 → 44 |
+
+Blocos em que a certa foi lida: 68, 74 e 76 de 78. Os pesos (0,8 e 0,6) saíram dos sorteios 1 e 2; o 3 e o 4 são novos, nos mesmos lugares.
+
+**A busca encadeada,** feita com a versão de laboratório, de mesma conta:
+- **Fileira 50, colunas 48 a 59, sorteio 1** (140 vagas, 200 mil leituras, 24 processos, 464 s): a certa vai de 21º a 132º e, no bloco de 7 trocas, a **1º**, com 3 hipóteses vivas. Os 7
+  primeiros blocos (17 trocas) saem certos em todas as vivas. No 12º a certa está em 31º: os últimos blocos só se decidem com os seguintes.
+- **Fileira 51, colunas 49 a 52, sorteio 2** (400 vagas, 40 mil leituras): 164º, 100º, **1º**, 1º; 9 de 9 trocas certas e nenhuma inventada. Cortada por tempo no 4º bloco.
+- **Fileira 50, sorteio 2:** cortada por tempo no 2º bloco, com a certa em 302º de 500.
+
+**Os limites, para não prometer demais:**
+- Os dois casos que chegaram **não tinham erro fora dos suspeitos**, e a busca só olhava os suspeitos. No filme, uns 5% ficam fora. Com `--fora` ela os alcança, mas gasta o limite de leituras.
+- **Fileira 52, colunas 48 a 50:** a certa fica uns 35 atrás nos dois sorteios. O juiz de imagem não gosta dela. Não resolvido.
+- **Limite pequeno engana:** com 15 mil leituras a certa de um bloco de 7 trocas (a 190 mil) nem é lida, e a busca também não acha as falsas boas; por isso, comparar a soma da certa com a da melhor achada parece melhor do que é.
+- **Não rodou na fileira 54.** Só serve ao quadro 13, e precisa das redes e dos moldes de `logs/lab/feixe13/`, que ficam na máquina. O juiz de símbolos não precisa deles.
+
+**Peças:** `simbolos.c` e `simbolos.h`; ganchos no `leitor_pb.h` e no `monta_p.h` (vazios para quem não os liga); o modo pela chave no `feixe_bloco.c`. A busca antiga (§14) dá as mesmas notas,
+byte a byte. O ganho por bloco varia com o arredondamento do compilador (até 1,8 bit num bloco; a média não muda): sem `-ffast-math`, esta versão e a de laboratório
+dão valores idênticos nos 6.480 blocos.
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em
@@ -727,5 +774,5 @@ python tools/lab/feixe.py controle 4 3 --tres 4       # o mesmo numa fileira boa
   quadro só tem os dois. Aplicada no 2359 em 2026-12-22: nenhum dos 5,3 milhões
   de pares fecha (`RASTREIO.md`). Falta medir com três erros, em que nem o
   par certo fecha o quadro.
-- **Dano denso:** encerrado. A cópia estragada existe (§4); nem a busca (§5) nem o
+- **Dano denso:** encerrado **sem a chave da memória** (§15), que o reabre. A cópia estragada existe (§4); nem a busca (§5) nem o
   juiz (§6 em P e B, §7 em IDR, §11 com referências quebradas, §12 em cena parada) alcançam os 3,5% dos blocos ruins.

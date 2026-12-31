@@ -1481,3 +1481,30 @@ controle confirma: no IDR 3426, bom, 35 candidatos passam; no IDR 29, zero.
     prova. Regra: em bloco ruim quem decide é a prova de estrutura ou de
     conteúdo. "Nenhum quadro recua" (`AGENTS.md` §3) segue como cautela para
     entrar no `patches.txt`, e não como prova de que o bit está errado.
+
+71. **O juiz que já viu a resposta — e o controle sorteado que não percebe.**
+    Em 2026-12-31 um modelo previa cada símbolo do CABAC olhando, entre outras
+    coisas, a previsão do bloco. Nos blocos intra eu a copiava da imagem
+    depois de somar o resíduo: o modelo consultava o que devia adivinhar. O
+    ganho saiu o dobro do verdadeiro (12,6 bits por bloco contra 6). Trocar os
+    valores por sorteados não mostra isso: o sorteado não tem relação com a
+    imagem, e o ganho fica perto de zero com ou sem o defeito (medido: -0,17
+    nos dois). Regra: o que prova é mudar um valor e exigir que **nenhuma
+    previsão anterior a ele** mude (`simbolos mede causal`). Ganho que parece
+    bom demais é motivo para procurar vazamento, e não para comemorar.
+
+72. **Não achar padrão nos bits crus não é não haver padrão.** Em 2026-12-23
+    eu escrevi que a troca não dependia dos bits vizinhos, "nem da física de
+    uma flash", com contas certas sobre milhares de trocas. Os bits crus
+    estavam embaralhados pela memória, e o embaralhador apaga o padrão.
+    Desfeito ele, 95% das trocas caem num de oito estados (`RASTREIO.md`, "A
+    chave da memória"). A pista estava na posição: a mesma combinação se
+    repetia a cada 258 páginas. Regra: conclusão negativa diz *em que
+    representação* se olhou, e não vira "impossível".
+
+73. **Busca curta faz a verdade parecer vencedora.** Comparar a nota da
+    sequência certa com a da melhor falsa achada só vale se a busca for
+    funda: com poucas leituras ela também não encontra as falsas boas, e a
+    certa "ganha" por falta de concorrente. Em 2026-12-31 cheguei a anotar o
+    juiz como resolvido assim. Regra: o que vale é a posição da certa entre as
+    vivas, com ela mesma achada pela busca e não posta à mão.
