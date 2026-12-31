@@ -216,6 +216,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       busca_chave.py    a mesma busca só com as trocas que a memória permite e
                         com o juiz de símbolos (simbolos.c, simbolos.h);
                         por ora, em fileiras boas com erros plantados
+      treina_juiz.py    refaz, só com o filme, as redes e os moldes que as duas
+                        buscas usam (falsas.c sorteia as leituras erradas)
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração

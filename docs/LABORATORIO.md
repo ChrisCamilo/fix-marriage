@@ -705,7 +705,11 @@ python tools/lab/feixe.py controle 4 3 --tres 4       # o mesmo numa fileira boa
 ```
 
 - **O que fica só na máquina:** as redes do juiz, os moldes da parede e as buscas, em `logs/lab/feixe13/` (vêm de imagem da família). Sem essa
-  pasta a ferramenta não roda. O treino do juiz continua em roteiros avulsos, em `logs/lab/juiz13/`.
+  pasta a ferramenta não roda.
+- **As redes e os moldes se refazem** desde 2026-12-31, só com o repositório e o filme: `python tools/lab/treina_juiz.py`, com `exemplos`, `moldes`, `treina` e `junta`, nessa
+  ordem (~5 min ao todo). Saem iguais aos de `feixe13/`: os 2.590.612 bytes das redes e os 57 moldes. Isso exige o numpy do MSYS2 e 5 núcleos por rede; com o Python do Windows os
+  pesos saem outros (correlação de 0,99), porque a soma arredonda diferente, e o juiz sai tão bom quanto: dúvida de 2,43 e 3,01 bits por bloco com os dois juízes (sorteios 3 e 4 da §15), iguais às das redes em uso.
+- **Ainda só em roteiros avulsos** (`logs/lab/juiz13/`): a estampa e o contorno das flores, que são os indícios da busca da fileira 54, e as provas antigas do juiz.
 - **Só serve ao quadro 13:** o cabeçalho, a fileira e o começo do dano estão fixos no topo do `feixe.py`.
 - **Quem monta a imagem é o `monta_p.h`** (desde 2026-12-30), só o bloco que se lê; o FFmpeg só faz as 3 referências, uma vez. Não faz o filtro de borda,
   que no QP 10 deste quadro não age; se o cabeçalho pedir outra coisa, o `feixe.py` para.
@@ -755,7 +759,7 @@ Blocos em que a certa foi lida: 68, 74 e 76 de 78. Os pesos (0,8 e 0,6) saíram 
 - Os dois casos que chegaram **não tinham erro fora dos suspeitos**, e a busca só olhava os suspeitos. No filme, uns 5% ficam fora. Com `--fora` ela os alcança, mas gasta o limite de leituras.
 - **Fileira 52, colunas 48 a 50:** a certa fica uns 35 atrás nos dois sorteios. O juiz de imagem não gosta dela. Não resolvido.
 - **Limite pequeno engana:** com 15 mil leituras a certa de um bloco de 7 trocas (a 190 mil) nem é lida, e a busca também não acha as falsas boas; por isso, comparar a soma da certa com a da melhor achada parece melhor do que é.
-- **Não rodou na fileira 54.** Só serve ao quadro 13, e precisa das redes e dos moldes de `logs/lab/feixe13/`, que ficam na máquina. O juiz de símbolos não precisa deles.
+- **Não rodou na fileira 54.** Só serve ao quadro 13, e precisa das redes e dos moldes de `logs/lab/feixe13/`, que o `treina_juiz.py` refaz. O juiz de símbolos não precisa deles.
 
 **Peças:** `simbolos.c` e `simbolos.h`; ganchos no `leitor_pb.h` e no `monta_p.h` (vazios para quem não os liga); o modo pela chave no `feixe_bloco.c`. A busca antiga (§14) dá as mesmas notas,
 byte a byte. O ganho por bloco varia com o arredondamento do compilador (até 1,8 bit num bloco; a média não muda): sem `-ffast-math`, esta versão e a de laboratório
