@@ -3292,10 +3292,15 @@ Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
 - **O que falta para ser prova:** a leitura chegar a um lugar que a confirme, como a tarja de baixo.
 - **Retomada do 79 (mesmo dia, pedido do usuário): não passa do 85.** Quatro buscas dão a mesma 1ª opção em todos os blocos comparados: 1.000 vagas rasas; as 250 e depois as 150 primeiras com 200 mil leituras (até o 100, notas iguais a menos de 0,3);
   e as 30 primeiras com 2 milhões (até o 86). **Não repetir com mais força.**
-  - Embaralhando os suspeitos do 79 em diante (3 sorteios, 400 vagas), a nota do bloco 84 é 125,1, 126,9 e 127,4; a verdadeira, 138,0. O caminho é real até perto do 84, e a perda é no 85.
+  - Embaralhando os suspeitos do 79 em diante (3 sorteios, 400 vagas), a nota do bloco 84 é 125,1, 126,9 e 127,4; a verdadeira, 138,0. O caminho é real até perto do 84.
   - A chave está certa ali: nos bytes 292 a 351 e 416 a 441 da página, o deslocamento da tabela vence com 12,9 desvios ou mais.
   - A fila não está cheia de repetidas: de 1.000 opções, 780 a 915 têm estados diferentes. Limitar quantas ficam no mesmo ponto do CABAC não muda nada, e o código disso foi desfeito.
   - Nas fileiras 49 a 53, colunas 83 a 116, a nota da certa quase nunca cai mais de 8 (1 de 10 casos: 17,8), mas em uns 9% dos blocos ela não está entre as 20 mil leituras e 400 da triagem.
+- **Refeita do 53 com a lista guiada e a estampa no juiz (mesmo dia, pedido do usuário; `LABORATORIO.md` §18): o mesmo caminho, e o mesmo fim.** 1.000 vagas, 3 mil leituras.
+  - As 1ªs opções dos blocos 64, 70, 79, 82, 84 e 88 são iguais às da busca anterior (79 trocas no 88). Partida e chave são as mesmas, então isso confere a lista e o juiz, não prova a hipótese.
+  - **O sinal provado acaba perto do 84.** Suspeitos embaralhados do 79 em diante (2 sorteios, 300 vagas): 127,0 e 124,3 no 84, contra 139,4. Do 84 em diante (3 sorteios, 400 vagas): 134,3 a 135,0 no 87,
+    contra 136,7, e no 88 129,5 a 133,4 contra 133,6. Do 88 em diante: 130,2 a 136,4 no 94, contra 135,0. **Corrige o "provável até o 88" acima:** as trocas do 85 em diante não se distinguem do acaso.
+  - Com 2.500 vagas do 82 em diante a nota também cai (137,3 no 88, 132,5 no 94).
 - **Larguras:** nas fileiras 49 a 53, 20 mil leituras contêm a certa em 98 a 99% dos blocos das colunas 54 a 75, e em 88 a 90% das 44 a 53.
 
 ### A escada da chave, medida byte a byte (2026-12-31)

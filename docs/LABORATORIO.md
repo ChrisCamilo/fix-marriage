@@ -868,6 +868,26 @@ fica em ~0,6 s. Nas mesmas leituras, a nota rápida e a de imagem saem idêntica
 
 O `feixe_bloco.c` ganhou um teto de 40 tentativas por leitura pedida: em hipótese errada quase tudo morre, e ele ficava minutos preso. O que se achou está no `RASTREIO.md`, "Fileira 54 do quadro 13".
 
+**A lista guiada** (mesmo dia). A busca perdia a certa de repente, do 1º lugar para fora, porque ela nem era tentada: a lista ia por número de trocas. Uma leitura e a mesma com mais uma troca no bit t são iguais até t, e a nota de um símbolo só depende
+dos anteriores; então a nota até t é exata (o `confere` prova: diferença abaixo de 0,001), e o `simbolos.c` abre primeiro os começos de melhor nota parcial (`guiada`; `CEGA=1` volta à antiga).
+- Bloco de 91 bits com 8 trocas (52/85, sorteio 1): fora da lista cega de 20 mil e dentro da de 100 mil; na guiada, aparece com 3 mil.
+- Busca inteira, 3 mil leituras e 120 a 133 vagas, 11 trechos das fileiras 49 a 53 (4 deles com a estampa): a certa segue viva no fim em **7 com a guiada e 3 com a cega**. Em nenhum a cega ganhou.
+- Na fileira 54, 5 mil guiadas acham o caminho nos blocos 84 a 88 com as mesmas notas de 100 mil. Um bloco com 600 vagas leva 17 s; antes, 1.000 vagas levavam ~50 s.
+- O que ainda se perde é por nota ruim da certa num bloco, não por falta dela na lista.
+
+**Ensinar o juiz com a parede: ganho pequeno, fora do código** (mesmo dia; fileiras 49 a 53, colunas 55 em diante, por bit; roteiros em `logs/lab/estampa/`).
+
+| rede | sem estampa | com estampa |
+|---|---|---|
+| geral, como hoje | 0,172 | 0,177 |
+| treinada só na parede | 0,169 | 0,172 |
+| geral, afinada na parede | 0,173 | 0,177 |
+| geral, aprendendo no caminho | 0,174 | 0,177 |
+
+- **A estampa** é a continuação dos 8 lugares cuja faixa de cima mais parece com a do bloco, no próprio 13 e em 6 quadros com a mesma parede. Só usa o que está acima, então é igual para todas as hipóteses. Parece com a certa 0,58 (mediana); repetir a linha de cima, 0,40.
+- Controles, sem a rede: 0,1321 sem estampa, 0,1367 com ela, 0,1325 com ela fora do lugar. Um guia perfeito borrado em 9 pontos daria 0,169, e em 3 pontos, 0,408: falta o grão, que nenhum outro lugar tem.
+- Na busca, em 6 trechos com a lista cega, os dois juízes quase empatam. Como testemunha da imagem ela é fraca: até as fileiras certas variam de −0,6 a 0,8.
+
 A conta da busca com ela está no `RASTREIO.md`, "Quadro 13 com a chave".
 
 ## O que falta
