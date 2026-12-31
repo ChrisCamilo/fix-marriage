@@ -3153,6 +3153,37 @@ junta as trocas da primeira página num estado: 89% de 104; o segundo colocado j
 O dano ali é mais forte: o estado de sempre erra quase metade das vezes, contra 26% no resto, e a segunda página começa a errar. Combina com uma célula cuja carga parou em cima do limite de leitura, mas isso é dedução.
 O `olha` ainda não usa essa regra; quem for buscar nos quadros 2359 a 2452 precisa dela.
 
+### Por que os bits trocaram: a célula perdeu carga (2026-12-31, pergunta do usuário)
+
+**A explicação que junta tudo o que se mediu.** Uma célula de 3 bits guarda um de 8 níveis de carga, e a leitura compara a carga com limites. Pondo os 8 estados na ordem `000 100 110 010 011 111 101 001`, da célula vazia à
+mais cheia, as trocas viram passagens entre níveis vizinhos, e as três famílias conhecidas ficam no mesmo sentido, **um degrau para baixo**:
+
+| onde | troca | degrau | trocas num sentido e no outro |
+|---|---|---|---|
+| filme quase todo, página p | 010 → 110 | 3 → 2 | **9.192 e 15** |
+| trecho dos dois blocos ruins, página p+1 | 110 → 100 | 2 → 1 | 49 e 0 |
+| trecho dos dois blocos ruins, página p+1 | 101 → 111 | 6 → 5 | 33 e 0 |
+
+`python tools/medidas/chave_flash.py niveis` refaz a primeira linha; `segundo`, as outras.
+
+- **Por que essa ordem.** Das 144 ordens em que níveis vizinhos diferem num bit só, 11 põem as três famílias descendo, e só 2 dessas têm a forma 4-2-1 descrita para memórias de 3 bits (uma página lida com 4 limites, outra
+  com 2, outra com 1). Nesta, a célula vazia é 000, o que combina com o efeito da vizinha, abaixo. A outra não está excluída por prova.
+- **Por que só um bloco de 16 KB em cada 48.** A página ruim é a que depende de 4 limites, a mais frágil das três. Os dois limites da p+1 são exatamente os dois que falham no trecho pior.
+- **As trocas "fora da regra" não são acaso.** Tirando as listas da cauda, 267 das 312 estão no limite entre os níveis 4 e 5, e nele descem 147 e sobem 120: ruído comum dos dois lados. A previsão era de que só descessem; **errou**.
+  Com isso há dois defeitos: um limite de leitura fora do lugar (3 → 2, mão única) e um pouco de ruído noutro.
+- **A vizinha vazia piora.** Com a célula da linha seguinte no nível 0, a chance vai de ~27% a 43% (7.673 células); na linha anterior, de 28% a 32%. Nos outros sete níveis não há degrau. Trabalhos sobre retenção em memória 3D
+  descrevem o mesmo sentido: a célula perde mais carga quando a vizinha está num nível baixo ([Luo e outros, 2018](https://arxiv.org/pdf/1807.05140)).
+- **Linhas pares falham mais que ímpares:** 30,1% de 1.626 contra 22,4% de 1.880, só nos cabeçalhos (5,2 desvios). O desenho interno da memória explicaria; qual, não se sabe.
+- **O que não pesa:** as colunas ao lado, a duas colunas, o bit no byte e a posição na página, fora diferenças pequenas.
+
+**Quanto vale na busca: pouco.** Vizinhas e linha, em validação cruzada por página, baixam a dúvida de cada célula de 0,829 para 0,815 bit (2%). Não abre o 13, o 2304 nem o 2359. Serve para ordenar candidatos, e para procurar as trocas
+fora dos suspeitos só nos níveis 4 e 5 (um quarto dos bits, 30 das 35 que os cabeçalhos mostram).
+
+**Quanto vale no pendrive: mais.** Como o erro é de mão única, basta **uma** releitura trazer um bit suspeito diferente para ele estar quase certo; não é preciso maioria. No ensaio do `rele_pendrive.py`, com 60% de acerto por leitura, três
+passadas dão 94% das trocas conhecidas assim, e 65% por maioria. O outro lado: se foi perda de carga, ela continua com o tempo, e o pendrive pode estar pior do que quando se copiou o filme.
+
+**Limites.** "Perdeu carga" é dedução: o que se mediu é o sentido, a ordem e a vizinhança. Um limite de leitura mal ajustado pelo próprio pendrive dá o mesmo desenho, e as duas coisas costumam andar juntas.
+
 ### 765 e 2792 com a chave: o 2792 fecha (2026-12-31)
 
 Todas as combinações de trocas nos 49 bits suspeitos de cada um (bits 93 a 400 do RBSP), com `tools/lab/zona.py`. Provas e controles: `LABORATORIO.md` §16.
