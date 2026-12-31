@@ -759,7 +759,7 @@ Blocos em que a certa foi lida: 68, 74 e 76 de 78. Os pesos (0,8 e 0,6) saíram 
 - Os dois casos que chegaram **não tinham erro fora dos suspeitos**, e a busca só olhava os suspeitos. No filme, uns 5% ficam fora. Com `--fora` ela os alcança, mas gasta o limite de leituras.
 - **Fileira 52, colunas 48 a 50:** a certa fica uns 35 atrás nos dois sorteios. O juiz de imagem não gosta dela. Não resolvido.
 - **Limite pequeno engana:** com 15 mil leituras a certa de um bloco de 7 trocas (a 190 mil) nem é lida, e a busca também não acha as falsas boas; por isso, comparar a soma da certa com a da melhor achada parece melhor do que é.
-- **Não rodou na fileira 54.** Só serve ao quadro 13, e precisa das redes e dos moldes de `logs/lab/feixe13/`, que o `treina_juiz.py` refaz. O juiz de símbolos não precisa deles.
+- **Não rodou na fileira 54,** e `busca_chave.py largura` diz que não passaria de uns 12 blocos (`RASTREIO.md`, "Quadro 13 com a chave"). Só serve ao quadro 13, e precisa das redes e dos moldes de `logs/lab/feixe13/`, que o `treina_juiz.py` refaz. O juiz de símbolos não precisa deles.
 
 **Peças:** `simbolos.c` e `simbolos.h`; ganchos no `leitor_pb.h` e no `monta_p.h` (vazios para quem não os liga); o modo pela chave no `feixe_bloco.c`. A busca antiga (§14) dá as mesmas notas,
 byte a byte. O ganho por bloco varia com o arredondamento do compilador (até 1,8 bit num bloco; a média não muda): sem `-ffast-math`, esta versão e a de laboratório

@@ -3140,7 +3140,7 @@ nem as 17 linhas sem fase segura. Que a causa seja a célula de 3 bits é deduç
 **O que ela reabre.** As buscas encerradas nesta página foram feitas sem a chave. Com ela, k trocas em n bits custam perto de k em 0,16 n: 4 trocas ficam ~1.500 vezes mais baratas.
 - *Quadros com poucos bytes ruins* são os primeiros candidatos, porque o fim limpo do quadro serve de prova: **765** (416 bits em bloco ruim, 68 suspeitos) e **2792** (416 e 64); depois 1526,
   1347 e 2726. **O 2792 fechou com 8 trocas; o 765, não, até 10** (logo abaixo). Os outros três não foram rodados.
-- *A fileira 54 do quadro 13*, com a busca nova (`LABORATORIO.md` §15). Ainda não rodada.
+- *A fileira 54 do quadro 13*, com a busca nova (`LABORATORIO.md` §15). A conta diz que não vai longe ("Quadro 13 com a chave").
 
 ### 765 e 2792 com a chave: o 2792 fecha (2026-12-31)
 
@@ -3201,7 +3201,28 @@ propagação inversa a partir do 2333 também morre aí: depois do corte quase n
 - Uma busca daqui sustenta uns 2^17 a 2^20. **A busca não foi escrita nem rodada**, porque a conta já a reprova. Nada entra no `patches.txt`.
 - A taxa de troca na tarja dele, de valor conhecido, é a de sempre: 19 de 89 células no estado (21,3%). Ele não é mais fácil que os outros.
 - **Não repetir** sem um juiz perto de 2 vezes melhor em cena de QP 10, ou uma imagem da mesma tomada com o grão, que não existe no arquivo.
-- **Se o menor dos 124 não cabe, os outros também não.** O que a chave e o juiz podem alcançar são trechos curtos, de até uns 3 mil bits: P e B como o 1526 e o 1347.
+- **Se o menor dos 124 não cabe, os outros também não.** O que a chave e o juiz podem alcançar são trechos curtos, de até uns 3 mil bits.
+- **O 1526 e o 1347 cabem nisso, mas não trazem imagem.** São B que ninguém usa de referência, e os quadros de que dependem param cedo: 1524, 1525 e 1529 nos MBs 1.080, 2.887 e 3.023; do 1321 ao 1346, entre 188 e
+  4.248. O 2792, já consertado, é igual: bits certos, imagem ainda ruim. Antes de sugerir um alvo, olhar a cadeia, não só o tamanho do dano.
+
+### Quadro 13 com a chave: a busca não vai além de uns 12 blocos (2026-12-31, pedido do usuário)
+
+É o único quebrado colado num trecho bom e com as referências inteiras, então conserto nele viraria imagem. Mas o trecho ruim vai do bit 246.848 (MB 44 da fileira 54) **até o fim do quadro**: 45.376 bits, 6.999 suspeitos,
+e nenhuma parte limpa depois que sirva de prova. A dúvida é de 0,128 bit por bit e o juiz de símbolos dá 0,134 nas fileiras 44 a 53: outra vez, empate.
+
+`python tools/lab/busca_chave.py largura` (só conta, sem busca), em log2 das hipóteses vivas no fim de cada bloco, mediana e 10% melhores de 300 sorteios:
+
+| juiz | 6 blocos | 12 | 24 | 76 (resto da fileira 54) | 500 |
+|---|---|---|---|---|---|
+| símbolos | 2 / 0 | 14 / 5 | 26 / 12 | 60 / 33 | 161 / 91 |
+| os dois | 1 / 0 | 14 / 6 | 21 / 10 | 40 / 24 | 74 / 55 |
+| 2 vezes o de símbolos | 2 / 0 | 15 / 6 | 21 / 12 | 28 / 16 | 57 / 48 |
+
+- A busca usou de 140 a 400 vivas, 2^7 a 2^9. A conta combina com o que se viu nela: de três corridas de até 12 blocos, algumas chegam e nenhuma é garantida.
+- **Um juiz melhor quase não muda os trechos curtos:** ali o que pesa é o azar de um bloco com muitas trocas.
+- **Ensinar com outros quadros não ajuda o 13.** Com 36 P das ilhas boas, o ganho nas fileiras 44 a 53 **cai** de 0,134 para 0,121; só com os 12 de QP até 17 e memória curta, vai a 0,136. O vídeo ainda está clareando no 5, 7, 9 e 11,
+  quase pretos, e o 13 já se ensina sozinho nas 54 fileiras boas. A mudança no medidor foi desfeita.
+- **Não rodar para consertar o 13.** Uns 12 blocos de ~1.600, sem prova, não são conserto.
 
 ### Retomar a leitura no trecho limpo: reprovado no 2333 (2026-12-23)
 
