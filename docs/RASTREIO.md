@@ -3129,7 +3129,7 @@ página sai por correlação; (5) as trocas fora do padrão se juntavam no 1º K
 no estado 0 (os três bits iguais aos da sequência), e de 24,8% (2.469) nos outros: 5,7 desvios, só nos cabeçalhos. Onde a fase da vizinha é incerta o efeito some (22,8% e 23,5%), como tem de ser. As
 linhas também diferem entre si; as colunas ao lado e o bit no byte, não. Juntos baixam a dúvida em uns 2%: serve para desempatar, não para abrir um quadro.
 
-**Limites.** É indício forte, não prova de bit nenhum. Uns 5% das trocas caem fora. Não cobre o trecho de 77.463.552 a 81.641.472 (dois blocos ruins seguidos),
+**Limites.** É indício forte, não prova de bit nenhum. Uns 5% das trocas caem fora. O `olha` não cobre o trecho de 77.463.552 a 81.641.472, onde a regra é outra (logo abaixo),
 nem as 17 linhas sem fase segura. Que a causa seja a célula de 3 bits é dedução; o que se mediu é a regra.
 
 **O que ela já mostrou:**
@@ -3141,6 +3141,17 @@ nem as 17 linhas sem fase segura. Que a causa seja a célula de 3 bits é deduç
 - *Quadros com poucos bytes ruins* são os primeiros candidatos, porque o fim limpo do quadro serve de prova: **765** (416 bits em bloco ruim, 68 suspeitos) e **2792** (416 e 64); depois 1526,
   1347 e 2726. **O 2792 fechou com 8 trocas; o 765, não, até 10** (logo abaixo). Os outros três não foram rodados.
 - *A fileira 54 do quadro 13*, com a busca nova (`LABORATORIO.md` §15). A conta diz que não vai longe ("Quadro 13 com a chave").
+
+**No trecho dos dois blocos ruins seguidos (77.463.552 a 81.641.472) a mesma tabela vale** (`chave_flash.py segundo`), com 34 páginas a menos, como no trecho seguinte. Dos 86 deslocamentos possíveis, só esse
+junta as trocas da primeira página num estado: 89% de 104; o segundo colocado junta 23%. A regra lá é outra (estado = bits certos de p, p+1 e p+2, desembaralhados):
+
+| página ruim | estados que falham | taxa, só nos cabeçalhos | fora deles |
+|---|---|---|---|
+| a primeira (p) | 010, o mesmo do resto do filme | **47%** (34 de 72) | 1 em 486 |
+| a segunda (p+1) | 101 e 110 | 7% (14 de 199) | 2 em 483 |
+
+O dano ali é mais forte: o estado de sempre erra quase metade das vezes, contra 26% no resto, e a segunda página começa a errar. Combina com uma célula cuja carga parou em cima do limite de leitura, mas isso é dedução.
+O `olha` ainda não usa essa regra; quem for buscar nos quadros 2359 a 2452 precisa dela.
 
 ### 765 e 2792 com a chave: o 2792 fecha (2026-12-31)
 
@@ -3207,7 +3218,7 @@ propagação inversa a partir do 2333 também morre aí: depois do corte quase n
 
 ### Quadro 13 com a chave: a busca não vai além de uns 12 blocos (2026-12-31, pedido do usuário)
 
-É o único quebrado colado num trecho bom e com as referências inteiras, então conserto nele viraria imagem. Mas o trecho ruim vai do bit 246.848 (MB 44 da fileira 54) **até o fim do quadro**: 45.376 bits, 6.999 suspeitos,
+Com o 2359, o 2360 e o 2361, é um dos quatro quebrados de referências inteiras: conserto nele viraria imagem. Mas o trecho ruim vai do bit 246.848 (MB 44 da fileira 54) **até o fim do quadro**: 45.376 bits, 6.999 suspeitos,
 e nenhuma parte limpa depois que sirva de prova. A dúvida é de 0,128 bit por bit e o juiz de símbolos dá 0,134 nas fileiras 44 a 53: outra vez, empate.
 
 `python tools/lab/busca_chave.py largura` (só conta, sem busca), em log2 das hipóteses vivas no fim de cada bloco, mediana e 10% melhores de 300 sorteios:
@@ -3223,6 +3234,16 @@ e nenhuma parte limpa depois que sirva de prova. A dúvida é de 0,128 bit por b
 - **Ensinar com outros quadros não ajuda o 13.** Com 36 P das ilhas boas, o ganho nas fileiras 44 a 53 **cai** de 0,134 para 0,121; só com os 12 de QP até 17 e memória curta, vai a 0,136. O vídeo ainda está clareando no 5, 7, 9 e 11,
   quase pretos, e o 13 já se ensina sozinho nas 54 fileiras boas. A mudança no medidor foi desfeita.
 - **Não rodar para consertar o 13.** Uns 12 blocos de ~1.600, sem prova, não são conserto.
+
+### Quadro 2359 com a chave: também não cabe (2026-12-31, pergunta do usuário)
+
+As referências dele estão inteiras (ilha 2333–2358), então conserto viraria imagem. O dano vai do byte 19.132, na fileira 39, **até o fim do quadro**: 122.128 bits, na primeira página dos dois blocos ruins seguidos, linha
+50 (fase segura, folga 5).
+
+- **Suspeitos: 20.628** (16,9%), e ali cada um tem ~32% de chance de estar trocado: umas 6.500 trocas. A dúvida é de **0,166 bit por bit** (0,154 a 0,174 pela margem da taxa), pior que os 0,135 do resto do filme.
+- **O juiz não alcança.** Em P ele dá 0,134 no melhor lugar medido (quadro 13); em B não foi medido, porque o `monta_p.h` só monta P. Mesmo com 0,134 faltariam uns 4 mil bits de informação até o fim do quadro.
+- **Não há prova:** nenhuma parte limpa depois do dano. O 2360 tem 16 mil bytes ruins (começo e fim) e o 2361, 20 mil: não são mais fáceis.
+- **Não repetir** sem reler a memória ou um juiz muito melhor em B.
 
 ### Retomar a leitura no trecho limpo: reprovado no 2333 (2026-12-23)
 
