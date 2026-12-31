@@ -223,6 +223,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         (com zona.c)
       juiz_idr.py       ensina o juiz de símbolos com os IDRs de começo limpo e
                         calcula se uma busca caberia num IDR quebrado
+      juiz_forte.py     uma rede sobre o juiz de símbolos, no quadro 13: separa 30% a
+                        mais (campos_rede.h); só mede
       treina_juiz.py    refaz, só com o filme, as redes e os moldes que as duas
                         buscas usam (falsas.c sorteia as leituras erradas)
 

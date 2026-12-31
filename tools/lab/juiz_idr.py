@@ -30,7 +30,7 @@ FIOS = 6
 
 def prepara():
     """Compila o medidor se o codigo mudou. As referencias vazias so existem porque ele as le."""
-    os.makedirs(PASTA, exist_ok=True); fontes = [os.path.join(AQUI, f) for f in ('simbolos.c', 'simbolos.h', 'monta_p.h', 'leitor_pb.h', 'leitor_pb_ctx.h', 'guia_ctx.h')]
+    os.makedirs(PASTA, exist_ok=True); fontes = [os.path.join(AQUI, f) for f in ('simbolos.c', 'simbolos.h', 'campos_rede.h', 'monta_p.h', 'leitor_pb.h', 'leitor_pb_ctx.h', 'guia_ctx.h')]
     if not os.path.exists(EXE) or max(map(os.path.getmtime, fontes)) > os.path.getmtime(EXE): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-w', '-o', EXE, fontes[0], '-lm'], check=True)
     if not os.path.exists(REFS): open(REFS, 'wb').write(bytes(3*1920*1088*3//2))
 

@@ -85,11 +85,14 @@ static inline Casa *acha(unsigned a, unsigned b, unsigned c, unsigned d, float p
     Casa *s = tab + i; s->k = k; s->n = 0; s->p = p; return s;
 }
 
+#include "campos_rede.h"
+
 /* A nota do MB que le_mb() leu e monta() montou.
  *   mb       qual
  *   aprende  1: depois de prever cada simbolo, aprende com ele. 0: a tabela e os pesos nao mudam
  * Antes do MB seguinte, chamar guarda_mb(). Devolve o ganho sobre o CABAC, em bits. */
 static float pontua(int mb, int aprende) {
+    Borda bo; int bob = -1; float am = 1, (*fb)(int, int, int) = base4; if (quer_fx) soma_dc();      /* a borda do bloco atual, para o campos_rede.h */
     int mx = mb % W, my = mb/W, bat = -1, hist = 0, sinais = 0; float total = 0; Sabe q; so_le = !aprende;
     int be = mx ? mbb[my + 1][mx] : 0, bc = my ? mbb[my][mx + 1] : 0, viz = ql((be + bc)/8), ce = mx ? mcbp[my + 1][mx] : 0, cc = my ? mcbp[my][mx + 1] : 0;      /* bits e cbp dos MBs ao lado */
     static uint8_t nz[27]; memset(nz, 0, sizeof nz); static const signed char zero[16];
@@ -132,6 +135,21 @@ static float pontua(int mb, int aprende) {
         for (int j = 0; j < n; j++) { S[j] = acha(c, x[j], j, cls, pc); float p = S[j]->p; p = p < .002f ? .002f : p > .998f ? .998f : p; in[j + 1] = (logito(p) - base)*S[j]->n/(S[j]->n + K0); s += in[j + 1]*w[j + 1]*3; s2 += in[j + 1]*w2[j + 1]*3; }
         float pf = chance((s + s2)/2); pf = pf < .0008f ? .0008f : pf > .9992f ? .9992f : pf; prev_ev[i] = pf;
         float g = e->v ? log2f(pf/pc) : log2f((1 - pf)/(1 - pc)); total += g; ganho_classe[cls] += g; conta_classe[cls]++; bits_classe[cls] -= e->v ? log2f(pc) : log2f(1 - pc);
+        if (quer_fx) { float *f = fx[i]; memset(f, 0, sizeof fx[i]); f[0] = e->v; f[1] = cls; f[2] = t; f[3] = c; f[4] = mb; f[5] = base; f[6] = logito(pf); f[7] = ps; f[8] = pc;
+            if (res) { int X = mx*16, Y = my*16, id = b + 100*t;
+                if (bob != id) { bob = id; bo.n = 0; fb = base4;                       /* bloco novo: a borda dele */
+                    if (t <= 2 && b >= 1) { faz_borda(mim.p[0], mprev, MLUMA, X + ZBX[b-1]*4, Y + ZBY[b-1]*4, 4, &bo); am = .625f*powf(2, mqp/6.f); }
+                    else if (t == 3) { faz_borda(mim.p[b-16], cprev[b-17], MCROMA, X/2, Y/2, 8, &bo); fb = base2; am = (float)(((16*NORMA[mqpc % 6][0]) << (mqpc/6)) >> 5)/64; }
+                    else if (t == 4) { int p = (b-19) >> 2, w = (b-19) & 3; faz_borda(mim.p[p+1], cprev[p], MCROMA, X/2 + (w & 1)*4, Y/2 + (w >> 1)*4, 4, &bo); am = .625f*powf(2, mqpc/6.f); for (int k = 0; k < bo.n; k++) for (int h = 0; h < 4; h++) bo.alvo[h][k] -= dcc[p][w]; } }
+                int rr = t == 3 ? mn(ps, 3) : ZIGZAG[mn(ps, 15)]; float g[5] = {0}; if (bo.n && t) pede(&bo, rr, am, fb, g);
+                int nivel = c == 400 ? abs(mt.c[b][rr]) : 0; for (int h = 0; h < 4; h++) { f[10+h] = aperta(g[h]); f[14+h] = fabsf(f[10+h]); if (nivel) f[18+h] = aperta(g[h]*nivel*g[4]/(am*am)); }
+                f[22] = bo.n/16.f; f[23] = log1pf(nivel); float es[4] = {0}; for (int k = 0; k < bo.n; k++) for (int h = 0; h < 4; h++) es[h] += bo.alvo[h][k]*bo.alvo[h][k]; for (int h = 0; h < 4; h++) f[24+h] = bo.n ? log1pf(sqrtf(es[h]/bo.n)/am) : 0;
+                f[28] = log1pf(e->ns); f[29] = log1pf(e->maior); f[30] = log1pf(e->ult);
+                if (luma) { f[31] = aperta(q.dp[rr]/am); f[32] = aperta(q.ea[rr]/am); f[33] = aperta(q.eb[rr]/am); f[34] = aperta(nL[rr]); f[35] = aperta(nU[rr]); f[36] = q.at/11.f; f[37] = q.br/31.f; f[38] = log1pf(nl); f[39] = log1pf(nu); int s = 0; for (int j = 0; j < 16; j++) s += abs(nL[j]) + abs(nU[j]); f[40] = log1pf(s); }
+                if (t == 4) { if (b > 22) f[41] = aperta(mt.tem >> (b-4) & 1 ? mt.c[b-4][rr] : 0); } if (t == 3 && b == 18) f[41] = aperta(mt.tem >> 17 & 1 ? mt.c[17][rr] : 0);
+                if (c == 400 && bo.n && t) desconta(&bo, rr, mt.c[b][rr], am, fb); }                /* daqui em diante este coeficiente se conhece */
+            f[42] = viz/11.f; f[43] = ql(be/4)/11.f; f[44] = ql(bc/4)/11.f; f[45] = mx/120.f; if (cls) { f[46] = e_tam == -2; f[47] = mt.i16 >= 0; }              /* na classe 0 isto e a resposta */
+            for (int j = 0; j < n && j < 24; j++) f[48+j] = in[j+1]; }
         if (aprende) { float er = e->v - pf; w[0] += TAXA*er*base; w2[0] += TAXA_B*er*base;
             for (int j = 0; j < n; j++) { w[j + 1] += TAXA*er*in[j + 1]*3; w2[j + 1] += TAXA_B*er*in[j + 1]*3; S[j]->p += (e->v - S[j]->p)/(S[j]->n + K1); if (S[j]->n < LIMITE) S[j]->n++; } }
         /* o bloco acabou: passa a valer como vizinho dos proximos */

@@ -51,7 +51,7 @@ static inline void anota(int c, int v, float pl, int m) {
 #define MTAM (MLUMA*MALTO*3/2)                      /* bytes de um quadro: Y, U e V seguidos */
 typedef struct { uint8_t *p[3]; } Quadro;
 #ifdef SIMBOLOS
-static uint8_t mprev[MLUMA*MALTO];                  /* a luma prevista, antes do residuo */
+static uint8_t mprev[MLUMA*MALTO], cprev[2][MCROMA*MALTO/2];      /* a luma e as cores previstas, antes do residuo */
 #endif
 static Quadro mim, mref[3];                         /* o quadro que se monta e as referencias, na ordem da lista 0 */
 static int mpeso[3][3][2], mlog[2];                 /* [referencia][Y U V][peso, soma] e os denominadores (log2) de luma e croma */
@@ -219,6 +219,9 @@ static int monta(int mb, const Modos *md, signed char modo[16]) {
             for (int i = 0; i < 8; i++) for (int k = 0; k < 8; k++) q[i*MCROMA + k] = v[(i >> 2)*2 + (k >> 2)];
         }
     }
+#ifdef SIMBOLOS
+    for (int p = 1; p < 3; p++) for (int i = 0; i < 8; i++) memcpy(cprev[p-1] + (y0/2 + i)*MCROMA + x0/2, mim.p[p] + (y0/2 + i)*MCROMA + x0/2, 8);
+#endif
     if (mt.tem >> 17) for (int p = 0; p < 2; p++) {
         int d[4] = {0}, *c = mt.c[17 + p]; uint8_t *q = mim.p[p + 1] + y0/2*MCROMA + x0/2;
         if (mt.tem >> (17 + p) & 1) { int n = 16*NORMA[mqpc % 6][0], a = c[0] + c[1], b = c[0] - c[1], f = c[2] + c[3], g = c[2] - c[3], r[4] = { a + f, b + g, a - f, b - g };

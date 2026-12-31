@@ -76,7 +76,7 @@ class Banca:
 
 def compila():
     """Compila o simbolos.c se ele for mais novo que o executavel. Devolve o caminho."""
-    aqui = os.path.dirname(os.path.abspath(__file__)); exe = os.path.join(F.PASTA, 'simbolos.exe'); fontes = [os.path.join(aqui, f) for f in ('simbolos.c', 'simbolos.h', 'monta_p.h', 'leitor_pb.h', 'leitor_pb_ctx.h')]
+    aqui = os.path.dirname(os.path.abspath(__file__)); exe = os.path.join(F.PASTA, 'simbolos.exe'); fontes = [os.path.join(aqui, f) for f in ('simbolos.c', 'simbolos.h', 'campos_rede.h', 'monta_p.h', 'leitor_pb.h', 'leitor_pb_ctx.h')]
     if not os.path.exists(exe) or max(map(os.path.getmtime, fontes)) > os.path.getmtime(exe): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-w', '-o', exe, fontes[0], '-lm'], check=True)
     return exe
 
