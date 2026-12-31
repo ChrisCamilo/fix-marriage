@@ -205,6 +205,12 @@ Duas janelas importam, e a segunda foi ignorada por muito tempo:
 2. **os primeiros ~256 bytes do NAL** — quando o corte cai antes do byte ~64,
    a janela do corte colapsa e esta é a única busca que existe de verdade.
 
+**E em bloco ruim, os bits suspeitos primeiro** (2026-12-31): 95% das trocas caem
+em 16% dos bits, e o `tools/medidas/chave_flash.py` diz quais. Veredito "sem
+solução" anterior a essa data foi dado sem isso. A regra e as provas estão no
+`docs/RASTREIO.md`, "A chave da memória". Ser suspeito é indício, e não basta para
+o `patches.txt`.
+
 ## 6. Ambiente
 
 Windows com **MSYS2 UCRT64** — não é Linux, não há `apt-get`. Toda sessão:

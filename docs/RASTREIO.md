@@ -2733,6 +2733,7 @@ nota do bloco e pelo número de trocas (3,5% por bit), somando os que dão a mes
   - **Ganho que ficou:** reler menos o heap (150 leituras seguidas e depois a cada 500, em vez de 400 e 4000) deixa a busca 25% a 34% mais rápida, com as
     mesmas notas e imagens em 3 blocos. Com 60, uma saída mudou.
   - **Onde os erros caem, refeito sem querer:** o resultado de 2026-12-23 ("Os vizinhos não ajudam a adivinhar") se repete em 6.491 trocas.
+    Retratado em 2026-12-31: vale para os bits crus, não para os desembaralhados ("A chave da memória").
 - Roteiro em `logs/lab/juiz13/` (`q1.c`, `q1.py`, `q1_ctl.py`, `q1_ctl2.py`, `q1_54.py`). **Não repetir.**
 
 **Entrar direto na parede da fileira 54 não funciona (2026-12-28, pergunta do usuário).** A parede começa na coluna 55, 11 MBs
@@ -3053,8 +3054,8 @@ Mapa e provas: `python tools/medidas/blocos_ruins.py` (`confere`, `quadro`, `lis
 **Exceções:** 30 blocos fora do padrão têm troca provada (84 bytes de 5.832), e alguns
 blocos que deviam ser ruins estão limpos (o 253 se lê inteiro por cima de um).
 
-**Causa provável, não provada:** memória flash que guarda três páginas de 16 KB por linha
-de células, com uma das três degradada. O período escapou em setembro porque se testou o
+**Causa provável:** memória flash que guarda três páginas de 16 KB por linha
+de células, com uma das três degradada. Desde 2026-12-31 há prova forte disso: ver "A chave da memória", logo abaixo. O período escapou em setembro porque se testou o
 resto da posição por potências de 2, e 48 KB não é uma.
 
 **O que isso encerra.** Cada bloco ruim tem 131.072 bits, uns 2.600 a 6.500 trocados.
@@ -3065,6 +3066,9 @@ resto da posição por potências de 2, e 48 KB não é uma.
 - *Por que tantos quadros morrem no começo:* o começo caiu num bloco ruim. Com troca
   provada nos 60 primeiros bytes, 872 de 946 morrem antes de 600 bits; sem nenhuma, 106
   de 2.301.
+- **RETRATADOS em 2026-12-31 os dois itens seguintes** (os vizinhos e a física da flash). As contas estavam certas, mas
+  olhavam os bits crus: a memória embaralha os dados antes de gravar, e o padrão só aparece depois de desfazer isso. Ver
+  "A chave da memória".
 - *Os vizinhos não ajudam a adivinhar:* em 4.818 trocas provadas, a chance não depende do
   bit certo, nem dos bits na mesma posição dos dois blocos limpos (razões de 0,88 a 1,10).
 - *Nem da física de uma flash* (2026-12-23, script avulso, só leitura). Nos quadros 10, 11 e 12, recodificados
@@ -3087,6 +3091,52 @@ quadros seguintes também. Mas são ~2.000 bytes de dano desconhecido depois da 
   zeros depois do bit de parada: `80`). **Aplicado** no mesmo dia, aprovado pelo
   usuário. Prova bits, não muda a imagem: ficam depois do fim dos dados, e o IDR 1268
   está quebrado.
+
+### A chave da memória: só 16% dos bits podem estar trocados (2026-12-31)
+
+**O achado que mais muda a busca.** As trocas não caem ao acaso dentro do bloco ruim. Sabendo a regra, cada bit do bloco é
+suspeito ou não, sem olhar o conteúdo. Medido no começo dos cabeçalhos de P e B, cujo valor certo vem do `ctts` (27.342 bits, 945 trocados):
+
+| bits do bloco ruim | parte dos bits | parte das trocas | chance de cada um estar trocado |
+|---|---|---|---|
+| suspeitos | 16,0% | 96,3% | 20,9% |
+| os outros | 84,0% | 3,7% | 0,15% |
+
+**A regra.** A flash guarda 3 bits por célula: um da página do bloco ruim (p) e um de cada uma das duas seguintes (p+1 e p+2, que estão
+limpas e portanto se conhecem). A célula tem 8 estados e **só um falha**. Antes de gravar, a memória embaralha os dados somando uma
+sequência fixa; por isso o padrão não aparece nos bits crus. Desfeito o embaralhador (S0, S1 e S2 nas três páginas), a troca só acontece onde
+o bit certo é S0, o de p+1 é o contrário de S1 e o de p+2 é S2.
+
+- **O embaralhador:** registrador de 15 bits, `x^15 + x + 1` (cada bit é a soma do 15º e do 14º anteriores), período 32.767, reiniciado a cada 1.024 bytes.
+- **Páginas:** a página 0 começa no byte 4.096 do MP4 e cada uma tem 16.384. Onde a sequência começa depende da página módulo **258** (86 linhas
+  de 3 páginas). Depois do byte 81.641.472 vale a mesma tabela, com 34 páginas a menos.
+- **A escada:** no 1º KB da página a posição na sequência anda deslocada, de 24 a 232 bits, subindo aos degraus (colunas puladas); do byte
+  1.881 ao 2.046, 16. Sem isso a regra erra no 1º KB, e a fileira 54 do quadro 13 cai toda nele.
+- **Tabela:** [`data/medidas/chave_flash.txt`](../data/medidas/chave_flash.txt). Das 86 linhas, 69 têm fase segura (folga de 3 trocas ou mais).
+
+**As provas** (`python tools/medidas/chave_flash.py confere`):
+- Das 9.909 trocas provadas em linha segura, 9.438 estão no estado que falha: **95,2%**. O acaso daria 12,5%.
+- Descoberta só com metade das páginas e testada na outra metade: 1.689 de 1.853, **91,1%**.
+- Uma das três fases errada por 1 bit: cai para 46,5%.
+- `refaz` descobre fases e escada do zero, só com o `patches.txt`, e dá a mesma tabela.
+
+**Como se chegou nela,** para quem precisar refazer: (1) nos bits de valor conhecido, a chance de troca de uma coluna não se repetia de uma página para
+outra, mas a *combinação* dos três bits sim, entre páginas a 258 de distância; (2) para cada coluna, o estado que falha dá um bit da sequência em cada página;
+(3) somando a sequência com ela mesma deslocada, sobrou uma relação fixa, que é a do registrador; (4) com a sequência inteira, a fase de cada
+página sai por correlação; (5) as trocas fora do padrão se juntavam no 1º KB, e daí saiu a escada.
+
+**Limites.** É indício forte, não prova de bit nenhum. Uns 5% das trocas caem fora. Não cobre o trecho de 77.463.552 a 81.641.472 (dois blocos ruins seguidos),
+nem as 17 linhas sem fase segura. Que a causa seja a célula de 3 bits é dedução; o que se mediu é a regra.
+
+**O que ela já mostrou:**
+- *A fileira 54 do quadro 13 montada à mão está quase certamente errada:* 19% das trocas das hipóteses finais caem em bit suspeito. O acaso dá 16%; trocas de verdade, 96%.
+- *`patches_cauda_pb.txt` precisa de revisão:* 155 das 382 trocas testáveis (**40,6%**) caem fora do estado que falha, e em `patches_cauda.txt`, 4 de 31. Nas outras listas são 2%
+  a 6% (`chave_flash.py listas`). **Nada foi retirado:** é suspeita sobre a lista, e a decisão é do usuário.
+
+**O que ela reabre.** As buscas encerradas nesta página foram feitas sem a chave. Com ela, k trocas em n bits custam perto de k em 0,16 n: 4 trocas ficam ~1.500 vezes mais baratas.
+- *Quadros com poucos bytes ruins* são os primeiros candidatos, porque o fim limpo do quadro serve de prova: **765** (416 bits em bloco ruim, 68 suspeitos) e **2792** (416 e 64); depois 1526,
+  1347 e 2726. Ainda não rodados.
+- *A fileira 54 do quadro 13*, com a busca nova (`LABORATORIO.md` §15). Ainda não rodada.
 
 ### Retomar a leitura no trecho limpo: reprovado no 2333 (2026-12-23)
 

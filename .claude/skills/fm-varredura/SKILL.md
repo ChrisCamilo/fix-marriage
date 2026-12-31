@@ -27,6 +27,12 @@ solução` com a mesma faixa e o mesmo k não se repete sem motivo novo.
 3. **A faixa certa** — `[5, corte+1024]`, não `[corte-1024, corte+1024]`; e os
    primeiros ~256 bytes do NAL, a janela que mais se esquece.
 
+4. **Só os bits suspeitos** (desde 2026-12-31) — em bloco ruim, 95% das trocas
+   caem em 16% dos bits, e `tools/medidas/chave_flash.py` diz quais
+   (`RASTREIO.md`, "A chave da memória"). Busca nova testa esses primeiro, e
+   veredito `sem solução` anterior a essa data foi dado sem ela. É indício:
+   uns 5% das trocas ficam fora.
+
 E o juiz tem que ser satisfazível: rodar os mesmos pisos num quadro bom e ver
 que ele passa, antes de ler um zero (armadilhas 33 e 45).
 

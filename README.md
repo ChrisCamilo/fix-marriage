@@ -126,6 +126,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         conhecido (gera data/medidas/mapa_dano.txt)
       blocos_ruins.py   quais bytes do MP4 estão em bloco danificado (período de
                         48 KB), por quadro
+      chave_flash.py    quais bits de um bloco ruim PODEM estar trocados: 16% deles,
+                        com 95% das trocas (usa data/medidas/chave_flash.txt)
       ocultacao.py      quantos macroblocos o ffmpeg oculta em cada quadro
       predicao_intra.py as predições intra exatas, vetorizadas no quadro
       conferir_dump.py  diz se um despejo do modo `cresce` ainda vale
@@ -211,6 +213,9 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         feixe_bloco.c (até 3 trocas por bloco) e monta_p.h
                         (monta o bloco sem o FFmpeg); dá hipóteses, não
                         consertos
+      busca_chave.py    a mesma busca só com as trocas que a memória permite e
+                        com o juiz de símbolos (simbolos.c, simbolos.h);
+                        por ora, em fileiras boas com erros plantados
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
@@ -466,6 +471,16 @@ danificado e o resto está limpo.** 33% dos bytes de quadro caem em bloco ruim. 
 ```bash
 python tools/medidas/blocos_ruins.py quadro 2304 13   # os trechos ruins de cada quadro
 ```
+
+**E dentro do bloco ruim, só uns 16% dos bits podem estar trocados** (2026-12-31). A memória
+embaralha os dados antes de gravar; desfeito isso, 95% das trocas caem num único estado da
+célula. Toda busca de bits nova deve partir daqui:
+
+```bash
+python tools/medidas/chave_flash.py quadro 13 765     # quantos suspeitos há em cada quadro
+```
+
+A regra, as provas e o que ela reabre estão no `docs/RASTREIO.md`, "A chave da memória".
 
 Regiões, provas e exceções no `docs/RASTREIO.md`, "O dano tem período de 48 KB". O resto
 desta seção é a medida de setembro, que via as zonas mas não o padrão.
