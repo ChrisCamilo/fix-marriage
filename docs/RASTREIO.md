@@ -3269,7 +3269,39 @@ segura em 100%. A dúvida é de 0,129 bit por bit; o juiz ensinado dá **0,104**
 
 Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
 
-### Fileira 54 do quadro 13: os 10 primeiros blocos, pela primeira vez com um caminho que se sustenta (2026-12-31, pedido do usuário)
+### Fileira 54 do quadro 13: a parede aparece até o bloco 82 (2026-12-31, pedido do usuário)
+
+**Hipótese muito forte, não prova; nada foi ao `patches.txt`.** `busca_chave.py fileira54` com a chave corrigida (abaixo): 400 vagas e 60 mil leituras até o 53, depois 1.000 vagas e 20 mil leituras (~50 s por bloco).
+
+| até o bloco | nota | vivas | embaralhados do 65 em diante (2 sorteios, 500 vagas) |
+|---|---|---|---|
+| 53 | 106,7 | 76 | |
+| 63 | 94,2 | 1.000 | |
+| 65 | 100,6 | 249 | 100,6 (a partida) |
+| 70 | 115,2 | 282 | 92,3 e 102,6 |
+| 75 | 121,1 | 1.000 | 88,8 e 101,0 |
+| 82 | 137,4 | 1.000 | |
+| 88 | 140,8 | 83 | |
+| 101 | 133,7 | 1.000 | |
+| 111 | 123,0 | 1.000 | |
+
+- **A chave corrigida confirma o caminho sem saber dele:** a busca feita com a tabela velha tinha posto a troca do bit 20 fora do padrão; na nova ela é suspeita. Até o 88, 78 das 79 trocas estão no estado que falha. As 1.000 vivas do bloco 111 têm
+  84 trocas em comum.
+- **Por que antes se perdia no 54:** o caminho certo caiu ao 170º lugar no bloco 55 e só voltou ao 1º no 64. Precisa das vagas e da chave certa: com 1.200 vagas e a tabela velha, a nota só caía.
+- **Onde é firme:** do 43 ao 82. Do 83 ao 88 é provável (há manchinhas na imagem). Do 89 em diante a nota oscila e desce: perdido, e não se deve usar.
+- **O que falta para ser prova:** a leitura chegar a um lugar que a confirme, como a tarja de baixo.
+- **Larguras:** nas fileiras 49 a 53, 20 mil leituras contêm a certa em 98 a 99% dos blocos das colunas 54 a 75, e em 88 a 90% das 44 a 53.
+
+### A escada da chave, medida byte a byte (2026-12-31)
+
+A posição das colunas dá saltos no 1º KB e no 2º KB de cada página (colunas puladas). Os lugares dos saltos vinham das trocas provadas, 4 a 79 por degrau, e tinham folga. Agora saem **só do que se lê**, em todas as 1.716 páginas ruins de fase segura,
+consertadas ou não: no estado que falha, o valor que cai aparece menos. O deslocamento certo dá uns 15 desvios em cada byte; o melhor dos errados, 2.
+- **Eram 20 degraus, são 32,** cada um de 1 byte. Erravam, entre outros, os bytes 0 a 11, 149, 169 a 171, 204 a 209 e 421 a 437. Do byte 2.048 ao fim o deslocamento é 0, conferido em amostras.
+- Fases seguras: 69 → 71 linhas. Prova de fora (cabeçalhos pelo `ctts`): 96,3% → 96,6% das trocas nos suspeitos.
+- As 167 caudas retiradas foram julgadas de novo com ela: nenhuma muda.
+- **O que isto abre:** a mesma medida pode achar as fases das 15 linhas ainda sem segurança. Não foi feito.
+
+### Fileira 54 do quadro 13: os 10 primeiros blocos, pela primeira vez com um caminho que se sustenta (2026-12-31, com a chave antiga)
 
 `python tools/lab/busca_chave.py fileira54 13 --rede --fora --vagas 200 --leituras 60000 --processos 14` (~5 min). **Hipótese forte, não prova; nada foi ao `patches.txt`.**
 
