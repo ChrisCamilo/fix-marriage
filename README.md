@@ -128,6 +128,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         48 KB), por quadro
       chave_flash.py    quais bits de um bloco ruim PODEM estar trocados: 16% deles,
                         com 95% das trocas (usa data/medidas/chave_flash.txt)
+      rele_pendrive.py  lê de novo o vídeo no pendrive original, só leitura, e diz
+                        se a releitura traz bits certos (ainda não usado nele)
       ocultacao.py      quantos macroblocos o ffmpeg oculta em cada quadro
       predicao_intra.py as predições intra exatas, vetorizadas no quadro
       conferir_dump.py  diz se um despejo do modo `cresce` ainda vale
