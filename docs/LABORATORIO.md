@@ -791,6 +791,29 @@ python tools/lab/zona.py busca 2792 0 9           # o quadro do filme, até 9 tr
 - **Fechar não é imagem boa:** a sintaxe não depende das referências, mas a imagem sim.
 - **Peça mexida:** o `leitor_pb.h` ganhou o `POR_FIO`, vazio para quem não o liga; o `leitor_pb.c` dá a mesma saída.
 
+## 17. O juiz de símbolos em IDR (2026-12-31)
+
+O `simbolos mede` passou a ler IDR (`FATIA_I=1`), a aprender antes em outros quadros (`ANTES`) e a consultar a imagem de um quadro parecido (`GUIA`); o uso está no topo do `simbolos.c`.
+Os 5 IDRs bons medidos se leem inteiros, os 7.200 MBs pedidos.
+
+**Quanto é preciso.** Com a chave, a dúvida de um bloco ruim é de **0,135 bit por bit lido** (16% de suspeitos, 22% deles trocados, 0,15% fora). Sem ela, a 3,5%, é 0,219.
+
+| ganho por bit lido, fileiras 20 a 59 | sozinho |
+|---|---|
+| 2333 (QP 13) | 0,084 |
+| 3426 (QP 15) | 0,090 |
+| 3397 (QP 18) | 0,095 |
+| 3348 (QP 22) | 0,098 |
+| 3319 (QP 23) | 0,081 |
+| 2333 com valores sorteados | -0,004 |
+
+- **Não olha a resposta:** no 2333, 8.839 alterações e nenhuma previsão anterior muda; no 3426 com guia, 6.106 e nenhuma.
+- **Muito acima do juiz da §7** (0,0076), que resumia cada MB em 22 números; este prevê símbolo por símbolo. Ainda é só 60% a 72% do que falta.
+- **No começo da cena é pior,** porque o modelo ainda não aprendeu (MBs 960 a 1.959, em 4 deles): 0,057 a 0,074. Ensinado antes nos outros 5 IDRs, sobe para 0,070 a 0,093.
+- **Quadro vizinho como guia: quase nada em cena com movimento.** O IDR com o último quadro do GOP anterior, codificado à parte: 0,0835 → 0,0853 (3426), 0,0925 → 0,0937 (3397), 0,0953 →
+  0,0965 (3348). O controle mostra que o caminho funciona: com a própria imagem como guia vai a 0,46, 0,52 e 0,62.
+- **Não medido:** o guia em cena de câmera parada com quadro independente. O 2333 com o 2336 dá 0,295, mas não vale: o 2336 foi codificado a partir dele.
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em

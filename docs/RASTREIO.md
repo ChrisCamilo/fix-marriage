@@ -3157,6 +3157,28 @@ Todas as combinações de trocas nos 49 bits suspeitos de cada um (bits 93 a 400
 **Que outros cabem?** Dos 2.455 quebrados, 1.842 têm a chave em todo o trecho ruim. Os de menos suspeitos: 2792 (64), 2726 (67, no fim do quadro), 765 (68), 1526 (114), 1347 (148), 3013 (159, no
 fim), 183 (180), 2834 (226). Do 1526 em diante a busca completa não alcança: seriam 20 trocas ou mais, e só com um juiz podando no caminho.
 
+### IDR 2786: fora de alcance, com a chave e com o juiz de símbolos (2026-12-31, pedido do usuário)
+
+São 251.530 bytes, QP 9; a tarja de cima está certa e a leitura morre no começo da cena.
+
+| bytes do NAL | tamanho | chave | suspeitos |
+|---|---|---|---|
+| 0 a 9.094 | 9.094 | segura | 10.813 |
+| 41.862 a 58.246, 91.014 a 107.398 e 140.166 a 156.550 | 3 × 16.384 | **sem fase** | não se sabe |
+| 189.318 a 205.702 | 16.384 | segura | 20.268 |
+| 238.470 a 251.526 | 13.056 | segura | 16.348 |
+
+- **O tamanho:** 87.686 bytes ruins, 35% do quadro; ~24 mil trocas esperadas (10,4 mil nos suspeitos e ~13,8 mil, a 3,5%, onde não há chave).
+- **A busca do `zona.py` não serve:** só o primeiro trecho pede ~2.400 trocas; ela alcança umas 10.
+- **O juiz não basta:** são ~280 bits por MB, e com a chave a dúvida é de ~38 bits por MB. O juiz de símbolos cobre de 0,07 a 0,09 por bit (`LABORATORIO.md` §17), 20 a 25. Sobram 13 a 18 bits por MB; no quadro 13, 2,8.
+- **Consertá-lo não bastaria para o 2792:** os quadros de referência entre eles (2787, 2791) e o 2795 também estão quebrados, com 21 mil, 32 mil e 42 mil suspeitos. Do GOP (2786 a 2800), só os B
+  2789, 2792, 2793 e 2794 se leem inteiros.
+- **Não repetir** sem um juiz que chegue a 0,135 bit por bit, nem antes de achar a fase dos três blocos do meio.
+
+**O IDR a tentar é o 2304.** Dos 124 quebrados, é o de menos dano com chave em todo o trecho e no começo do quadro: 2.089 bytes ruins (0 a 2.088), 2.470 suspeitos, ~540 trocas, e 122 KB limpos depois, que
+provam. O 1773 tem 1.577, mas no fim do quadro. **Os outros 28 quadros do GOP (2305 a 2332) se leem inteiros no `mapa`: só falta ele**, e com ele o trecho bom que começa no 2333 ganharia até 29 quadros. O 2333 é da mesma câmera. Hoje também não fecha: a ~140 bits por MB (média do quadro) sobrariam 6 a 9 bits de dúvida. O descarte de
+2026-12-23 (`INVESTIGACOES.md`) foi sem a chave e sem este juiz, e dizia que a informação do guia por bit não tinha sido medida. Falta medi-la com a câmera parada.
+
 ### Retomar a leitura no trecho limpo: reprovado no 2333 (2026-12-23)
 
 **A ideia:** no 2304 o dano acaba no byte 2.088 do NAL e há 122 KB limpos depois. Em vez de
