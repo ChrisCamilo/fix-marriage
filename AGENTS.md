@@ -77,7 +77,7 @@ entrada, que valem para o próximo lote do mesmo tipo:
 | cabeçalho de slice por coerência | solução **única** de 1 ou 2 bits; as imagens dos quadros bons **byte a byte iguais** com o lote; **o parse de nenhum quadro pode piorar** sem que a imagem de antes fosse borrão (armadilha 57 — medir parse, não emissão) | `data/lotes/patches_cabecalho.txt` |
 | invariante que liga dois campos | decide um terceiro dado (a cadência de `frame_num` dos vizinhos), nunca a ordem em que os campos são lidos (armadilha 63) | idem |
 | cauda de IDR (tarja de baixo recodificada) | distância ≤ 3; **todas** as hipóteses empatadas apontando os mesmos bits; a cauda corrigida fechando em distância 0 e sem violação de escape; `mapa` do filme idêntico; **encaixe desde a fileira 65 ou antes** (3+ fileiras: a tarja pode ter uma coluna com outro modo, armadilha 61) | `data/lotes/patches_cauda.txt` |
-| cauda de P/B (tarja de skips) | distância ≤ **2** (só ~30 bits testáveis); as mesmas regras de hipóteses e fechamento; fora os quadros com enchimento no fim | `data/lotes/patches_cauda_pb.txt` |
+| cauda de P/B (tarja de skips) | distância ≤ **2** (só ~30 bits testáveis); as mesmas regras de hipóteses e fechamento; fora os quadros com enchimento no fim. **Só isto não basta** (2026-12-31): errou em 1 quadro de cada 3, e 167 linhas saíram. Lote novo deste tipo tem de passar também pela chave da memória e pelo `03` de proteção estragado (`docs/RASTREIO.md`), com condição aprovada antes | `data/lotes/patches_cauda_pb.txt` |
 | quadro inteiro recodificado (conteúdo todo conhecido) | trocas uniformes, com estatística de trocas independentes; o NAL corrigido fecha no tamanho exato; JM e ffmpeg sem erro; imagem exata; `mapa` muda só no quadro; controle: o irmão íntegro recodificado bate em 0 bits. Uma a uma as linhas não fecham nada — só juntas | `data/lotes/patches_f11.txt`, `data/lotes/patches_gemeos.txt` |
 | tarja de cima recodificada | comparação **no NAL, byte a byte** (no RBSP, escape trocado desloca tudo); nível A: P/B a distância 1–3 com 16+ bits iguais depois da última troca; nível B: folga ≥ 10 bits; nível I: IDR com dano uniforme, ≤ 12 diferenças por janela de 64 bits; só quadro que parava na tarja e que o `mapa` faz avançar | `data/lotes/patches_cabeca*.txt` |
 | irmãos de GOP | bytes gêmeos do começo do slice diferentes de **todos** os irmãos sãos do mesmo grupo (tipo, cabeçalho, QP, n0/n1); cabeçalho inválido remontado pelos campos esperados, sem empate; nenhum quadro recua no `mapa` | `data/lotes/patches_irmaos.txt` |
@@ -112,9 +112,9 @@ conclusões falsas neste projeto. As três que mais enganam:
 Não mexer no `weighted_pred_flag`: ele fica em 1.
 
 Depois de gerar patches novos, revalidar com `BASE_N=1338 ... verify`. Espera-se
-hoje **`0 válidos, 11 falsos, 9438 determinísticos pulados`** (os 502 de
+hoje **`0 válidos, 11 falsos, 9271 determinísticos pulados`** (os 502 de
 `data/lotes/deterministicos.txt`, os 812 de `data/lotes/patches_cabecalho.txt`, os 33 de
-`data/lotes/patches_cauda.txt`, os 475 de `data/lotes/patches_cauda_pb.txt`, os 873 de
+`data/lotes/patches_cauda.txt`, os 308 de `data/lotes/patches_cauda_pb.txt`, os 873 de
 `data/lotes/patches_f11.txt`, os 943 de `data/lotes/patches_cabeca.txt`, os 406 de
 `data/lotes/patches_gemeos.txt`, os 325 de `data/lotes/patches_cabeca_b.txt`, os 48 de
 `data/lotes/patches_cabeca_f15.txt`, os 127 de `data/lotes/patches_cabeca_fis.txt`, os 13 de

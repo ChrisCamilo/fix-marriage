@@ -244,6 +244,8 @@ zeros saem e pareceria dano de 1–3 bits sem ser.
 | A | distância 0 (só o escape restaurado) ou 1 | 189 | 196 |
 | B | distância 2 | 136 | 279 |
 
+**Revisto em 2026-12-31:** 167 das 475 linhas eram falsas e saíram (`docs/RASTREIO.md`, revisão de `patches_cauda_pb.txt`).
+
 **Aplicado em 2026-09-24**, aprovado pelo usuário (níveis A e B): 475 linhas
 no fim do `patches.txt` (2.679–3.153), registro em `data/lotes/patches_cauda_pb.txt`
 (o `verify` o pula), log em `data/censos/cauda_pb.log`. `verify` com `BASE_N=1338`

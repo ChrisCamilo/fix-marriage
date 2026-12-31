@@ -3135,14 +3135,14 @@ nem as 17 linhas sem fase segura. Que a causa seja a célula de 3 bits é deduç
 **O que ela já mostrou:**
 - *A fileira 54 do quadro 13 montada à mão está quase certamente errada:* 19% das trocas das hipóteses finais caem em bit suspeito. O acaso dá 16%; trocas de verdade, 96%.
 - *`patches_cauda_pb.txt` precisa de revisão:* 155 das 382 trocas testáveis (**40,6%**) caem fora do estado que falha, e em `patches_cauda.txt`, 4 de 31. Nas outras listas são 2%
-  a 6% (`chave_flash.py listas`). **Nada foi retirado:** é suspeita sobre a lista, e a decisão é do usuário.
+  a 6% (`chave_flash.py listas`). A primeira foi revista, abaixo; a segunda segue como está.
 - *Revisão de `patches_cauda_pb.txt` (2026-12-31, pedido do usuário): a regra antiga errou em cerca de 1 quadro em 3.* A tarja pura continua valendo: fora dos blocos ruins, 2.160 de 2.226 caudas fecham sem troca nenhuma. O erro era escolher
   sempre a leitura com menos trocas, com ~30 bits de prova e uns 3 suspeitos trocados por acaso; e o `cauda_pb.py` só desfaz o `03` de proteção quando há violação, então `00 00 43` virava `00 00 40` (2 trocas) em vez de `00 00 03` (1 troca).
   - Regra nova: todas as leituras da tarja, pesadas pela frequência delas nas caudas limpas e pela chave.
   - Controle: 600 caudas limpas postas em lugares danificados e estragadas pela regra da memória. O programa antigo aceitou 205, com 38% das trocas fora do estado (na lista real, 40,6%). Das trocas que a regra nova dá abaixo de 1%, 111 de 113
     eram falsas; das que dá acima de 99%, 165 de 165 eram certas.
   - Na lista real: 174 quadros confirmados (216 bits), 33 em dúvida (51) e 118 acusados. Dos acusados, 102 quadros (167 bits) têm chave ou estão fora de bloco ruim; 16 (28 bits falsos) não têm chave, e o controle não os cobre.
-  - A retirada dos 167, numa cópia: `mapa` idêntico e nenhuma sequência proibida nova. Espera a decisão do usuário.
+  - **Os 167 saíram em 2026-12-31**, aprovado pelo usuário: `mapa` e `serie` idênticos, nenhuma sequência proibida nova. A lista cai de 40,6% para 5,5% fora do estado (12 de 220), como as outras. Pela conta do controle, umas 3 das 167 podiam estar certas.
   - *Não pôr as substitutas no lugar:* no controle, das que passam de 99%, só 16 de 19 eram inteiras certas.
 
 **O que ela reabre.** As buscas encerradas nesta página foram feitas sem a chave. Com ela, k trocas em n bits custam perto de k em 0,16 n: 4 trocas ficam ~1.500 vezes mais baratas.
