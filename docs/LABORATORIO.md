@@ -765,6 +765,32 @@ Blocos em que a certa foi lida: 68, 74 e 76 de 78. Os pesos (0,8 e 0,6) saíram 
 byte a byte. O ganho por bloco varia com o arredondamento do compilador (até 1,8 bit num bloco; a média não muda): sem `-ffast-math`, esta versão e a de laboratório
 dão valores idênticos nos 6.480 blocos.
 
+## 16. Dano curto no começo do quadro: a prova pelo resto limpo (2026-12-31)
+
+**O que é:** `tools/lab/zona.py`, para P e B em que o bloco ruim só pega o começo. Testa **todas** as combinações de trocas em bits suspeitos (`RASTREIO.md`, "A chave da memória") e lê o
+quadro até o fim com cada uma. Quem prova é o resto limpo: leitura errada morre nele. Não usa juiz de imagem nem de símbolos, e por isso serve com as referências quebradas.
+
+```bash
+python tools/lab/guia_pb.py lista                 # os quadros como estão hoje, em logs/guia/pb/
+python tools/lab/zona.py confere                  # as provas (~25 s)
+python tools/lab/zona.py controle 7 2             # 2 quadros íntegros com 7 erros plantados
+python tools/lab/zona.py busca 2792 0 9           # o quadro do filme, até 9 trocas (~20 s)
+```
+
+| teste | leituras | resultado |
+|---|---|---|
+| 5 B íntegros, 6 a 8 erros plantados em 307 bits, 46 a 52 suspeitos | 490 milhões | a certa volta nos 5, e é a única de menos trocas |
+| os mesmos, com uma troca a mais que a certa | (incluídas) | em 2 dos 5 fecham também 1 ou 2 leituras com uma troca a mais |
+| **2792**, até 9 trocas | 67,6 milhões | **uma fecha, com 8 trocas** |
+| 2792 com 49 bits sorteados no lugar dos suspeitos, 18 listas, até 8 trocas | 177 milhões | nenhuma fecha |
+| 2792 já com as 8, mexendo em 1 ou 2 bits quaisquer do trecho | 22.958 | nenhuma fecha |
+| **765**, até 10 trocas | 1,67 bilhão | nenhuma fecha |
+
+- **Limites:** só acha o que está todo em bit suspeito, e o preço cresce umas 4 vezes por troca nessa altura. Com 49 suspeitos, o esperado é 10,7 trocas. Os casos com troca fora dos
+  suspeitos ou acima do teto foram pulados no controle; não contam como acerto.
+- **Fechar não é imagem boa:** a sintaxe não depende das referências, mas a imagem sim.
+- **Peça mexida:** o `leitor_pb.h` ganhou o `POR_FIO`, vazio para quem não o liga; o `leitor_pb.c` dá a mesma saída.
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em

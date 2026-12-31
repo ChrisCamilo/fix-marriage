@@ -3135,8 +3135,27 @@ nem as 17 linhas sem fase segura. Que a causa seja a célula de 3 bits é deduç
 
 **O que ela reabre.** As buscas encerradas nesta página foram feitas sem a chave. Com ela, k trocas em n bits custam perto de k em 0,16 n: 4 trocas ficam ~1.500 vezes mais baratas.
 - *Quadros com poucos bytes ruins* são os primeiros candidatos, porque o fim limpo do quadro serve de prova: **765** (416 bits em bloco ruim, 68 suspeitos) e **2792** (416 e 64); depois 1526,
-  1347 e 2726. Ainda não rodados.
+  1347 e 2726. **O 2792 fechou com 8 trocas; o 765, não, até 10** (logo abaixo). Os outros três não foram rodados.
 - *A fileira 54 do quadro 13*, com a busca nova (`LABORATORIO.md` §15). Ainda não rodada.
+
+### 765 e 2792 com a chave: o 2792 fecha (2026-12-31)
+
+Todas as combinações de trocas nos 49 bits suspeitos de cada um (bits 93 a 400 do RBSP), com `tools/lab/zona.py`. Provas e controles: `LABORATORIO.md` §16.
+
+| quadro | trocas testadas | leituras | resultado |
+|---|---|---|---|
+| **2792** | até 9 | 67,6 milhões | **uma fecha**: bits 101, 144, 173, 179, 218, 298, 344 e 357 |
+| 765 | até 10 | 1,67 bilhão | nenhuma |
+
+- **2792:** lê os 8.160 MBs e o bit de parada cai no lugar. O FFmpeg, que não entrou na busca, vai do MB 965 ao 8.160, e nenhum outro quadro muda no `mapa`. Nenhum escape
+  proibido aparece. Com listas sorteadas de 49 bits, nada fecha. São 8 trocas em 49 suspeitos (16%; o esperado era 22%, 10,7 com desvio de 2,9).
+- **Não melhora a imagem hoje:** o IDR 2786, de que ele depende, para no MB 976. É conserto de bits, não de cena.
+- **Não está no `patches.txt`:** a decisão é do usuário. O tipo "fecho pela sintaxe" do `AGENTS.md` §3 só foi aprovado para o 336.
+- **765, não repetir até 10.** A chance de o caso caber em 10 trocas, todas em suspeito, era de uns 33%. Com 11 trocas são uns 4 bilhões de leituras a mais, ~20 min.
+- **Isto confirma a chave por um caminho novo:** ela saiu das trocas já conhecidas, e aqui apontou 8 que ninguém conhecia.
+
+**Que outros cabem?** Dos 2.455 quebrados, 1.842 têm a chave em todo o trecho ruim. Os de menos suspeitos: 2792 (64), 2726 (67, no fim do quadro), 765 (68), 1526 (114), 1347 (148), 3013 (159, no
+fim), 183 (180), 2834 (226). Do 1526 em diante a busca completa não alcança: seriam 20 trocas ou mais, e só com um juiz podando no caminho.
 
 ### Retomar a leitura no trecho limpo: reprovado no 2333 (2026-12-23)
 
@@ -3381,6 +3400,7 @@ bits, com uns 11 erros esperados a 3,5%.
 
 - **Controle:** em 4 de 4 B íntegros com 3 ou 4 erros plantados num trecho igual, só a combinação plantada fecha.
 - **A chance era pequena:** 4 erros ou menos em 307 bits é ~2% a 3,5% de dano, e ~26% a 2% de dano.
+- **Reaberta com a chave em 2026-12-31:** o 2792 fecha com 8 trocas ("765 e 2792 com a chave").
 - **Com 5 trocas** seriam ~5 bilhões de tentativas nos dois, uns 40 min. Não foi feito: nenhum dos dois daria imagem,
   porque a cadeia deles está quebrada. **Não repetir até 4.**
 - **Para rodar:** `ZONA=400 ./leitor_pb.exe busca <rbsp> 56 <qp> 1 0 <n0> <n1> 4 0 0`, com o rbsp do `guia_pb.py lista`.
