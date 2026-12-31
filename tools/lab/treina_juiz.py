@@ -4,6 +4,7 @@ uso (da raiz), nesta ordem: python tools/lab/treina_juiz.py exemplos        jane
                             python tools/lab/treina_juiz.py moldes          o desenho da parede esperado em cada janela (~2 min)
                             python tools/lab/treina_juiz.py treina [1 2 3]  as redes, uma por semente, ao mesmo tempo (~2 min)
                             python tools/lab/treina_juiz.py junta           grava o redes.bin
+                            python tools/lab/treina_juiz.py moldes44        os moldes da coluna 43 em diante, para o busca_chave.py (~10 s)
                             python tools/lab/treina_juiz.py confere         compara com o que esta em feixe13/
 
 Tudo sai em logs/lab/treino13/, que o git ignora: vem de imagem da familia. O `junta` nunca passa por cima do que ja esta em feixe13/; so
@@ -175,6 +176,11 @@ def lugares_da_busca():
     return L + [(53, c) for c in range(64, 119, 6)] + [(53, 73), (53, 115), (51, 70), (51, 73), (51, 112), (51, 115), (51, 118)]
 
 
+def moldes44():
+    """Os moldes que o busca_chave.py usa para comecar na coluna 43, onde comeca o dano: fileiras 49 a 54, coluna 43 e 44 em diante. Grava moldes44.npz ao lado das redes."""
+    L = [(f, c) for f in range(49, 55) for c in (43, *range(44, 119, 3))]; g, tem = faz_moldes(L, 999, .3); np.savez(os.path.join(F.PASTA, 'moldes44.npz'), rc=np.array([l for l, t in zip(L, tem) if t]), G=g[tem]); print('%d de %d lugares com molde' % (tem.sum(), len(L)))
+
+
 def moldes():
     """Grava molde.npz (para o treino) e moldes.npz (para a busca). Os do treino aceitam trecho liso, como no original; os da busca, nao."""
     t0 = time.time(); L = lugares_da_busca()
@@ -238,8 +244,8 @@ def main():
     if a[:1] == ['treina'] and not os.environ.get('TREINA_SO_ESTA'):      # um processo por semente, sempre com 5 nucleos: ver o topo
         amb = dict(os.environ, TREINA_SO_ESTA='1', OMP_NUM_THREADS='5', OPENBLAS_NUM_THREADS='5'); return max(x.wait() for x in [subprocess.Popen([sys.executable, os.path.abspath(__file__), 'treina', s], env=amb) for s in a[1:] or '123'])
     if a[:1] == ['treina']: treina(int(a[1])); return 0
-    if len(a) != 1 or a[0] not in ('exemplos', 'moldes', 'junta', 'confere'): print(__doc__); return 1
-    return {'exemplos': exemplos, 'moldes': moldes, 'junta': junta, 'confere': confere}[a[0]]() or 0
+    if len(a) != 1 or a[0] not in ('exemplos', 'moldes', 'moldes44', 'junta', 'confere'): print(__doc__); return 1
+    return {'exemplos': exemplos, 'moldes': moldes, 'moldes44': moldes44, 'junta': junta, 'confere': confere}[a[0]]() or 0
 
 
 if __name__ == '__main__': sys.exit(main())

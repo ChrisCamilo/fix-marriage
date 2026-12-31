@@ -1,11 +1,12 @@
 """juiz_forte.py -- uma rede sobre o juiz de simbolos, no quadro 13: o quanto ela separa a mais, e se a busca caberia com ela.
 
 uso (da raiz): python tools/lab/juiz_forte.py mede       treina nas fileiras 8 a 48 e mede nas 49 a 53, que a rede nao ve antes (~30 s)
+               python tools/lab/juiz_forte.py rede 54    os pesos para a busca, treinados so nas fileiras 8 a 53 (rede_54.bin, ~15 s)
                python tools/lab/juiz_forte.py largura    quantas hipoteses vivas a busca pediria, com o que o `mede` guardou (~3 s)
 
 A rede recebe os campos do campos_rede.h (a borda do bloco descontado o que ja se leu, luma e cor) e corrige o logito do simbolos.h. Sao 3 por
 classe de simbolo, 96 e 48 unidades, em numpy. Nas fileiras 49 a 53 ela preve o bloco inteiro e so depois aprende com ele, como faria numa busca.
-So mede: a busca ainda nao a usa. Tudo em logs/lab/juiz_forte/ (fora do git); usa ~1,2 GB, em 5 processos.
+O busca_chave.py --rede usa os pesos do `rede`, pelo rede_juiz.h. Tudo em logs/lab/juiz_forte/ (fora do git); usa ~1,2 GB, em 5 processos.
 """
 import os, subprocess, sys
 import numpy as np
@@ -80,10 +81,11 @@ def segue(P, X, o, y, mb, passo=1e-3, ritmo=.1):
     return z
 
 
-def parte(k):
-    """Treina e mede os grupos da parte k. Guarda o ganho por MB; imprime uma linha por grupo."""
+def parte(k, ate=0):
+    """Treina e mede os grupos da parte k. Guarda o ganho por MB; imprime uma linha por grupo. Com `ate`, so treina, ate a fileira anterior a ela, e guarda os pesos."""
     a = le_campos(); mb = a[:, 4].astype(int); sorte = np.random.default_rng(9).random(FIM + 1); nomes = list(GRUPOS); soma = np.zeros((FIM, 3))
     for nome in (nomes[i] for i in PARTES[k]):
+        if ate: guarda(nome, a, mb, sorte, ate*W); continue
         s = GRUPOS[nome](a[:, 1], a[:, 2]); g, m = a[s], mb[s]; t = m >= TESTE; v = (m >= 30*W) & ~t & (sorte[m] < .12); e = (m >= TREINO) & ~t & ~v; y, o, X = g[:, 0], g[:, 6], entradas(g)
         X = np.clip((X - X[e].mean(0))/(X[e].std(0) + 1e-3), -6, 6); z = sum(segue(treina(X[e], y[e], o[e], X[v], y[v], o[v], i), X[t], o[t], y[t], m[t]) for i in range(3))/3
         c = custo_cabac(g[t]); r = (c, c - bits(y[t], o[t]), c - bits(y[t], z)); print('%-12s %6d simbolos, %6.0f bits | juiz %5.1f%% | com a rede %5.1f%%' % (nome, t.sum(), c.sum(), 100*r[1].sum()/c.sum(), 100*r[2].sum()/c.sum()), flush=True)
@@ -91,12 +93,28 @@ def parte(k):
     np.save(os.path.join(PASTA, 'parte%d.npy' % k), soma)
 
 
+def guarda(nome, a, mb, sorte, fim):
+    """Treina 3 redes do grupo nas fileiras 8 ate o MB fim e grava media, desvio e pesos na ordem do rede_juiz.h."""
+    s = GRUPOS[nome](a[:, 1], a[:, 2]) & (mb >= TREINO) & (mb < fim); g, m = a[s], mb[s]; v = (m >= 30*W) & (sorte[m] < .12); e = ~v; y, o, X = g[:, 0], g[:, 6], entradas(g); me, de = X[e].mean(0), X[e].std(0) + 1e-3; X = np.clip((X - me)/de, -6, 6)
+    r = [me, de]
+    for i in range(3): r += treina(X[e], y[e], o[e], X[v], y[v], o[v], i)
+    np.concatenate([np.ravel(x) for x in r]).astype(np.float32).tofile(os.path.join(PASTA, 'grupo%d.f' % list(GRUPOS).index(nome)))
+
+
+def rede(ate):
+    """Os pesos dos 10 grupos num arquivo so. Precisa do campos.f, que o `mede` faz."""
+    reparte(str(ate)); f = os.path.join(PASTA, 'rede_%d.bin' % ate); open(f, 'wb').write(b''.join(open(os.path.join(PASTA, 'grupo%d.f' % k), 'rb').read() for k in range(len(GRUPOS)))); print(f)
+
+
+def reparte(*x):
+    p = [subprocess.Popen([sys.executable, os.path.abspath(__file__), 'parte', str(k), *x], env=dict(os.environ, OMP_NUM_THREADS='2', OPENBLAS_NUM_THREADS='2')) for k in range(len(PARTES))]
+    if any([x.wait() for x in p]): raise SystemExit('uma parte falhou')
+
+
 def mede():
     os.makedirs(PASTA, exist_ok=True); fita = F.Fita(); sim = BC.compila(); f = os.path.join(PASTA, '13.rbsp'); open(f, 'wb').write(fita.rbsp)
     subprocess.run([sim, 'mede', fita.refs, f, *fita.slice, fita.pesos, str(FIM)], env=dict(os.environ, TIRA=os.path.join(PASTA, 'campos.f')), check=True, capture_output=True)
-    p = [subprocess.Popen([sys.executable, os.path.abspath(__file__), 'parte', str(k)], env=dict(os.environ, OMP_NUM_THREADS='2', OPENBLAS_NUM_THREADS='2')) for k in range(len(PARTES))]
-    if any([x.wait() for x in p]): raise SystemExit('uma parte falhou')
-    s = junta(); c, j, r = s.sum(0); canto = np.arange(FIM) % W < 15; print('fileiras 49 a 53, por bit: juiz %.3f, com a rede %.3f | so nas colunas 0 a 14: %.3f, %.3f' % (j/c, r/c, *(s[canto].sum(0)[1:]/s[canto].sum(0)[0])))
+    reparte(); s = junta(); c, j, r = s.sum(0); canto = np.arange(FIM) % W < 15; print('fileiras 49 a 53, por bit: juiz %.3f, com a rede %.3f | so nas colunas 0 a 14: %.3f, %.3f' % (j/c, r/c, *(s[canto].sum(0)[1:]/s[canto].sum(0)[0])))
 
 
 def junta(): return sum(np.load(os.path.join(PASTA, 'parte%d.npy' % k)) for k in range(len(PARTES)))
@@ -121,6 +139,7 @@ def largura(sorteios=400):
 if __name__ == '__main__':
     os.chdir(caminhos.RAIZ); a = sys.argv[1:]
     if a[:1] == ['mede']: mede()
-    elif a[:1] == ['parte']: parte(int(a[1]))
+    elif a[:1] == ['parte']: parte(*map(int, a[1:]))
+    elif a[:1] == ['rede'] and a[1:]: rede(int(a[1]))
     elif a[:1] == ['largura']: largura()
     else: sys.exit(__doc__)

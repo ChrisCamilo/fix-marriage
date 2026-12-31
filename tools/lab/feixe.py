@@ -37,7 +37,7 @@ import f11, reconstroi_faixa as RF
 
 PASTA = os.path.join(caminhos.RAIZ, 'logs', 'lab', 'feixe13')
 QUADRO, FILEIRA, COLUNA = 13, 54, 49              # a busca comeca no MB 49 da fileira 54
-INI = 246848                                      # o bit 0 do trecho: o fim do MB 43 da fileira 54, onde o dano comeca
+INI = 246848                                      # o bit 0 do trecho, onde o dano comeca: DENTRO do MB 43 da fileira 54, que vai do -37 ao 23
 PRECO = math.log(.035/.965)                       # por troca
 PARTES = 8                                        # pedacos de um bloco com 3 trocas: fixo, porque a peneira escolhe em cada pedaco
 CONTROLES = [(53, 49), (51, 49), (50, 48), (52, 47), (53, 70), (51, 70)]    # (fileira, 1o bloco)

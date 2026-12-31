@@ -26,7 +26,8 @@
  *                 na hora de peneirar (negativo)
  *        suspeitos  um byte por bit do RBSP (e folga depois): 1 = a chave da memoria diz que ele pode estar trocado
  *                 (tools/medidas/chave_flash.py). Com ele `trocas` nao vale: testa conjuntos de ate 12 trocas do mais provavel para o
- *                 menos, em faixas de custo. cs cf: custo da troca em bit suspeito e fora; para em `leituras` ou no custo `custo`.
+ *                 menos, em faixas de custo. cs cf: custo da troca em bit suspeito e fora; para em `leituras`, no custo `custo` ou
+ *                 em 40 tentativas por leitura pedida.
  *                 A saida passa a 56 bytes por registro: int32 t[12]. O busca_chave.py e quem usa
  *        imprime  leituras_validas impressao
  *        codigos  0 certo; 2 arquivo ruim; 3 a hipotese morre antes do bloco; 7 repetida
@@ -269,7 +270,8 @@ static P le_com(int n, int *o) { P w = no_bloco; troca.n = n; tr = &troca; le_co
 
 typedef struct { int n, bits, t[MAXT]; float z; } Leitura;             /* trocas, bits lidos, onde (menos ini) e a nota */
 static Leitura *fila; static long nfila, cabem; static float peneira, preco;    /* o que espera a peneira */
-static uint8_t *suspeito; static float custo_sus, custo_fora, faixa_de, faixa_ate; static long max_leituras;      /* a busca pela chave */
+static uint8_t *suspeito; static float custo_sus, custo_fora, faixa_de, faixa_ate; static long max_leituras, tentativas;      /* a busca pela chave */
+#define TETO 40                                                         /* tentativas por leitura pedida: ha hipotese em que quase tudo morre */
 #define PASSAM 1000                                                     /* a peneira deixa passar pelo menos estas */
 
 /* Grava uma leitura da busca pela chave, com MAXT trocas. Fica fora do escreve() de proposito: com as duas gravacoes numa funcao, o
@@ -319,8 +321,8 @@ static void peneira_fila(void) {
  * Sem a chave, so segue as da sua parte (ver o uso). Devolve nada. */
 static void escolhe(int d, int n, float custo) {
     int o[NSINT], chave = n < 0;
-    if (chave ? custo > faixa_de && custo <= faixa_ate : d == n) julga(d);
-    if (chave ? d == MAXT || validas >= max_leituras || custo + custo_sus > faixa_ate : d == n) return;
+    if (chave ? custo > faixa_de && custo <= faixa_ate : d == n) { tentativas++; julga(d); }
+    if (chave ? d == MAXT || validas >= max_leituras || tentativas >= TETO*max_leituras || custo + custo_sus > faixa_ate : d == n) return;
     long l = le_com(d, o).pos; if (l > fim) l = fim;
     for (long t = d ? troca.t[d - 1] + 1 : ini; t < l; t++) {
         float c = chave ? custo + (suspeito[t] ? custo_sus : custo_fora) : 0;
