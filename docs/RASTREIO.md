@@ -3150,7 +3150,7 @@ Todas as combinações de trocas nos 49 bits suspeitos de cada um (bits 93 a 400
 - **2792:** lê os 8.160 MBs e o bit de parada cai no lugar. O FFmpeg, que não entrou na busca, vai do MB 965 ao 8.160, e nenhum outro quadro muda no `mapa`. Nenhum escape
   proibido aparece. Com listas sorteadas de 49 bits, nada fecha. São 8 trocas em 49 suspeitos (16%; o esperado era 22%, 10,7 com desvio de 2,9).
 - **Não melhora a imagem hoje:** o IDR 2786, de que ele depende, para no MB 976. É conserto de bits, não de cena.
-- **Não está no `patches.txt`:** a decisão é do usuário. O tipo "fecho pela sintaxe" do `AGENTS.md` §3 só foi aprovado para o 336.
+- **Entrou no `patches.txt`** em 2026-12-31, aprovado pelo usuário (`data/lotes/patches_fecho.txt`).
 - **765, não repetir até 10.** A chance de o caso caber em 10 trocas, todas em suspeito, era de uns 33%. Com 11 trocas são uns 4 bilhões de leituras a mais, ~20 min.
 - **Isto confirma a chave por um caminho novo:** ela saiu das trocas já conhecidas, e aqui apontou 8 que ninguém conhecia.
 

@@ -287,7 +287,7 @@ lugar. **O push é sempre do usuário** — o agente faz os commits e nunca roda
 ficam fora do versionamento (ver `.gitignore`); a integridade do original é
 conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 
-**Composição do `patches.txt` — 10.779 linhas:**
+**Composição do `patches.txt` — 10.787 linhas:**
 
 | faixa | quantas | o que é |
 |---|---|---|
@@ -318,6 +318,7 @@ conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 | 6586–6596 | 11 | **os cabeçalhos do 3207, do 3213 e do 2777** (2026-12-23), com a saída de 6 linhas erradas. O 3207 e o 2777 são B que uma determinística lia como P (armadilha 63); o 3207, contado como referência, adiantou em 1 o `frame_num` esperado dos seguintes, e a varredura errou o 3208 e o 3213. No 3208 bastou a retirada. `mapa`: 3207 de 100 a 855, 2777 de 350 a 394, nada mais muda; `serie` 165 igual; nenhuma imagem nova. Também em `data/lotes/patches_irmaos.txt` |
 | 6597–10576 | 3.980 | **as tabelas do áudio no `moov`** (2026-12-30, `tools/arquivo/tabelas_audio.py`), todas no bloco ruim de 36.864 a 53.248: 293 do `stsc` remontado inteiro (248 entradas, fecha no byte exato), 5 do cabeçalho do `stsz`, 2.702 de tamanhos lidos no próprio AAC, 6 pela soma exata do chunk e 974 zeros obrigatórios pela norma. Controle na parte limpa: 1.129 de 1.129 tamanhos e 1.692 de 1.692 bytes do `stsc`. `mapa` idêntico, `serie` 165 igual, `reparado.mp4` idêntico: **não muda som nem imagem**. Também em `data/lotes/patches_audio.txt` |
 | 10577–10779 | 203 | **o começo do cabeçalho de P e B pelo `ctts`** (2026-12-30, `tools/cabecalho/inicio_ctts.py`), 116 quadros, com a saída de 20 linhas erradas (10 determinísticas do `slice_type`, armadilha 63, e 10 do lote dos irmãos). A ordem de exibição, em bytes limpos, fixa o tipo, o `frame_num` e o POC, e com eles os 31 primeiros bits do NAL; uma linha passa disso, a `53276505 6` do 1613, pelo irmão 1614. Controle: 981 de 981 P e B inteiros iguais ao previsto. `mapa`: 22 quadros andam, 6 já quebrados recuam, inteiros 988 → 990; `serie` 165, saída idêntica; **nenhuma imagem boa nova**. Também em `data/lotes/patches_ctts.txt` |
+| 10780–10787 | 8 | **o quadro 2792 lido até o fim** (2026-12-31, `tools/lab/zona.py`): a única combinação que fecha entre as 67,6 milhões de até 9 trocas nos bits que a memória pode ter trocado. `mapa`: só o 2792 muda (MB 965 → 8.160), inteiros 990 → 991; `serie` 165 igual. A imagem segue ruim: o IDR 2786 está quebrado. Também em `data/lotes/patches_fecho.txt` |
 
 **18 pares de linhas duplicadas** se cancelam de propósito (XOR duas vezes é
 identidade), desfazendo reparos que foram aceitos por engano. Conferido par a

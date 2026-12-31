@@ -95,11 +95,11 @@ static int modo_verify(int argc, char **argv) {
          * escapes antes da cena), e o que os irmaos de GOP provam no filme
          * inteiro (patches_irmaos, tools/cabecalho/varre_irmaos.py), e o que faz um
          * P ou B ler ate o fim exato dos dados com a cadeia ainda quebrada
-         * (patches_fecho, tools/buscas/pares_pb.py), e as tabelas do audio no moov
+         * (patches_fecho, tools/buscas/pares_pb.py e tools/lab/zona.py), e as tabelas do audio no moov
          * (patches_audio, tools/arquivo/tabelas_audio.py), que ficam fora de
          * qualquer quadro; e o comeco do cabecalho de P e B pelo ctts
          * (patches_ctts, tools/cabecalho/inicio_ctts.py). Das dezesseis listas
-         * juntas saem 9.430 pulados. */
+         * juntas saem 9.438 pulados. */
         const char *listas[16] = {
             getenv("DET") ? getenv("DET") : "data/lotes/deterministicos.txt",
             "data/lotes/patches_cabecalho.txt", "data/lotes/patches_cauda.txt",
