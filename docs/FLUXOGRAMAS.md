@@ -154,7 +154,7 @@ A força do juiz se mede em bits. Cada bit a mais corta pela metade as falsas qu
 | 3 | Cerca de 139 |
 | 5, o comum na fileira 54 | Dezenas de milhares |
 
-Por isso nenhum bit escolhido pelo juiz entrou no conserto até hoje. As linhas do `patches.txt` que tocam a imagem (6.799; outras 3.980 são das tabelas do áudio) vêm quase todas de CABAC
+Por isso nenhum bit escolhido pelo juiz entrou no conserto até hoje. As linhas do `patches.txt` que tocam a imagem (6.693; outras 3.980 são das tabelas do áudio) vêm quase todas de CABAC
 re-encoding e de outras contas exatas, comparadas com o que já se conhece.
 
 **Onde o filme está:** 168 dos 3.445 frames estão bons, 5,6 segundos de 115. A maior parte deles já estava intacta, e 3 foram

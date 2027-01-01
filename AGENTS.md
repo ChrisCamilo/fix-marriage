@@ -113,14 +113,15 @@ conclusões falsas neste projeto. As três que mais enganam:
 Não mexer no `weighted_pred_flag`: ele fica em 1.
 
 Depois de gerar patches novos, revalidar com `BASE_N=1338 ... verify`. Espera-se
-hoje **`0 válidos, 11 falsos, 9271 determinísticos pulados`** (os 502 de
+hoje **`0 válidos, 11 falsos, 9324 determinísticos pulados`** (os 502 de
 `data/lotes/deterministicos.txt`, os 812 de `data/lotes/patches_cabecalho.txt`, os 33 de
 `data/lotes/patches_cauda.txt`, os 308 de `data/lotes/patches_cauda_pb.txt`, os 873 de
 `data/lotes/patches_f11.txt`, os 943 de `data/lotes/patches_cabeca.txt`, os 406 de
 `data/lotes/patches_gemeos.txt`, os 325 de `data/lotes/patches_cabeca_b.txt`, os 48 de
 `data/lotes/patches_cabeca_f15.txt`, os 127 de `data/lotes/patches_cabeca_fis.txt`, os 13 de
 `data/lotes/patches_cabeca_gop29.txt`, os 15 de `data/lotes/patches_cabeca_gop58.txt`, os 674 de
-`data/lotes/patches_irmaos.txt`, os 9 de `data/lotes/patches_fecho.txt`, os 3.980 de `data/lotes/patches_audio.txt` e os 203 de `data/lotes/patches_ctts.txt`), e os 11 falsos são
+`data/lotes/patches_irmaos.txt`, os 9 de `data/lotes/patches_fecho.txt`, os 3.980 de `data/lotes/patches_audio.txt`, os 203 de `data/lotes/patches_ctts.txt` e os 53 de
+`data/lotes/patches_cabecalho_chave.txt`), e os 11 falsos são
 todos explicados — nenhum é patch ruim:
 
 | falsos | frames | leitura |

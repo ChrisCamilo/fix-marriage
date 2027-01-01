@@ -3232,7 +3232,7 @@ limpo do quadro. Como funciona e o que os controles deram: `LABORATORIO.md` §16
 - **Não repetir** com o mesmo juiz e os mesmos pisos. Cada 4 bits de piso custam de 4 a 16 vezes mais leituras.
 - **Dano só no fim do quadro (29 quadros, como 2726 e 3013): fora de alcance.** O caminho certo perde de 15 a 85 bits (mediana 48, em 28 controles), e não sobra resto limpo que prove.
 
-### Cabeçalhos de P e B pela chave: 53 bits propostos em 28 quadros (2026-12-31)
+### Cabeçalhos de P e B pela chave: 53 bits em 28 quadros (2026-12-31, aprovado pelo usuário em 2027-01-01)
 
 O 1347 e o 2834 não fechavam, e o cabeçalho deles era suspeito. Daí o `tools/cabecalho/cabecalho_chave.py`: monta todo cabeçalho possível (o tipo, o `frame_num` e o POC já vêm do `ctts`) e soma o custo das trocas pela chave, a distância do QP
 ao dos irmãos e o que falta para a tarja de cima sair pulada. Só vale se todas as trocas caem em suspeito e o segundo colocado custa 7 bits a mais.
@@ -3240,16 +3240,17 @@ ao dos irmãos e o que falta para a tarja de cima sair pulada. Só vale se todas
 | prova | resultado |
 |---|---|
 | 1.680 quadros sãos com erros plantados na proporção da chave | 377 acusados, **376 certos**; errou o 39; nenhum cabeçalho são acusado |
-| 681 cabeçalhos já consertados por outras vias, a partir do arquivo cru | 178 passam, 175 iguais aos de hoje; os outros são o 657 e o 2869, que estão na proposta, e o 2799, em dúvida |
+| 681 cabeçalhos já consertados por outras vias, a partir do arquivo cru | 178 passam, 175 iguais aos de hoje; os outros são o 657 e o 2869, que estão no lote, e o 2799, em dúvida |
 | suspeitos embaralhados, 6 sorteios | passam 1 ou 2; com a chave certa, 21 |
 | trechos dos quadros bons (0–13, 2333–2366 e 3319–3444) | imagens idênticas byte a byte |
+| `serie` do filme inteiro, antes e depois | 165, os mesmos quadros |
 | sequências proibidas | nenhuma nova |
 
-- **Dos 28**, 10 têm hoje cabeçalho inválido e 18 têm um válido e errado. Em 295, 353, 657 e 1946 só o sinal do QP está trocado (5 no lugar de −5).
+- **Dos 28**, 10 tinham cabeçalho inválido e 18 tinham um válido e errado. Em 295, 353, 657 e 1946 só o sinal do QP estava trocado (5 no lugar de −5).
 - **No `mapa`**, 11 avançam, 10 não mudam e 7 recuam (295, 353, 657, 1100, 1340, 1708 e 1946). Os que recuam liam com o QP errado: o MB mais longe era leitura sem sentido.
 - **Não traz imagem:** o corpo desses quadros segue danificado.
 - **Ficam de fora** 69 dos 90 P e B com cabeçalho inválido ou fora do padrão (16 sem a chave, 53 sem solução clara), entre eles o 2834 (pede troca fora dos suspeitos). O 1347 é válido, mas empata entre QP 20 e 22.
-- **Ainda é proposta.** Não entrou no `patches.txt`; refazer com `cabecalho_chave.py lista`.
+- **Aplicado em 2027-01-01** (`data/lotes/patches_cabecalho_chave.txt`). Com o lote, `cabecalho_chave.py lista` não aponta mais nada: a via está esgotada com a chave de hoje.
 
 ### IDR 2786: fora de alcance, com a chave e com o juiz de símbolos (2026-12-31, pedido do usuário)
 

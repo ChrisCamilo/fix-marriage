@@ -240,14 +240,15 @@ raiz/                   só o que todo comando cita, e o que nunca se move
     original/
       CHECKSUMS.txt     SHA-256 do original, para detectar novo bit-rot nele
     lotes/              o que JÁ ENTROU no patches.txt, linha a linha, um
-                        arquivo por lote -- as 16 listas que o verify pula:
+                        arquivo por lote -- as 17 listas que o verify pula:
                         deterministicos.txt, patches_cabecalho.txt,
                         patches_cauda.txt, patches_cauda_pb.txt,
                         patches_f11.txt, patches_cabeca.txt e os
                         patches_cabeca_{b,f15,fis,gop29,gop58}.txt,
                         patches_gemeos.txt, patches_irmaos.txt,
                         patches_fecho.txt, patches_audio.txt,
-                        patches_ctts.txt; e o
+                        patches_ctts.txt,
+                        patches_cabecalho_chave.txt; e o
                         cauda_auditoria.txt (as 32 caudas que saíram)
     propostas/          candidatos -- NÃO são patches, cada um traz sua
                         condição de promoção escrita: cabecalho_slice.txt,
@@ -297,7 +298,7 @@ lugar. **O push é sempre do usuário** — o agente faz os commits e nunca roda
 ficam fora do versionamento (ver `.gitignore`); a integridade do original é
 conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 
-**Composição do `patches.txt` — 10.620 linhas:**
+**Composição do `patches.txt` — 10.673 linhas:**
 
 | faixa | quantas | o que é |
 |---|---|---|
@@ -329,6 +330,7 @@ conferida com `sha256sum -c data/original/CHECKSUMS.txt`.
 | 6430–10409 | 3.980 | **as tabelas do áudio no `moov`** (2026-12-30, `tools/arquivo/tabelas_audio.py`), todas no bloco ruim de 36.864 a 53.248: 293 do `stsc` remontado inteiro (248 entradas, fecha no byte exato), 5 do cabeçalho do `stsz`, 2.702 de tamanhos lidos no próprio AAC, 6 pela soma exata do chunk e 974 zeros obrigatórios pela norma. Controle na parte limpa: 1.129 de 1.129 tamanhos e 1.692 de 1.692 bytes do `stsc`. `mapa` idêntico, `serie` 165 igual, `reparado.mp4` idêntico: **não muda som nem imagem**. Também em `data/lotes/patches_audio.txt` |
 | 10410–10612 | 203 | **o começo do cabeçalho de P e B pelo `ctts`** (2026-12-30, `tools/cabecalho/inicio_ctts.py`), 116 quadros, com a saída de 20 linhas erradas (10 determinísticas do `slice_type`, armadilha 63, e 10 do lote dos irmãos). A ordem de exibição, em bytes limpos, fixa o tipo, o `frame_num` e o POC, e com eles os 31 primeiros bits do NAL; uma linha passa disso, a `53276505 6` do 1613, pelo irmão 1614. Controle: 981 de 981 P e B inteiros iguais ao previsto. `mapa`: 22 quadros andam, 6 já quebrados recuam, inteiros 988 → 990; `serie` 165, saída idêntica; **nenhuma imagem boa nova**. Também em `data/lotes/patches_ctts.txt` |
 | 10613–10620 | 8 | **o quadro 2792 lido até o fim** (2026-12-31, `tools/lab/zona.py`): a única combinação que fecha entre as 67,6 milhões de até 9 trocas nos bits que a memória pode ter trocado. `mapa`: só o 2792 muda (MB 965 → 8.160), inteiros 990 → 991; `serie` 165 igual. A imagem segue ruim: o IDR 2786 está quebrado. Também em `data/lotes/patches_fecho.txt` |
+| 10621–10673 | 53 | **o resto do cabeçalho de 28 P e B pela chave da memória** (2027-01-01, `tools/cabecalho/cabecalho_chave.py`): o n0, o n1 e o QP, com todas as trocas em bit suspeito, 7 bits de folga para o segundo colocado e a tarja de cima pulada. Controle: 376 certos de 377 acusados em 1.680 quadros sãos com dano plantado, nenhum são acusado. `mapa`: 11 avançam (5 que não tinham imagem passam a sair), 10 não mudam e 7 já quebrados recuam, porque eram lidos com o QP errado; inteiros 991 igual; `serie` 165 igual; **nenhuma imagem boa nova**. Também em `data/lotes/patches_cabecalho_chave.txt` |
 
 **18 pares de linhas duplicadas** se cancelam de propósito (XOR duas vezes é
 identidade), desfazendo reparos que foram aceitos por engano. Conferido par a
