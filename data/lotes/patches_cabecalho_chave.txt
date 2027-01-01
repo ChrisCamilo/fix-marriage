@@ -1,0 +1,87 @@
+# patches_cabecalho_chave.txt -- o resto do cabecalho de P e B (n0, n1, QP, deblocking) pela chave da memoria
+# (tools/cabecalho/cabecalho_chave.py lista). Tipo, frame_num e POC ja vem do ctts. O verify pula.
+# Aprovado pelo usuario em 2027-01-01: 53 linhas em 28 quadros, as ultimas do patches.txt (10.621 a 10.673 no dia).
+# Condicao: todas as trocas em bit suspeito, segundo colocado 7 bits ou mais atras, tarja de cima pulada (custo ate 3,7).
+# Controle: 1.680 quadros saos com dano plantado, 376 certos de 377 acusados, nenhum sao acusado; com suspeitos sorteados
+# passam 1 ou 2 quadros, contra 21 com a chave certa. Nenhuma imagem boa nova: o corpo desses quadros segue danificado.
+# 102 B: hoje QP 1, n 2/3, deblock (0, 1, 3); certo QP 5, n 2/3; irmaos [2, 2, -4, 1]; folga 12.1; tarja 0.0
+4516700 4
+4516701 6
+# 178 P: hoje QP -7, n 3/0, deblock (0, -1, -1); certo QP -6, n 3/0; irmaos [-5, -6, -5]; folga 9.0; tarja 0.0
+6782687 7
+# 295 B: hoje QP 5, n 2/3, deblock (0, -1, -1); certo QP -5, n 2/3; irmaos [-5, -5, -5]; folga 7.2; tarja 0.0
+10558814 7
+# 324 P: hoje invalido; certo QP -6, n 1/0; irmaos [-7, -8, -8]; folga 10.3; tarja 0.0
+11649874 7
+11649874 3
+11649875 2
+# 353 P: hoje QP 8, n 1/0, deblock (0, -1, -1); certo QP -8, n 1/0; irmaos [-10, -9, -10]; folga 8.2; tarja 1.8
+12479432 7
+# 405 B: hoje QP -9, n 2/3, deblock (0, -2, 0); certo QP -9, n 2/3; irmaos [-9, -9, -10]; folga 10.8; tarja 0.0
+14493532 2
+# 533 B: hoje invalido; certo QP -9, n 2/3; irmaos [-9, -9, -8, -9]; folga 9.5; tarja 0.0
+20006878 5
+20006878 0
+# 657 B: hoje QP 4, n 2/3, deblock (0, -1, -1); certo QP -4, n 2/3; irmaos [-4, -3, -4]; folga 7.2; tarja 1.8
+24620193 7
+# 666 B: hoje QP -4, n 3/2, deblock (0, -1, -1); certo QP -4, n 2/3; irmaos [-4, 5, -4, -4]; folga 9.0; tarja 3.7
+24816614 4
+24816614 1
+# 781 B: hoje invalido; certo QP -6, n 2/3; irmaos [-6, -5, -6]; folga 10.8; tarja 0.0
+29041135 0
+29041137 1
+# 868 B: hoje QP -5, n 2/3, deblock (0, -1, 1); certo QP -5, n 2/3; irmaos [-5, -4, -5]; folga 7.7; tarja 1.8
+31054118 0
+# 1100 B: hoje QP -3, n 2/3, deblock (0, -1, -1); certo QP -2, n 2/3; irmaos [-2, -2, -2, -2]; folga 9.0; tarja 0.0
+37653926 2
+# 1109 B: hoje invalido; certo QP -3, n 1/2; irmaos [-3, -4, -4]; folga 10.8; tarja 1.8
+37889748 6
+37889748 2
+37889750 2
+# 1340 B: hoje QP 3, n 2/3, deblock (0, 0, 0); certo QP -5, n 2/3; irmaos [-5, -5, -4, -6]; folga 9.5; tarja 0.0
+45169162 3
+45169163 5
+45169163 2
+# 1415 B: hoje QP -4, n 1/1, deblock (2, -1, -1); certo QP -2, n 2/3; irmaos [-2, -2, -1, -2]; folga 13.4; tarja 0.0
+47725610 6
+47725610 1
+# 1457 B: hoje invalido; certo QP -3, n 2/3; irmaos [-3, -3, -3]; folga 10.8; tarja 1.8
+48753961 7
+48753961 5
+48753961 0
+# 1498 B: hoje invalido; certo QP -2, n 1/2; irmaos [-2, -2, -3]; folga 14.7; tarja 0.0
+49790450 3
+# 1628 B: hoje QP -1, n 1/2, deblock (0, 0, 0); certo QP -3, n 1/2; irmaos [-3, -3, -3]; folga 10.8; tarja 0.0
+53722301 6
+53722301 1
+# 1635 B: hoje QP -4, n 2/3, deblock (0, -1, 0); certo QP -4, n 2/3; irmaos [-4, -3, -4]; folga 10.8; tarja 1.8
+53913557 2
+# 1708 B: hoje QP 3, n 14/2, deblock (1, None, None); certo QP -4, n 2/3; irmaos [-4, -4, -3, -5]; folga 11.3; tarja 0.0
+56717036 5
+56717036 3
+56717038 4
+# 1772 B: hoje QP -13, n 1/2, deblock (2, 0, -1); certo QP -2, n 1/2; irmaos [-4, -1, -4, -1]; folga 9.5; tarja 1.8
+59320200 5
+59320201 2
+# 1851 B: hoje invalido; certo QP -3, n 2/3; irmaos [3, -3, -3]; folga 9.5; tarja 0.0
+60895808 7
+60895808 1
+# 1946 B: hoje QP 8, n 2/3, deblock (0, -1, -1); certo QP -8, n 2/3; irmaos [-8, -8, -8]; folga 7.2; tarja 0.0
+64085464 5
+# 2779 B: hoje QP -10, n 3/3, deblock (0, -1, 1); certo QP -10, n 2/3; irmaos [-10, -9, -10]; folga 10.8; tarja 0.0
+92761624 4
+92761627 6
+# 2784 B: hoje invalido; certo QP -11, n 2/3; irmaos [-11, -11, -10]; folga 9.5; tarja 0.0
+93055824 1
+93055827 0
+# 2869 B: hoje QP -12, n 2/3, deblock (0, -1, -1); certo QP -8, n 2/3; irmaos [-8, -6, -8]; folga 12.9; tarja 0.0
+96210462 0
+# 2951 P: hoje invalido; certo QP -10, n 3/0; irmaos [-9, -11, -7, -11]; folga 15.9; tarja 1.8
+99545658 7
+99545661 1
+# 3136 B: hoje invalido; certo QP -1, n 2/3; irmaos [-1, -1, -1]; folga 12.1; tarja 1.8
+106089849 0
+106089850 3
+106089850 0
+106089852 5
+106089852 3
