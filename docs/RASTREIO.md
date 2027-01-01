@@ -3310,6 +3310,39 @@ segura em 100%. A dúvida é de 0,129 bit por bit; o juiz ensinado dá **0,104**
 
 Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
 
+### Fileira 54 do quadro 13: quanto crer em cada troca (2027-01-01, pedido do usuário)
+
+`python tools/lab/busca_chave.py confianca logs/hipoteses_q13/chave54_refeita.pkl 84` (1 s, com os controles salvos). **Nada foi ao `patches.txt`.**
+
+**A regra:** subida = quanto a nota ainda cresceu depois de um bloco, até o ponto de parada. Quando a busca perde o caminho, a nota para de crescer; só o caminho certo continua somando. Medida em 35 trechos com erros plantados (fileiras 49 a 53,
+até 32 blocos seguidos), em todo ponto de parada:
+
+| subida | blocos | exatos (nada a mais nem a menos) | trocas certas | trechos | com algum bloco errado |
+|---|---|---|---|---|---|
+| abaixo de 2 | 1.353 | 8,0% | 38,0% | 35 | 34 |
+| 2 a 5 | 564 | 60,5% | 84,0% | 35 | 29 |
+| 5 a 10 | 613 | 92,7% | 96,4% | 30 | 15 |
+| 10 a 15 | 468 | 97,2% | 97,6% | 28 | 4 |
+| 15 a 20 | 314 | 97,5% | 98,9% | 19 | 3 |
+| 20 a 30 | 586 | 99,7% | 99,8% | 17 | 1 |
+| 30 ou mais | 1.123 | 100% | 100% | 13 | 0 |
+
+**Na fileira 54** (a 1ª do bloco 84, nota 139,4, 68 trocas):
+
+| blocos | trocas | subida | leitura |
+|---|---|---|---|
+| 43 a 74 | 44 | 20 a 141 | firme |
+| 75 a 77 | 8 | 16 a 19 | muito provável |
+| 78 e 79 | 4 | 12 e 13 | provável |
+| 80 a 83 | 9 | 2 a 6 | duvidosa |
+| 84 | 3 | nenhuma | não usar (as três têm 20 a 33% do peso das vivas) |
+
+- **Corrige "firme do 43 ao 82" e "sinal provado até o 84", abaixo:** o caminho pode ser real até lá, mas bloco a bloco só se pode confiar até o 77.
+- **Os blocos de uma mesma busca andam juntos.** Conta mais o número de trechos: com 20 ou mais, 1 de 17 teve bloco errado, em 2 dos pontos de parada.
+- **O número de trocas bate:** a página é de linha ímpar da memória, que falha menos (22,4%). Espera-se 72 ± 8 trocas em 394 suspeitos, e a busca usa 67. A única fora dos suspeitos (bit 1886, bloco 75) não pesa contra: com subida de 5 ou mais, as
+  72 desse tipo nos controles estavam certas.
+- **Os controles não são iguais à 54:** usaram de 120 a 1.000 vagas contra as 1.000 dela, e fileiras vizinhas do mesmo quadro. Trecho limpo depois do dano, que seria a prova, não há.
+
 ### Fileira 54 do quadro 13: a parede aparece até o bloco 82 (2026-12-31, pedido do usuário)
 
 **Hipótese muito forte, não prova; nada foi ao `patches.txt`.** `busca_chave.py fileira54` com a chave corrigida (abaixo): 400 vagas e 60 mil leituras até o 53, depois 1.000 vagas e 20 mil leituras (~50 s por bloco).

@@ -890,6 +890,9 @@ dos anteriores; então a nota até t é exata (o `confere` prova: diferença aba
 - Na fileira 54, 5 mil guiadas acham o caminho nos blocos 84 a 88 com as mesmas notas de 100 mil. Um bloco com 600 vagas leva 17 s; antes, 1.000 vagas levavam ~50 s.
 - O que ainda se perde é por nota ruim da certa num bloco, não por falta dela na lista.
 
+**Quanto crer em cada troca** (2027-01-01, `busca_chave.py confianca`): a subida da nota depois do bloco separa o certo do errado. Com 20 pontos ou mais, 1.707 de 1.709 blocos dos controles estão exatos; com menos de 2, 8%. Serve para qualquer saída
+da busca com `--rede --fora`. Controles novos entram na conta sozinhos; rodar com `--desiste 12` para não gastar tempo depois que a certa some. Tabela no `RASTREIO.md`, "quanto crer em cada troca".
+
 **Ensinar o juiz com a parede: ganho pequeno, fora do código** (mesmo dia; fileiras 49 a 53, colunas 55 em diante, por bit; roteiros em `logs/lab/estampa/`).
 
 | rede | sem estampa | com estampa |
