@@ -248,6 +248,7 @@ sub:            lis[i] = SBL[q]; forma[i] = SBF[q]; if ((!q && (HABITO & R_SUBDI
             }
         }
     }
+    if (!TB) memcpy(e_v, u, sizeof u);               /* ja aqui: quem da nota ao comeco de uma leitura que morre no residuo precisa deles */
     m.direto = dir;
     if (!m.i16) {
         for (int b8 = 0; b8 < 4; b8++) { int x = b8&1, y = b8>>1;

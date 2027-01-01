@@ -34,6 +34,9 @@ static P s; static Modos md; static signed char modo[16];
 
 /* Le e monta o MB de s; os vizinhos so mudam no guarda_modos(). Devolve 0 se a leitura morre. */
 static int proximo(void) { int mb = s.mb; nev = 0; limpa_mb(); le_mb(&s); return !s.morto && monta(mb, &md, modo); }
+/* A leitura de s morreu: deixa pronto o que se leu antes, para a nota. O residuo so se monta com tipo e vetores ja lidos; se a montagem falha, ficam so os
+ * simbolos de antes dele. Devolve 0 se nao sobrou simbolo. */
+static int metade(int mb) { int r = 0; while (r < nev && ev[r].c < 88) r++; if (r < nev && !monta(mb, &md, modo)) nev = r; return nev > 0; }
 /* O que o leitor ainda lembra do ultimo bloco com residuo entra nos campos dos simbolos sem bloco. Tem de ser o do MB anterior, como no treino, e nao o
  * da ultima leitura tentada (ate 2027-01-01 era, e a nota da rede dependia da ordem das leituras). resta() guarda; volta() poe o leitor em q com ele. */
 typedef struct { int b, t, n, p[16], maior, ult; } Resto; static Resto r0, raqui;
@@ -86,7 +89,8 @@ static void escolhe(int d, float custo) {
 }
 /* ---- a lista guiada: os comecos mais promissores primeiro ----
  * Uma leitura e a mesma com mais uma troca no bit t sao iguais ate t, e a nota de um simbolo so depende dos anteriores: o ganho ate t e exato.
- * Se a leitura-mae morre, a nota dela depois da ultima troca se estima em -0,15 bit por bit. PROVA=1 confere que as notas parciais batem.
+ * Vale tambem para a mae que morre adiante (`metade`). Ate 2027-01-01 a nota desse comeco era um chute, -0,15 bit por bit, e a certa quase nao se abria
+ * quando a 1a troca vinha longe: as maes dela morrem quase sempre. PROVA=1 confere que as notas parciais batem.
  * A fila guarda (leitura, t) com 0,6 do ganho ate t menos o custo; cada conjunto entra uma vez, com as trocas em ordem. Com GUIA_REDE o ganho e o da rede,
  * que so se calcula da ultima troca em diante: o de antes veio da mae. */
 typedef struct { float z; int pai, t; } No;
@@ -96,11 +100,11 @@ static void poe(No x) { if (nmon == cmon) mon = realloc(mon, (cmon = cmon ? 2*cm
 static No tira(void) { No r = mon[0], x = mon[--nmon]; long i = 0, f; while ((f = 2*i + 1) < nmon) { if (f + 1 < nmon && mon[f + 1].z > mon[f].z) f++; if (mon[f].z <= x.z) break; mon[i] = mon[f]; i = f; } mon[i] = x; return r; }
 /* Le o conjunto p; se serve, guarda; e poe na fila as filhas dele. */
 static void abre(int ip) {
-    Pai p = pai[ip]; tb.n = p.n; memcpy(tb.t, p.t, sizeof p.t); tr = &tb; volta(&aqui, &raqui); tenta++; int ok = proximo(), i = 0; long l = s.pos, ult = p.n ? p.t[p.n - 1] : aqui.pos - 1; float g = 0, gr = 0; const float *soma = guia_rede ? soma_rede : soma_ev;
-    if (ok) { quer_fx = guia_rede; g = pontua(aqui.mb, 0); quer_fx = 0; while (i < nev && evp[i] <= ult) i++; if (guia_rede) { int de = p.viva && !getenv("PROVA") ? i : 0; if (de) soma_rede[de - 1] = p.g; gr = pontua_rede_de(aqui.mb, de, de ? p.g : 0); } if (l <= aqui.pos + LONGO && ult < l) { Lida *q = lida + nlida++; q->n = p.n; memcpy(q->t, p.t, sizeof q->t); q->bits = l - aqui.pos; q->custo = p.custo; q->g = g; q->rede = gr; } }
+    Pai p = pai[ip]; tb.n = p.n; memcpy(tb.t, p.t, sizeof p.t); tr = &tb; volta(&aqui, &raqui); tenta++; int mb = s.mb, ok = proximo(), i = 0, meia = ok || metade(mb); long l = s.pos, ult = p.n ? p.t[p.n - 1] : aqui.pos - 1; float g = 0, gr = 0; const float *soma = guia_rede ? soma_rede : soma_ev;
+    if (meia) { quer_fx = guia_rede; g = pontua(aqui.mb, 0); quer_fx = 0; while (i < nev && evp[i] <= ult) i++; if (guia_rede) { int de = p.viva && !getenv("PROVA") ? i : 0; if (de) soma_rede[de - 1] = p.g; gr = pontua_rede_de(aqui.mb, de, de ? p.g : 0); } if (ok && l <= aqui.pos + LONGO && ult < l) { Lida *q = lida + nlida++; q->n = p.n; memcpy(q->t, p.t, sizeof q->t); q->bits = l - aqui.pos; q->custo = p.custo; q->g = g; q->rede = gr; } }
     if (l > aqui.pos + LONGO) l = aqui.pos + LONGO;
-    pai[ip].viva = ok; if (ok && (!guia_rede || getenv("PROVA"))) { if (p.viva) { double d = fabs((i ? soma[i - 1] : 0) - p.g); if (d > dif_max) dif_max = d; n_dif++; } }
-    if (p.n < MAXT) for (long t = ult + 1; t < l; t++) { float c = p.custo + cst[t], h; if (ok) { while (i < nev && evp[i] <= t) i++; h = i ? soma[i - 1] : 0; } else h = p.g - .15f*(t - ult); if (c <= 16) poe((No){ .6f*h - c/log(2), ip, t }); }
+    pai[ip].viva = meia; if (meia && (!guia_rede || getenv("PROVA"))) { if (p.viva) { double d = fabs((i ? soma[i - 1] : 0) - p.g); if (d > dif_max) dif_max = d; n_dif++; } }
+    if (p.n < MAXT) for (long t = ult + 1; t < l; t++) { float c = p.custo + cst[t], h; if (meia) { while (i < nev && evp[i] <= t) i++; h = i ? soma[i - 1] : 0; } else h = p.g - .15f*(t - ult); if (c <= 16) poe((No){ .6f*h - c/log(2), ip, t }); }
 }
 /* Abre os comecos em ordem ate ter max_l leituras. */
 static void guiada(void) {
