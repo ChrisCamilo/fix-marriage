@@ -6,6 +6,8 @@ uso (da raiz): python tools/lab/busca_chave.py confere                          
                                                                                      a busca inteira contra a resposta. Salva a cada
                                                                                      bloco em logs/lab/feixe13/; repetir continua dali
                python tools/lab/busca_chave.py fileira54 <blocos> [opcoes]          a busca de verdade, do bloco 43 em diante, sem resposta para conferir
+               python tools/lab/busca_chave.py confianca [vivas.pkl bloco]           quanto crer em cada troca: a regra medida nos controles salvos
+                                                                                     com --rede --fora, e aplicada as vivas da fileira 54
                python tools/lab/busca_chave.py largura                               a busca caberia na fileira 54? So conta (~4 s)
   --vagas 140         hipoteses vivas por bloco
   --leituras 200000   leituras por hipotese e bloco. A certa de um bloco de 7 trocas apareceu na 190 mil. Com --rede a lista e guiada pela
@@ -14,6 +16,7 @@ uso (da raiz): python tools/lab/busca_chave.py confere                          
   --fora              testa tambem bits nao suspeitos (~5% dos erros); sem ela, so os suspeitos, e o limite de leituras rende mais
   --processos 12      programas ao mesmo tempo
   --rede              troca a nota dos simbolos pela da rede do juiz_forte.py (`rede 49` para os controles, `rede 54` para a fileira 54)
+  --desiste 0         no controle: para quando a certa sumiu das vivas ha tantos blocos (0 = nunca)
   --fundo 0           com a rede: quantas das primeiras hipoteses leem 10 vezes mais fundo
 
 O que muda da busca do feixe.py: (1) as trocas testadas sao as que a memoria permite (tools/medidas/chave_flash.py), ate 12 por bloco,
@@ -24,7 +27,7 @@ Os erros se plantam do jeito que a memoria erra: 1 bit em 8 no estado que falha,
 esta certo; fora, 0,15%. Precisa de logs/lab/feixe13/ (redes.bin e moldes.npz, fora do git; o treina_juiz.py os refaz). Medidas: docs/LABORATORIO.md, 15.
 Os moldes da coluna 43 em diante: treina_juiz.moldes44(). O que sair daqui e hipotese, nunca linha do patches.txt.
 """
-import argparse, math, os, pickle, random, subprocess, sys, time
+import argparse, glob, math, os, pickle, random, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import caminhos
@@ -147,6 +150,7 @@ def controle(b, fil, col, blocos, semente, op):
     """A busca com os erros plantados. Cada bloco grava as vivas; diz a nota e o lugar da certa. Devolve o lugar dela no fim, ou None."""
     ini, sus, err, base = b.problema(fil, col, blocos, semente) if fil < 54 else b.fileira54(); arq = os.path.join(F.PASTA, 'chave_%d_%d_s%d_v%d_l%d%s.pkl' % (fil, col, semente, op.vagas, op.leituras, ('_fora' if op.fora else '') + ('_rede' if op.rede else '') + ('_f%d' % op.fundo if op.fundo else '')))
     E = pickle.load(open(arq, 'rb')) if os.path.exists(arq) else []; lug = None              # E[n]: as vivas depois do bloco n: (nota, onde parou, trocas, [(imagem, simbolos)])
+    viu = -1                                                                                # ultimo bloco em que a certa estava viva
     for n in range(blocos):
         c = col + n; fim = b.pos[fil*120 + c + 1] if fil < 54 else 0; t0 = time.time()
         if n == len(E):
@@ -168,10 +172,42 @@ def controle(b, fil, col, blocos, semente, op):
             w = np.exp([h[0] - E[n][0][0] for h in E[n]]); w /= w.sum(); print('bloco %d: vivas %3d%s | a 1a: nota %.1f, %d trocas, para no bit %d, %.0f%% do peso' % (c, len(E[n]), conta, E[n][0][0], len(E[n][0][2]), E[n][0][1] - ini, 100*w[0]), flush=True); continue
         q = {x for x in err if x < fim}; lug = next((i + 1 for i, h in enumerate(E[n]) if set(h[2]) == q), None); m = E[n][0]
         print('bloco %d: %2d erros ate aqui | vivas %3d%s | certa em %s | a 1a: nota %.1f, %d trocas certas, %d inventadas, faltam %d' % (c, len(q), len(E[n]), conta, lug, m[0], len(q & set(m[2])), len(set(m[2]) - q), len(q - set(m[2]))), flush=True)
+        viu = n if lug else viu
+        if op.desiste and n - viu >= op.desiste: print('a certa sumiu ha %d blocos: parei' % op.desiste); return None
     w = np.exp([h[0] - E[-1][0][0] for h in E[-1]]); w /= w.sum()
     if fil == 54: return E
     for d in range(col, col + blocos): a, f = b.pos[fil*120 + d], b.pos[fil*120 + d + 1]; e = {x for x in err if a <= x < f}; ok = np.array([{x for x in h[2] if a <= x < f} == e for h in E[-1]]); print('  bloco %d, %d erros: certo em %.0f%% do peso das vivas' % (d, len(e), 100*w[ok].sum()))
     return lug
+
+
+def subidas(E, fim):
+    """Para cada bloco da 1a de E[fim]: (bloco, bit onde comeca, bit onde para, subida, trocas dele). Subida = a maior nota dali ate o fim menos a de antes do
+    bloco: o quanto o que veio depois confirma a leitura dele."""
+    h = E[fim][0]; s, p, r = [], [], []
+    for n in range(fim + 1):                         # o antepassado da 1a entre as vivas de cada bloco
+        a = [x for x in E[n] if x[3] == h[3][:n + 1] and x[2] == h[2][:len(x[2])] and not any(t < x[1] for t in h[2][len(x[2]):])]; s.append(a[0][0] if a else np.nan); p.append(a[0][1] if a else None)
+    for n in range(fim + 1):
+        if p[n] is not None and (n == 0 or p[n - 1] is not None): a = p[n - 1] if n else -1; r.append((n, a, p[n], np.nanmax(s[n:]) - (s[n - 1] if n else 0), [t for t in h[2] if a <= t < p[n]]))
+    return r
+
+
+def confianca(b, arq=None, bloco=84):
+    """A regra da subida: em todo ponto de parada dos controles salvos, quantos blocos e trocas da 1a estavam certos em cada faixa de subida. Depois, as
+    trocas de arq (as vivas da fileira 54) ate o bloco pedido, com a subida de cada uma. As buscas contam mais que os blocos: os de uma so andam juntos."""
+    L = []; faixas = [-99, 2, 5, 10, 15, 20, 30, 999]
+    for a in sorted(glob.glob(os.path.join(F.PASTA, 'chave_*_fora_rede.pkl'))):
+        f, c, s = map(int, re.match(r'chave_(\d+)_(\d+)_s(\d+)_', os.path.basename(a)).groups()); E = pickle.load(open(a, 'rb')) if f < 54 else []
+        if len(E) < 6: continue
+        _, sus, err, _ = b.problema(f, c, len(E), s)
+        for fim in range(5, len(E)):
+            for n, i, z, r, t in subidas(E, fim): i = max(i, b.pos[f*120 + c]); q = [x for x in err if i <= x < z]; L.append(((f, c, s), r, q == t and z == b.pos[f*120 + c + n + 1], len(t), len(set(q) & set(t)), sum(not sus[x] for x in t), sum(not sus[x] for x in set(q) & set(t))))
+    print('controles: %d trechos plantados\n      subida  blocos  exatos   trocas  certas   fora dos suspeitos  trechos  com bloco errado' % len({x[0] for x in L}))
+    for i, z in zip(faixas, faixas[1:]):
+        d = [x for x in L if i <= x[1] < z]; n, k, o, q = (sum(x[j] for x in d) for j in (3, 4, 5, 6))
+        if d: print('%4d a %4d %7d %6.1f%% %8d %6.1f%% %12d de %4d %8d %8d' % (i, z, len(d), 100*np.mean([x[2] for x in d]), n, 100*k/max(n, 1), q, o, len({x[0] for x in d}), len({x[0] for x in d if not x[2]})))
+    if not arq: return
+    sus = b.fileira54()[1]; print('\nfileira 54, a 1a do bloco %d (bits contados do %d; * = fora dos suspeitos)' % (bloco, F.INI))
+    for n, _, _, r, t in subidas(pickle.load(open(arq, 'rb')), bloco - 43): print('  bloco %d | subida %4.0f | %s' % (43 + n, r, ' '.join('%d%s' % (x - F.INI, '' if sus[x] else '*') for x in t) or '-'))
 
 
 def duvida(b, semente, leituras=30000, processos=12):
@@ -224,8 +260,9 @@ def confere(b):
 
 
 def main():
-    os.chdir(caminhos.RAIZ); a = argparse.ArgumentParser(usage=__doc__); a.add_argument('modo', choices=('confere', 'duvida', 'controle', 'fileira54', 'largura')); a.add_argument('n', type=int, nargs='*')
-    a.add_argument('--vagas', type=int, default=140); a.add_argument('--leituras', type=int, default=200000); a.add_argument('--corte', type=float, default=9); a.add_argument('--fora', action='store_true'); a.add_argument('--rede', action='store_true'); a.add_argument('--fundo', type=int, default=0); a.add_argument('--processos', type=int, default=12); op = a.parse_args()
+    os.chdir(caminhos.RAIZ); a = argparse.ArgumentParser(usage=__doc__); a.add_argument('modo', choices=('confere', 'duvida', 'controle', 'fileira54', 'confianca', 'largura')); a.add_argument('n', nargs='*')
+    a.add_argument('--vagas', type=int, default=140); a.add_argument('--leituras', type=int, default=200000); a.add_argument('--corte', type=float, default=9); a.add_argument('--fora', action='store_true'); a.add_argument('--rede', action='store_true'); a.add_argument('--fundo', type=int, default=0); a.add_argument('--desiste', type=int, default=0); a.add_argument('--processos', type=int, default=12); op = a.parse_args()
+    op.n = [int(x) if x.isdigit() else x for x in op.n]
     if not all(os.path.exists(os.path.join(F.PASTA, x)) for x in ('redes.bin', 'moldes.npz')): print('[-] sem as redes em logs/lab/feixe13/: o treina_juiz.py as refaz'); return 0
     os.makedirs(os.path.join(F.PASTA, 'tmp'), exist_ok=True)
     if op.modo == 'controle' and len(op.n) != 4: a.error('controle <fileira> <coluna> <blocos> <semente>')
@@ -233,6 +270,7 @@ def main():
     b = Banca((54 if op.modo == 'fileira54' else 49) if op.rede else None)
     if op.modo == 'fileira54': controle(b, 54, 43, op.n[0], 0, op); return 0
     if op.modo == 'confere': return confere(b)
+    if op.modo == 'confianca': confianca(b, *op.n); return 0
     if op.modo == 'largura': largura(b)
     elif op.modo == 'duvida': duvida(b, op.n[0] if op.n else 1, processos=op.processos)
     else: controle(b, *op.n, op)
