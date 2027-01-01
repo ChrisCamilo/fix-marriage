@@ -98,9 +98,11 @@ static int modo_verify(int argc, char **argv) {
          * (patches_fecho, tools/buscas/pares_pb.py e tools/lab/zona.py), e as tabelas do audio no moov
          * (patches_audio, tools/arquivo/tabelas_audio.py), que ficam fora de
          * qualquer quadro; e o comeco do cabecalho de P e B pelo ctts
-         * (patches_ctts, tools/cabecalho/inicio_ctts.py). Das dezesseis listas
-         * juntas saem 9.271 pulados. */
-        const char *listas[16] = {
+         * (patches_ctts, tools/cabecalho/inicio_ctts.py), e o resto dele (n0, n1,
+         * QP) pela chave da memoria (patches_cabecalho_chave,
+         * tools/cabecalho/cabecalho_chave.py). Das dezessete listas juntas
+         * saem 9.324 pulados. */
+        const char *listas[17] = {
             getenv("DET") ? getenv("DET") : "data/lotes/deterministicos.txt",
             "data/lotes/patches_cabecalho.txt", "data/lotes/patches_cauda.txt",
             "data/lotes/patches_cauda_pb.txt", "data/lotes/patches_f11.txt",
@@ -109,8 +111,8 @@ static int modo_verify(int argc, char **argv) {
             "data/lotes/patches_cabeca_fis.txt", "data/lotes/patches_cabeca_gop29.txt",
             "data/lotes/patches_cabeca_gop58.txt", "data/lotes/patches_irmaos.txt",
             "data/lotes/patches_fecho.txt", "data/lotes/patches_audio.txt",
-            "data/lotes/patches_ctts.txt" };
-        for (int f = 0; f < 16; f++) {
+            "data/lotes/patches_ctts.txt", "data/lotes/patches_cabecalho_chave.txt" };
+        for (int f = 0; f < 17; f++) {
             FILE *fd = fopen(listas[f], "r");
             if (!fd) continue;
             char linha[512]; long o; int b, n0 = n_det;
