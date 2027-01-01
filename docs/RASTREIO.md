@@ -3211,6 +3211,46 @@ Todas as combinações de trocas nos 49 bits suspeitos de cada um (bits 93 a 400
 **Que outros cabem?** Dos 2.455 quebrados, 1.842 têm a chave em todo o trecho ruim. Os de menos suspeitos: 2792 (64), 2726 (67, no fim do quadro), 765 (68), 1526 (114), 1347 (148), 3013 (159, no
 fim), 183 (180), 2834 (226). Do 1526 em diante a busca completa não alcança: seriam 20 trocas ou mais, e só com um juiz podando no caminho.
 
+### Quadros de dano curto, com a escada corrigida e busca em árvore: nenhum fecha (2026-12-31)
+
+Em vez de todas as combinações, a busca desce por todas as leituras do trecho ruim cuja nota nunca cai abaixo de um piso. A nota junta o juiz de símbolos, ensinado com 12 B vizinhos limpos, e a chance de cada troca. A prova é a mesma: o resto
+limpo do quadro. Como funciona e o que os controles deram: `LABORATORIO.md` §16. Roteiros em `logs/lab/curto/`.
+
+| quadro | suspeitos no trecho | maior piso sem bater no teto | leituras | fecham |
+|---|---|---|---|---|
+| 765 | 55 | −30 (−28 com trocas fora dos suspeitos) | 28 milhões | 0 |
+| 1526 | 104 | −24 (−28 com trocas fora) | 21 milhões | 0 |
+| 1347, com QP 22 e com QP 20 | 136 | −24 e −26 | 13 e 19 milhões | 0 |
+| 2834, com QP 19 e com QP 21 | 217 | −24 e −26 | 8 e 17 milhões | 0 |
+| 120 | 221 | −24 | 60 milhões | 0 |
+| 740 | 253 | −24 (−28 com trocas fora) | 17 milhões | 0 |
+| 715 | 262 | −24 | 1,5 milhão | 0 |
+| 1551 | 276 | −24 | 8 milhões | 0 |
+| 183 e 252 | 168 e 298 | nem −16 (183) nem −20 (252) terminam | 15 e 5 milhões | 0 |
+
+- **Isto não prova que não têm conserto.** Com ~50 suspeitos, o caminho certo só cabe no piso −24 em 24 de 40 controles, e no −30 em 30 de 40. Com 100 ou mais suspeitos não se mediu, e deve caber menos.
+- **Não repetir** com o mesmo juiz e os mesmos pisos. Cada 4 bits de piso custam de 4 a 16 vezes mais leituras.
+- **Dano só no fim do quadro (29 quadros, como 2726 e 3013): fora de alcance.** O caminho certo perde de 15 a 85 bits (mediana 48, em 28 controles), e não sobra resto limpo que prove.
+
+### Cabeçalhos de P e B pela chave: 53 bits propostos em 28 quadros (2026-12-31)
+
+O 1347 e o 2834 não fechavam, e o cabeçalho deles era suspeito. Daí o `tools/cabecalho/cabecalho_chave.py`: monta todo cabeçalho possível (o tipo, o `frame_num` e o POC já vêm do `ctts`) e soma o custo das trocas pela chave, a distância do QP
+ao dos irmãos e o que falta para a tarja de cima sair pulada. Só vale se todas as trocas caem em suspeito e o segundo colocado custa 7 bits a mais.
+
+| prova | resultado |
+|---|---|
+| 1.680 quadros sãos com erros plantados na proporção da chave | 377 acusados, **376 certos**; errou o 39; nenhum cabeçalho são acusado |
+| 681 cabeçalhos já consertados por outras vias, a partir do arquivo cru | 178 passam, 175 iguais aos de hoje; os outros são o 657 e o 2869, que estão na proposta, e o 2799, em dúvida |
+| suspeitos embaralhados, 6 sorteios | passam 1 ou 2; com a chave certa, 21 |
+| trechos dos quadros bons (0–13, 2333–2366 e 3319–3444) | imagens idênticas byte a byte |
+| sequências proibidas | nenhuma nova |
+
+- **Dos 28**, 10 têm hoje cabeçalho inválido e 18 têm um válido e errado. Em 295, 353, 657 e 1946 só o sinal do QP está trocado (5 no lugar de −5).
+- **No `mapa`**, 11 avançam, 10 não mudam e 7 recuam (295, 353, 657, 1100, 1340, 1708 e 1946). Os que recuam liam com o QP errado: o MB mais longe era leitura sem sentido.
+- **Não traz imagem:** o corpo desses quadros segue danificado.
+- **Ficam de fora** 69 dos 90 P e B com cabeçalho inválido ou fora do padrão (16 sem a chave, 53 sem solução clara), entre eles o 2834 (pede troca fora dos suspeitos). O 1347 é válido, mas empata entre QP 20 e 22.
+- **Ainda é proposta.** Não entrou no `patches.txt`; refazer com `cabecalho_chave.py lista`.
+
 ### IDR 2786: fora de alcance, com a chave e com o juiz de símbolos (2026-12-31, pedido do usuário)
 
 São 251.530 bytes, QP 9; a tarja de cima está certa e a leitura morre no começo da cena.

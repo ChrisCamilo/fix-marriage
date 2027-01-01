@@ -791,6 +791,21 @@ python tools/lab/zona.py busca 2792 0 9           # o quadro do filme, até 9 tr
 - **Fechar não é imagem boa:** a sintaxe não depende das referências, mas a imagem sim.
 - **Peça mexida:** o `leitor_pb.h` ganhou o `POR_FIO`, vazio para quem não o liga; o `leitor_pb.c` dá a mesma saída.
 
+**A árvore com piso** (mesmo dia; fora do código, em `logs/lab/curto/`). Para trechos com mais suspeitos do que a busca completa alcança: desce por todas as leituras cuja nota nunca cai abaixo do piso. Nota = ganho do juiz de símbolos + log2 da
+chance de cada troca. Quanto menos o caminho certo perde no meio, menor o piso de que se precisa.
+
+| juiz de símbolos, 40 controles com ~50 suspeitos | perda mediana do certo | cabe em −24 | cabe em −30 |
+|---|---|---|---|
+| 6 B vizinhos | 23,1 | 20 | 26 |
+| os mesmos, olhando também o mesmo MB no vizinho mais perto | 18,4 | 22 | 25 |
+| 12 vizinhos, olhando o mesmo MB | 16,3 | 24 | 27 |
+| **12 vizinhos, em duas voltas** | **14,8** | **24** | **30** |
+
+- Em 4 controles com 7 a 12 erros, piso −24 (2340, 2345, 2356 e 3404), fecha **uma só leitura, e é a certa**, em 7 a 51 s. No 2340 e no 2345 a busca parou no teto de leituras, então ali "uma só" vale para o que foi visitado.
+- **Não julgar os MBs da tarja:** o juiz cobrava ~0,06 bit por MB pulado, e o caminho certo chegava à cena devendo 66 bits. Nos 960 primeiros MBs a nota dele fica em zero.
+- Ensinar com vizinhos parecidos vale mais que o peso: pôr o mais perto por último, sem olhar o mesmo MB, piora (24,4).
+- O que ela deu nos quadros do filme está no `RASTREIO.md`, "Quadros de dano curto".
+
 ## 17. O juiz de símbolos em IDR (2026-12-31)
 
 O `simbolos mede` passou a ler IDR (`FATIA_I=1`), a aprender antes em outros quadros (`ANTES`) e a consultar a imagem de um quadro parecido (`GUIA`); o uso está no topo do `simbolos.c`.
