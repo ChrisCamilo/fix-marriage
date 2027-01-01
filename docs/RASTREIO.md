@@ -3310,6 +3310,25 @@ segura em 100%. A dúvida é de 0,129 bit por bit; o juiz ensinado dá **0,104**
 
 Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
 
+### Fileira 54 do quadro 13: o sinal vai até o bloco 88 com a triagem larga (2027-01-01, pedido do usuário)
+
+`busca_chave.py fileira54 62 --rede --fora --vagas 400 --leituras 3000 --fundo 40`, retomada do 77 (~13 s por bloco). O porquê está no `LABORATORIO.md` §18, "A triagem larga". **Nada foi ao `patches.txt`.**
+
+| bloco | verdadeira | 4 embaralhadas do 84 em diante | 4 embaralhadas do 89 em diante |
+|---|---|---|---|
+| 83 | 141,1 | 141,1 (a partida) | |
+| 86 | 137,8 | 133,9 a 136,8 | |
+| 88 | **142,7** | 131,0 a 134,3 | 142,7 (a partida) |
+| 89 | 142,0 | 131,2 a 132,0 | 142,0 |
+| 91 | 141,0 | | 138,1 a 143,0 |
+| 94 | 138,3 | | 136,0 a 139,3 |
+
+- **Avança de ~84 para 88.** Do 89 em diante não se distingue do acaso; levada até o 104, a nota cai a 129,2. Com 400 hipóteses fundas em vez de 40, o mesmo até o 93: não repetir com mais força.
+- **O começo se confirma:** refeita do 52 com a triagem larga, a busca chega às mesmas trocas no 84 e no 88. A queda de 107 para 94 entre o 53 e o 63 não era erro de triagem.
+- **Os blocos 83 e 84 mudam:** no lugar de 2411, 2437 e 2441 entram 2399, 2407, 2442 e 2466.
+- **Como grupo, 84 a 88 é real; bloco a bloco, não é firme.** A subida ali é de 3 a 9 (60 a 93% exatos nos controles). Com ela o 78 vai a 15, e o 79 a 14. Firme continua sendo 43 a 77.
+- As 10 melhores de cada bloco: `logs/hipoteses_q13/chave54_triagem.txt`.
+
 ### Fileira 54 do quadro 13: quanto crer em cada troca (2027-01-01, pedido do usuário)
 
 `python tools/lab/busca_chave.py confianca logs/hipoteses_q13/chave54_refeita.pkl 84` (1 s, com os controles salvos). **Nada foi ao `patches.txt`.**
@@ -3365,7 +3384,7 @@ até 32 blocos seguidos), em todo ponto de parada:
 - **Onde é firme:** do 43 ao 82. Do 83 ao 88 é provável (há manchinhas na imagem). Do 89 em diante a nota oscila e desce: perdido, e não se deve usar.
 - **O que falta para ser prova:** a leitura chegar a um lugar que a confirme, como a tarja de baixo.
 - **Retomada do 79 (mesmo dia, pedido do usuário): não passa do 85.** Quatro buscas dão a mesma 1ª opção em todos os blocos comparados: 1.000 vagas rasas; as 250 e depois as 150 primeiras com 200 mil leituras (até o 100, notas iguais a menos de 0,3);
-  e as 30 primeiras com 2 milhões (até o 86). **Não repetir com mais força.**
+  e as 30 primeiras com 2 milhões (até o 86). **Não repetir com mais força** (o que faltava era a triagem larga, de 2027-01-01, acima).
   - Embaralhando os suspeitos do 79 em diante (3 sorteios, 400 vagas), a nota do bloco 84 é 125,1, 126,9 e 127,4; a verdadeira, 138,0. O caminho é real até perto do 84.
   - A chave está certa ali: nos bytes 292 a 351 e 416 a 441 da página, o deslocamento da tabela vence com 12,9 desvios ou mais.
   - A fila não está cheia de repetidas: de 1.000 opções, 780 a 915 têm estados diferentes. Limitar quantas ficam no mesmo ponto do CABAC não muda nada, e o código disso foi desfeito.

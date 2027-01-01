@@ -888,7 +888,15 @@ dos anteriores; então a nota até t é exata (o `confere` prova: diferença aba
 - Bloco de 91 bits com 8 trocas (52/85, sorteio 1): fora da lista cega de 20 mil e dentro da de 100 mil; na guiada, aparece com 3 mil.
 - Busca inteira, 3 mil leituras e 120 a 133 vagas, 11 trechos das fileiras 49 a 53 (4 deles com a estampa): a certa segue viva no fim em **7 com a guiada e 3 com a cega**. Em nenhum a cega ganhou.
 - Na fileira 54, 5 mil guiadas acham o caminho nos blocos 84 a 88 com as mesmas notas de 100 mil. Um bloco com 600 vagas leva 17 s; antes, 1.000 vagas levavam ~50 s.
-- O que ainda se perde é por nota ruim da certa num bloco, não por falta dela na lista.
+- ~~O que ainda se perde é por nota ruim da certa num bloco, não por falta dela na lista.~~ **Errado** (2027-01-01): em 12 de 17 perdas é por falta dela na triagem, logo abaixo.
+
+**A triagem larga** (2027-01-01, `--fundo 40`). Cada hipótese lia ~3.000 combinações, e só as 400 melhores da nota rápida iam à rede e ao juiz de imagem. Medida a nota do caminho verdadeiro em 21 controles longos, com 17 perdas: em 12 a leitura certa
+**não chegou aos juízes**; nas outras 5 ela chegou, e a nota é que caiu.
+- Em 5 das 12 ela estava entre as 3.000, do 503º ao 2.307º lugar da nota rápida; em 4 só aparece com 30 mil leituras; em 3 nem assim. Nessas 9, os juízes a poriam entre as 40 primeiras em 6.
+- Depois da perda o caminho verdadeiro costuma subir muito acima do que venceu (61 contra 21 num caso).
+- Com as 30 primeiras hipóteses lendo 30 mil e mandando 2.000 aos juízes, 6 de 11 perdas são atravessadas (antes, nenhuma), e em 4 a certa seguia viva quando o tempo (110 s) acabou. Na fileira 54, 40 fundas dão o mesmo que 400.
+- As buscas fundas de 2026-12-31 (200 mil e 2 milhões de leituras) não viram isso porque quase não mexeram nas 400.
+- **Falta:** a nota rápida ordena mal a certa. Uma triagem melhor vale mais que mais leituras.
 
 **Quanto crer em cada troca** (2027-01-01, `busca_chave.py confianca`): a subida da nota depois do bloco separa o certo do errado. Com 20 pontos ou mais, 1.707 de 1.709 blocos dos controles estão exatos; com menos de 2, 8%. Serve para qualquer saída
 da busca com `--rede --fora`. Controles novos entram na conta sozinhos; rodar com `--desiste 12` para não gastar tempo depois que a certa some. Tabela no `RASTREIO.md`, "quanto crer em cada troca".
