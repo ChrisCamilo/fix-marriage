@@ -7,8 +7,8 @@ antes por um embaralhador; desfeito ele, a troca so acontece onde
     bit certo de p = S0      bit de p+1 = o contrario de S1      bit de p+2 = S2
 
 Sk e a sequencia do embaralhador na pagina p+k: o registrador x^15 + x + 1 (s[c+15] = s[c] ^ s[c+1], periodo 32.767),
-reiniciado a cada 1.024 bytes. A coluna c e a posicao do bit modulo 8.192, mais um deslocamento que so vale no 1o KB da
-pagina e do byte 1.881 ao 2.046 (a escada: colunas puladas). Onde a sequencia comeca (a fase) depende da pagina modulo 258
+reiniciado a cada 1.024 bytes. A coluna c e a posicao do bit modulo 8.192, mais um deslocamento que so vale nos
+2.048 primeiros bytes da pagina (a escada: colunas puladas, 32 degraus). Onde a sequencia comeca (a fase) depende da pagina modulo 258
 (86 linhas de 3 paginas); no trecho do MP4 depois de 81.641.472 a mesma tabela vale com a pagina menos 34.
 
 SUSPEITO e o bit que esta nesse estado se estiver trocado: p+1 e p+2 batem, e o bit lido difere de S0. O bit que bate com os
