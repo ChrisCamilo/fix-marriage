@@ -16,8 +16,10 @@ tres nao e suspeito: ou esta certo, ou ja foi consertado.
 
 Uso (da raiz):
     python tools/medidas/chave_flash.py confere           refaz as provas (uns 10 s); sai com 0 se tudo se mantem
-    python tools/medidas/chave_flash.py refaz             descobre fases e escada do zero, so com o patches.txt, e compara com a
-                                                          tabela guardada; --grava troca a tabela
+    python tools/medidas/chave_flash.py refaz             descobre as fases do zero, so com o que se le (sem o patches.txt), e a escada, e
+                                                          compara com a tabela guardada; --grava troca a tabela (~40 s)
+    python tools/medidas/chave_flash.py taxa              mede a chance de troca por metade de pagina e pelas vizinhas, no filme todo e sem
+                                                          saber o valor certo, e compara com a guardada; --grava troca (~70 s)
     python tools/medidas/chave_flash.py quadro 13 2304    quantos bits de cada quadro estao em bloco ruim e quantos sao suspeitos
     python tools/medidas/chave_flash.py listas            trocas de cada lista de data/lotes fora do estado: o que rever
 
@@ -25,10 +27,10 @@ Uso (da raiz):
     python tools/medidas/chave_flash.py segundo           a regra no 2o trecho, o dos dois blocos ruins seguidos (~2 s)
     python tools/medidas/chave_flash.py niveis            as trocas como degraus de carga da celula, e linhas pares x impares (~2 s)
 
-De outro programa: `import chave_flash; sei, suspeito, no_estado = chave_flash.Chave().olha(bits)`.
+De outro programa: `import chave_flash; c = chave_flash.Chave(); sei, suspeito, no_estado = c.olha(bits); q = c.chance(bits)`.
 
 Limites: indicio forte, nao prova. Uns 5% das trocas provadas caem fora do estado. O `olha` nao cobre o trecho de
-77.463.552 a 81.641.472 (dois blocos ruins seguidos), onde a mesma tabela vale mas a regra e outra (ver `segundo`), nem as fases de folga menor que 3. A causa (3 bits por celula) e deducao: o que se
+77.463.552 a 81.641.472 (dois blocos ruins seguidos), onde a mesma tabela vale mas a regra e outra (ver `segundo`), nem a linha 47, que nao da sinal. A causa (3 bits por celula) e deducao: o que se
 mediu e a regra. A tabela esta em data/medidas/chave_flash.txt. So le; nunca escreve no patches.txt nem no MP4.
 """
 import collections, os, sys, zlib
@@ -37,9 +39,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))));
 import f11, blocos_ruins as BR
 
 TABELA = os.path.join(caminhos.RAIZ, 'data', 'medidas', 'chave_flash.txt')
+TAXAS = os.path.join(caminhos.RAIZ, 'data', 'medidas', 'chave_taxa.txt')
+FORA, NUNCA = .0045, .00015                       # chance de troca do nao suspeito com p+1 e p+2 nos niveis 4 e 5, e nos outros (cabecalhos: 36 em 8.074 e 1 em 18.820)
 N = 32767                                         # periodo do embaralhador
 SEMENTE = '111111111111111'                             # os 15 primeiros bits: so fixam de onde se contam as fases
 ORDEM = '000 100 110 010 011 111 101 001'.split()    # os 8 estados, da celula vazia a mais cheia (ver `niveis`)
+NIVEL = np.array([ORDEM.index(format(i, '03b')) for i in range(8)])
 SINAL = (0, 1, 0)                                 # no estado que falha, o bit de p+1 e o contrario da sequencia
 PAGINA, ORIGEM, COLUNAS = 131072, 32768, 8192     # bits por pagina, bit do MP4 onde comeca a pagina 0, bits ate o reinicio
 CICLO, DESLOCA = 258, 34                          # paginas ate as fases se repetirem; deslocamento da tabela no 3o trecho
@@ -76,7 +81,7 @@ class Chave:
         self.desloca = np.zeros(PAGINA//8, int)
         for ini, d in self.escada: self.desloca[ini:] = d
 
-    def bits(self, b, ab): return (b[ab >> 3] >> (7 - (ab & 7))) & 1
+    def bits(self, b, ab): return (b[np.minimum(ab >> 3, len(b) - 1)] >> (7 - (ab & 7))) & 1
 
     def lugar(self, ab):
         """(linha da tabela, coluna) de cada bit."""
@@ -93,8 +98,28 @@ class Chave:
         """Trocas provadas: o valor certo e os dois vizinhos estao no estado que falha?"""
         g, c = self.lugar(ab); return all_e(*[(self.s[(c + self.fases[g, k]) % N] ^ SINAL[k]) == self.bits(self.certo, ab + k*PAGINA) for k in range(3)])
 
+    def nivel(self, ab):
+        """O nivel (0 a 7, posicao em ORDEM) da celula de cada bit de uma pagina ruim, com o valor que se tem hoje; 8 = fase nao segura."""
+        g, c = self.lugar(ab); e = sum((self.bits(self.certo, ab + k*PAGINA).astype(int) ^ self.s[(c + self.fases[g, k]) % N]) << (2 - k) for k in range(3)); return np.where((trecho(ab) > 0) & (self.folga[g] >= FOLGA), NIVEL[e], 8)
+
+    def chance(self, ab):
+        """A chance de cada bit do MP4 estar trocado. No suspeito, x/(1 + x), com x = taxa da metade da pagina vezes a razao das celulas de
+        cima e de baixo (ver `taxa`). Fora dele, FORA se p+1 e p+2 estao nos niveis 4 e 5, NUNCA nos outros; 0 onde a chave nao vale."""
+        ab = np.asarray(ab); sei, sus, _ = self.olha(ab); M, R = le_taxas(); rel = ab - ORIGEM; x = np.array([M.get((int(p), int(h)), .25) for p, h in zip(rel//PAGINA, rel % PAGINA >= PAGINA//2)])*R[self.nivel(ab + 3*PAGINA), self.nivel(ab - 3*PAGINA)]
+        g, c = self.lugar(ab); q45 = all_e(*[self.bits(self.certo, ab + k*PAGINA) != self.s[(c + self.fases[g, k]) % N] for k in (1, 2)]); return np.where(sei, np.where(sus, x/(1 + x), np.where(q45, FORA, NUNCA)), 0.)
+
 
 def all_e(*x): return np.logical_and.reduce(x)
+
+
+def le_taxas():
+    """({(pagina, metade): taxa}, razao[nivel da linha seguinte][nivel da anterior]) de data/medidas/chave_taxa.txt; nivel 8 = nao se sabe."""
+    M, R = {}, np.ones((9, 9))
+    for l in open(TAXAS, encoding='utf-8'):
+        x = l.split('#')[0].split()
+        if x and x[0] == 'pagina': M[int(x[1]), 0], M[int(x[1]), 1] = float(x[2]), float(x[3])
+        elif x and x[0] == 'razao': R[int(x[1])] = list(map(float, x[2:]))
+    return M, R
 
 
 def le_tabela():
@@ -160,9 +185,34 @@ def escada_fina(ch, ate=2100):
     r = ds[r[::-1]]; return [(i, int(r[i])) for i in range(ate) if i == 0 or r[i] != r[i - 1]]
 
 
+def fases_cruas(ch):
+    """As fases so com o que se le. Um estado dos 8 perde parte das celulas para o vizinho, entao o bit de p desembaralhado pende para um lado; com
+    a fase de p, o produto dele pelos de p+1 e de p+2 tambem. Do byte 2.048 da pagina em diante, onde nao ha escada. Devolve (fases, folga): a folga e
+    quantos desvios a melhor fase passa da segunda, na pior das 3 paginas; menos de 10 vira 0. O acaso chega a uns 5 desvios."""
+    pg = np.arange((len(ch.cru)*8 - ORIGEM)//PAGINA - 3); tr = trecho(ORIGEM + pg*PAGINA + PAGINA//2); ini = ORIGEM + pg*PAGINA; g = np.where(tr == 3, pg - DESLOCA, pg) % CICLO; F, G = np.zeros((CICLO, 3), int), np.zeros(CICLO)
+    s = 1 - 2*ch.s; fs = np.fft.rfft(s.astype(float)); col = np.arange(16384, PAGINA) % COLUNAS; le = lambda i: 1 - 2*np.unpackbits(np.asarray(ch.cru[i//8 + 2048:(i + PAGINA)//8])).astype(int)
+    for w in np.unique(g[tr > 0]):
+        I = ini[(tr > 0) & (g == w)]; A = [le(i) for i in I]; r = []
+        for k in range(3):
+            x = sum(np.bincount(col, (a if k == 0 else a*s[(col + F[w, 0]) % N]*le(i + k*PAGINA)), N) for a, i in zip(A, I))*(1 if k == 1 else -1); c = np.fft.irfft(np.conj(np.fft.rfft(x))*fs, N)/np.sqrt(len(I)*len(col)); o = np.argsort(-c)[:2]; F[w, k] = o[0]; r.append(c[o[0]] - c[o[1]])
+        G[w] = round(float(min(r)), 1) if min(r) >= 10 else 0
+    return F, G
+
+
 def descobre_tudo(t):
-    """descobre(), depois a escada fina e as fases com ela. Devolve (Chave, trocas por linha)."""
-    ch, _ = descobre(t); ch = Chave(ch.fases, ch.folga, escada_fina(ch)); F, G, n = acha_fases(ch, t); return Chave(F, G, ch.escada), n
+    """As fases pela leitura crua, a escada fina com elas, e quantas trocas do patches.txt ha em cada linha. Devolve (Chave, trocas por linha)."""
+    ch = Chave(np.zeros((CICLO, 3), int), np.zeros(CICLO), [(0, 0)]); F, G = fases_cruas(ch); ch = Chave(F, G, [(0, 0)]); return Chave(F, G, escada_fina(ch)), np.bincount(ch.lugar(t)[0], minlength=CICLO)
+
+
+def mede_taxas(ch):
+    """A chance de troca sem saber o valor certo: onde p+1 e p+2 estao no estado que falha, o bit certo de p e S0 em metade das celulas; se a taxa
+    e x, le-se S0 em (1 - x)/2. Devolve ({(pagina, metade): taxa}, razao 9 x 9 pelo nivel das celulas da linha seguinte e da anterior, celulas)."""
+    ini, g = paginas_ruins(ch); M = {}; num, den, tot = np.zeros(81), np.zeros(81), 0
+    for i in ini[(ini > 4*PAGINA) & (ini < len(ch.cru)*8 - 9*PAGINA)]:
+        ab = i + np.arange(PAGINA); sei, sus, ja = ch.olha(ab); lido = ch.bits(ch.cru, ab); gg, c = ch.lugar(ab); viz = np.nonzero(all_e(ch.bits(ch.certo, ab + PAGINA) != ch.s[(c + ch.fases[gg, 1]) % N], ch.bits(ch.certo, ab + 2*PAGINA) == ch.s[(c + ch.fases[gg, 2]) % N]))[0]
+        u = np.where(sus[viz], 1., -1.); z = ch.nivel(ab[viz] + 3*PAGINA)*9 + ch.nivel(ab[viz] - 3*PAGINA); m = viz >= PAGINA//2; tot += len(viz)
+        for h in (0, 1): k = m == h; x = u[k].mean(); M[(i - ORIGEM)//PAGINA, h] = x; num += np.bincount(z[k], u[k], 81); den += np.bincount(z[k], minlength=81)*x
+    return M, np.where(den > 0, num/np.maximum(den, 1), 1).reshape(9, 9), tot
 
 
 def descobre(t):
@@ -205,12 +255,26 @@ def refaz(grava):
     """Descobre tudo de novo e compara com a tabela. Devolve 0 se for igual (ou se gravou)."""
     ch, n = descobre_tudo(trocas())
     L = ['# chave_flash.txt -- as fases do embaralhador da flash, por pagina modulo 258, e as colunas puladas (tools/medidas/chave_flash.py).',
-         '# Feito por: python tools/medidas/chave_flash.py refaz --grava, com as trocas do patches.txt em bloco ruim e, para a escada, com tudo o que se le nas paginas ruins.',
-         '# fase <pagina mod 258> <fase em p> <em p+1> <em p+2> <folga> <trocas>    folga menor que 3: nao se usa',
+         '# Feito por: python tools/medidas/chave_flash.py refaz --grava, com tudo o que se le nas paginas ruins (as trocas do patches.txt so se contam).',
+         '# fase <pagina mod 258> <fase em p> <em p+1> <em p+2> <folga, em desvios> <trocas>    folga 0: nao se usa',
          '# escada <1o byte da pagina> <deslocamento da coluna, em bits>', '# So numeros: nao diz qual bit esta trocado, so onde a troca e possivel.']
-    L += ['fase %d %d %d %d %.1f %d' % (w, *ch.fases[w], ch.folga[w], n[w]) for w in np.nonzero(n)[0]] + ['escada %d %d' % x for x in ch.escada]; s = '\n'.join(L) + '\n'
+    L += ['fase %d %d %d %d %.1f %d' % (w, *ch.fases[w], ch.folga[w], n[w]) for w in np.nonzero(ch.fases.any(1))[0]] + ['escada %d %d' % x for x in ch.escada]; s = '\n'.join(L) + '\n'
     if grava: open(TABELA, 'w', encoding='utf-8', newline='\n').write(s); print('[+] gravada: %d fases, %d degraus' % ((n > 0).sum(), len(ch.escada))); return 0
-    igual = s == open(TABELA, encoding='utf-8').read(); print('[+] descoberta de novo, igual a tabela' if igual else '[!] diferente da tabela (o patches.txt mudou?): ver com --grava e git diff'); return 0 if igual else 1
+    igual = s == open(TABELA, encoding='utf-8').read(); print('[+] descoberta de novo, igual a tabela' if igual else '[!] diferente da tabela (o patches.txt mudou? as trocas por linha mudam): ver com --grava e git diff'); return 0 if igual else 1
+
+
+def taxas(grava):
+    """Mede as taxas e compara com as guardadas (ou grava). Depois a prova: nos cabecalhos de valor conhecido, a chance prevista contra a achada."""
+    ch = Chave(); M, R, n = mede_taxas(ch); p = sorted({a for a, _ in M}); x = np.array([M[a, h] for a in p for h in (0, 1)])
+    L = ['# chave_taxa.txt -- a chance de troca das celulas no estado que falha (tools/medidas/chave_flash.py taxa --grava). So numeros medidos no filme, nenhum bit.',
+         '# pagina <pagina do MP4> <taxa na 1a metade> <na 2a>', '# razao <nivel da celula da linha seguinte> <por quanto multiplicar, para cada nivel da anterior, 0 a 7 e 8 = nao se sabe>']
+    L += ['pagina %d %.3f %.3f' % (a, M[a, 0], M[a, 1]) for a in p] + ['razao %d %s' % (i, ' '.join('%.3f' % v for v in R[i])) for i in range(9)]; s = '\n'.join(L) + '\n'
+    print('%d celulas em %d paginas; taxa media %.3f, metades de %.3f a %.3f (5%% a 95%%: %.3f a %.3f)' % (n, len(p), x.mean(), x.min(), x.max(), *np.quantile(x, [.05, .95]))); print('linha seguinte, niveis 0 a 7: x', ' '.join('%.2f' % v for v in R[:8, :8].mean(1)))
+    if grava: open(TAXAS, 'w', encoding='utf-8', newline='\n').write(s); print('[+] gravada')
+    igual = s == open(TAXAS, encoding='utf-8').read(); print('[+] igual a guardada' if igual else '[!] diferente da guardada')
+    ab, v = cabecalhos(); sei, sus, _ = ch.olha(ab); q = ch.chance(ab); er = ch.bits(ch.cru, ab) != v
+    for nome, k in [('fora, outros niveis', sei & ~sus & (q < .001)), ('fora, niveis 4 e 5', sei & ~sus & (q > .001))] + [('suspeito, %.2f a %.2f' % (a, b), sei & sus & (q >= a) & (q < b)) for a, b in ((0, .1), (.1, .15), (.15, .2), (.2, .25), (.25, .3), (.3, 1))]: print('  %-22s %5d bits | previsto %.4f | trocado %.4f' % (nome, k.sum(), q[k].mean(), er[k].mean()))
+    d = lambda q, e: -np.log2(np.where(e, q, 1 - q)).mean(); k = sei & sus; print('duvida por suspeito: taxa unica %.4f, com a chance de cada um %.4f' % (d(np.full(k.sum(), er[k].mean()), er[k]), d(q[k], er[k]))); return 0 if igual else 1
 
 
 def quadros(ids):
@@ -275,6 +339,7 @@ if __name__ == '__main__':
     os.chdir(caminhos.RAIZ); a = sys.argv[1:]
     if a[:1] == ['confere']: sys.exit(confere())
     elif a[:1] == ['refaz']: sys.exit(refaz('--grava' in a))
+    elif a[:1] == ['taxa']: sys.exit(taxas('--grava' in a))
     elif a[:1] == ['quadro'] and a[1:]: quadros(map(int, a[1:]))
     elif a[:1] == ['listas']: listas()
     elif a[:1] == ['vizinha']: vizinha()
