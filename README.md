@@ -117,6 +117,10 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         com o patches.txt e as retiradas (proposta, não patch)
       inicio_ctts.py    os 31 primeiros bits de todo P e B, pelo que o ctts
                         obriga (sai com 0 se nenhum quadro desvia)
+      cabecalho_chave.py  n0, n1 e QP de P e B, escolhidos pela chave da
+                        memória, pelos irmãos e pela tarja (proposta, não patch)
+      tarja_skip.c      quanto custa a tarja de cima sair toda pulada com um
+                        cabeçalho (usado pelo de cima)
     escapes/            as sequências 00 00 0x
       escapes.py        conserta o byte 03 de prevenção de emulação
       proibidas.py      as que cortam o NAL (guarda de todo lote: nenhuma

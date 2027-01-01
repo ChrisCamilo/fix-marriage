@@ -29,6 +29,7 @@ python tools/cabecalho/cabecalho_slice.py [saida.txt]           # inválido ou v
 python tools/cabecalho/molde_idr.py   "$MP4" index.txt patches.txt
 python tools/cabecalho/molde_slice.py "$MP4" index.txt patches.txt <panorama.txt>
 python tools/cabecalho/inicio_ctts.py [saida.txt]               # os 31 primeiros bits de P e B, pelo ctts; 0 = nenhum desvio
+python tools/cabecalho/cabecalho_chave.py lista [saida.txt]     # n0, n1 e QP pela chave da memória; `controle` e `sorteio` são as provas
 python tools/cabecalho/varre_irmaos.py confere                   # os montadores contra o filme
 python tools/cabecalho/varre_irmaos.py varre <mapa.txt> <saida.txt>
 python tools/cabecalho/cabecalhos.py  "$MP4" index.txt patches.txt [estado_frames.txt]
