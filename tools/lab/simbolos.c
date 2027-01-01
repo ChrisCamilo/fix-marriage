@@ -33,6 +33,11 @@ static P s; static Modos md; static signed char modo[16];
 
 /* Le e monta o MB de s; os vizinhos so mudam no guarda_modos(). Devolve 0 se a leitura morre. */
 static int proximo(void) { int mb = s.mb; nev = 0; limpa_mb(); le_mb(&s); return !s.morto && monta(mb, &md, modo); }
+/* O que o leitor ainda lembra do ultimo bloco com residuo entra nos campos dos simbolos sem bloco. Tem de ser o do MB anterior, como no treino, e nao o
+ * da ultima leitura tentada (ate 2027-01-01 era, e a nota da rede dependia da ordem das leituras). resta() guarda; volta() poe o leitor em q com ele. */
+typedef struct { int b, t, n, p[16], maior, ult; } Resto; static Resto r0, raqui;
+static void resta(Resto *r) { *r = (Resto){ mt_b, mt_t, mt_n, { 0 }, ev_maior, ev_ult }; memcpy(r->p, mt_p, sizeof r->p); }
+static void volta(const P *q, const Resto *r) { s = *q; mt_b = r->b; mt_t = r->t; mt_n = r->n; memcpy(mt_p, r->p, sizeof mt_p); ev_maior = r->maior; ev_ult = r->ult; }
 /* Fecha o MB: vizinhos, nota (aprendendo ou nao), bits. Devolve o ganho. */
 static float fecha(int mb, long p, int aprende) { guarda_modos(&md, mb, modo); float g = pontua(mb, aprende); ganho_mb[mb] = g; custo_mb[mb] = custo_cabac(); guarda_mb(mb, s.pos - p); return g; }
 
@@ -72,7 +77,7 @@ static P aqui; static T tb; static Lida *lida; static long nlida, tenta, max_l; 
 static void escolhe(int d, float custo) {
     if (tenta >= TETO*max_l) return;
     int dentro = custo > f_de && custo <= f_ate, desce = d < MAXT && nlida < max_l && custo + c_sus <= f_ate; if (!dentro && !desce) return;
-    tb.n = d; tr = &tb; s = aqui; int ok = proximo(); long l = s.pos;
+    tb.n = d; tr = &tb; volta(&aqui, &raqui); int ok = proximo(); long l = s.pos;
     if (dentro) { tenta++; if (ok && l <= aqui.pos + LONGO && !(d && tb.t[d - 1] >= l)) { Lida *q = lida + nlida++; q->n = d; memcpy(q->t, tb.t, sizeof q->t); q->bits = l - aqui.pos; q->custo = custo; q->g = pontua(aqui.mb, 0); } }
     if (!desce) return;
     if (l > aqui.pos + LONGO) l = aqui.pos + LONGO;
@@ -89,7 +94,7 @@ static void poe(No x) { if (nmon == cmon) mon = realloc(mon, (cmon = cmon ? 2*cm
 static No tira(void) { No r = mon[0], x = mon[--nmon]; long i = 0, f; while ((f = 2*i + 1) < nmon) { if (f + 1 < nmon && mon[f + 1].z > mon[f].z) f++; if (mon[f].z <= x.z) break; mon[i] = mon[f]; i = f; } mon[i] = x; return r; }
 /* Le o conjunto p; se serve, guarda; e poe na fila as filhas dele. */
 static void abre(int ip) {
-    Pai p = pai[ip]; tb.n = p.n; memcpy(tb.t, p.t, sizeof p.t); tr = &tb; s = aqui; tenta++; int ok = proximo(); long l = s.pos, ult = p.n ? p.t[p.n - 1] : aqui.pos - 1; float g = 0;
+    Pai p = pai[ip]; tb.n = p.n; memcpy(tb.t, p.t, sizeof p.t); tr = &tb; volta(&aqui, &raqui); tenta++; int ok = proximo(); long l = s.pos, ult = p.n ? p.t[p.n - 1] : aqui.pos - 1; float g = 0;
     if (ok) { g = pontua(aqui.mb, 0); if (l <= aqui.pos + LONGO && ult < l) { Lida *q = lida + nlida++; q->n = p.n; memcpy(q->t, p.t, sizeof q->t); q->bits = l - aqui.pos; q->custo = p.custo; q->g = g; } }
     if (l > aqui.pos + LONGO) l = aqui.pos + LONGO;
     int i = 0; pai[ip].viva = ok; if (ok) { while (i < nev && evp[i] <= ult) i++; if (p.viva) { double d = fabs((i ? soma_ev[i - 1] : 0) - p.g); if (d > dif_max) dif_max = d; n_dif++; } }
@@ -107,7 +112,7 @@ static void busca(FILE *o, int k) {
     float *n = malloc((nlida + 1)*sizeof *n); for (int i = 0; i < nlida; i++) n[i] = .6f*lida[i].g - lida[i].custo/log(2);
     float c = corte(n, nlida, k); int m = 0; for (int i = 0; i < nlida; i++) m += n[i] >= c; fwrite(&m, 4, 1, o);
     for (int i = 0; i < nlida; i++) if (n[i] >= c) { Lida *q = lida + i; int r[13]; for (int j = 0; j < 12; j++) r[j] = j < q->n ? q->t[j] - aqui.pos : -1; r[12] = q->bits; float g[3] = { q->g, 0, q->custo };
-        tb.n = q->n; memcpy(tb.t, q->t, sizeof q->t); tr = &tb; s = aqui; if (redes && proximo()) { quer_fx = 1; pontua(aqui.mb, 0); quer_fx = 0; g[1] = pontua_rede(aqui.mb); } fwrite(r, 4, 13, o); fwrite(g, 4, 3, o); }
+        tb.n = q->n; memcpy(tb.t, q->t, sizeof q->t); tr = &tb; volta(&aqui, &raqui); if (redes && proximo()) { quer_fx = 1; pontua(aqui.mb, 0); quer_fx = 0; g[1] = pontua_rede(aqui.mb); } fwrite(r, 4, 13, o); fwrite(g, 4, 3, o); }
     tr = 0; free(n);
 }
 
@@ -137,18 +142,18 @@ int main(int c, char **v) {
     }
     long ne; int *e = (int *)le(v[8], &ne), *fim = e + ne/4; FILE *o = fopen(v[9], "wb"); if (!o) return 2;
     for (int mb0 = *e++; s.mb < mb0; ) { int mb = s.mb; long p = s.pos; if (!proximo()) return 1; fecha(mb, p, 1); }
-    P s0 = s; Modos md0 = md; if (acha_) { long m; sus = le(v[10], &m); if (m < nbits) return 2; c_sus = atof(v[11]); c_fora = atof(v[12]); max_l = atol(v[13]); lida = malloc((max_l + 1)*sizeof *lida); }
+    P s0 = s; resta(&r0); Modos md0 = md; if (acha_) { long m; sus = le(v[10], &m); if (m < nbits) return 2; c_sus = atof(v[11]); c_fora = atof(v[12]); max_l = atol(v[13]); lida = malloc((max_l + 1)*sizeof *lida); }
     while (e < fim) {
         int nt = e[0], nb = e[1], nl = e[2], *m = e + 3, *l = m + nt; for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7);
-        s = s0; md = md0; while (nb--) { int mb = s.mb; long p = s.pos; if (!proximo()) return 1; fecha(mb, p, 0); }
-        aqui = s; if (acha_) { busca(o, atoi(v[14])); for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7); e = l; continue; }
+        volta(&s0, &r0); md = md0; while (nb--) { int mb = s.mb; long p = s.pos; if (!proximo()) return 1; fecha(mb, p, 0); }
+        aqui = s; resta(&raqui); if (acha_) { busca(o, atoi(v[14])); for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7); e = l; continue; }
         T t; int *l0 = l; float *n1 = malloc((nl + 1)*2*sizeof *n1), *n2 = malloc((nl + 1)*sizeof *n2);
         for (int i = 0; i < nl; i++, l += 12) {
             for (t.n = 0; t.n < 12 && l[t.n] >= 0; t.n++) t.t[t.n] = l[t.n];
-            tr = &t; s = aqui; float g[2] = { -99, -1 }; if (proximo()) { g[0] = pontua(aqui.mb, 0); g[1] = s.pos - aqui.pos; } n1[2*i] = g[0]; n1[2*i + 1] = g[1]; if (!redes) fwrite(g, 4, 2, o); }
+            tr = &t; volta(&aqui, &raqui); float g[2] = { -99, -1 }; if (proximo()) { g[0] = pontua(aqui.mb, 0); g[1] = s.pos - aqui.pos; } n1[2*i] = g[0]; n1[2*i + 1] = g[1]; if (!redes) fwrite(g, 4, 2, o); }
         if (redes) { const float *resto = (float *)l; l += nl; for (int i = 0; i < nl; i++) n2[i] = resto[i] + .6f*n1[2*i]; float c = corte(n2, nl, atoi(getenv("PRIMEIRAS")));
             for (int i = 0; i < nl; i++) { float g[3] = { n1[2*i], n1[2*i + 1], -99 }; int *q = l0 + 12*i;
-                if (n2[i] >= c && g[1] >= 0) { for (t.n = 0; t.n < 12 && q[t.n] >= 0; t.n++) t.t[t.n] = q[t.n]; tr = &t; s = aqui; if (proximo()) { quer_fx = 1; pontua(aqui.mb, 0); quer_fx = 0; g[2] = pontua_rede(aqui.mb); } } fwrite(g, 4, 3, o); } }
+                if (n2[i] >= c && g[1] >= 0) { for (t.n = 0; t.n < 12 && q[t.n] >= 0; t.n++) t.t[t.n] = q[t.n]; tr = &t; volta(&aqui, &raqui); if (proximo()) { quer_fx = 1; pontua(aqui.mb, 0); quer_fx = 0; g[2] = pontua_rede(aqui.mb); } } fwrite(g, 4, 3, o); } }
         free(n1); free(n2);
         tr = 0; for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7); e = l;
     }
