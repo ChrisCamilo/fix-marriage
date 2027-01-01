@@ -17,7 +17,8 @@ uso (da raiz): python tools/lab/busca_chave.py confere                          
   --processos 12      programas ao mesmo tempo
   --rede              troca a nota dos simbolos pela da rede do juiz_forte.py (`rede 49` para os controles, `rede 54` para a fileira 54)
   --desiste 0         no controle: para quando a certa sumiu das vivas ha tantos blocos (0 = nunca)
-  --fundo 0           com a rede: quantas das primeiras hipoteses leem 10 vezes mais fundo
+  --fundo 0           com a rede: quantas das primeiras hipoteses leem 10 vezes mais fundo e mandam 5 vezes mais leituras aos juizes. Usar 30 a 40: sem
+                      isso a certa muitas vezes nem chega a eles (docs/LABORATORIO.md, 18)
 
 O que muda da busca do feixe.py: (1) as trocas testadas sao as que a memoria permite (tools/medidas/chave_flash.py), ate 12 por bloco,
 das mais provaveis para as menos; (2) a nota soma dois juizes: o de imagem (as redes de feixe13/) e o de simbolos (simbolos.h). Nota de
@@ -37,7 +38,7 @@ CUSTO, CUSTO_FORA = -math.log(.22/.78), -math.log(.0015/.9985)       # de uma tr
 IMAGEM, SIMBOLOS = .8, .6*math.log(2)                                # pesos dos juizes; o de simbolos vem em bits
 IMAGEM_REDE = .4                                                     # o de imagem quando a rede entra; o dela fica no dos simbolos
 PRIMEIRAS = 400                                                      # leituras por hipotese e bloco que passam pela rede e pelo juiz de imagem, as melhores sem eles
-FUNDO = 10                                                           # quantas vezes mais leituras, e 3 vezes mais PRIMEIRAS, para as hipoteses do --fundo
+FUNDO, FUNDO_JUIZ = 10, 5                                            # quantas vezes mais leituras, e mais PRIMEIRAS, para as hipoteses do --fundo
 LOTE = 6                                                             # hipoteses por programa
 NUNCA = 40.                                                          # custo que tira do alcance o bit nao suspeito
 LIDA = np.dtype([('t', '<i4', 12), ('bits', '<i4'), ('g', '<f4'), ('rede', '<f4'), ('custo', '<f4')])
@@ -160,7 +161,7 @@ def controle(b, fil, col, blocos, semente, op):
             V = E[-1] if E else [(0., ini, (), [])]
             def algumas(q):
                 fundo = q[0] < op.fundo
-                if op.rede: return [filhas(i, *r) for i, r in zip(q, b.lote(base, fil, col, c, [V[i][1:3] for i in q], sus, op.leituras*(FUNDO if fundo else 1), op.fora, 'h%d' % q[0], PRIMEIRAS*(3 if fundo else 1)))]
+                if op.rede: return [filhas(i, *r) for i, r in zip(q, b.lote(base, fil, col, c, [V[i][1:3] for i in q], sus, op.leituras*(FUNDO if fundo else 1), op.fora, 'h%d' % q[0], PRIMEIRAS*(FUNDO_JUIZ if fundo else 1)))]
                 return [filhas(i, *b.julga(base, fil, col, c, *V[i][1:3], sus, op.leituras, op.fora, 'h%d' % i)) for i in q]
             Q = [range(i, min(i + LOTE, len(V))) for i in range(0, len(V), LOTE)] if op.rede else [[i] for i in range(len(V))]
             with ThreadPoolExecutor(op.processos) as ex: R = [r for x in ex.map(algumas, Q) for r in x]
