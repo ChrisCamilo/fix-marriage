@@ -3112,13 +3112,13 @@ o bit certo é S0, o de p+1 é o contrário de S1 e o de p+2 é S2.
   de 3 páginas). Depois do byte 81.641.472 vale a mesma tabela, com 34 páginas a menos.
 - **A escada:** no 1º KB da página a posição na sequência anda deslocada, de 24 a 232 bits, subindo aos degraus (colunas puladas); do byte
   1.881 ao 2.046, 16. Sem isso a regra erra no 1º KB, e a fileira 54 do quadro 13 cai toda nele.
-- **Tabela:** [`data/medidas/chave_flash.txt`](../data/medidas/chave_flash.txt). Das 86 linhas, 69 têm fase segura (folga de 3 trocas ou mais).
+- **Tabela:** [`data/medidas/chave_flash.txt`](../data/medidas/chave_flash.txt). Das 86 linhas, **85 têm fase segura** desde 2027-01-01 (eram 69; ver "A taxa de troca medida no filme todo", abaixo).
 
 **As provas** (`python tools/medidas/chave_flash.py confere`):
-- Das 9.909 trocas provadas em linha segura, 9.438 estão no estado que falha: **95,2%**. O acaso daria 12,5%.
-- Descoberta só com metade das páginas e testada na outra metade: 1.689 de 1.853, **91,1%**.
+- Das 10.286 trocas provadas em linha segura, 9.924 estão no estado que falha: **96,5%** (2027-01-01; com 69 linhas eram 95,2% de 9.909). O acaso daria 12,5%.
+- Descoberta só com metade das páginas e testada na outra metade: 2.012 de 2.130, **94,5%**.
 - Uma das três fases errada por 1 bit: cai para 46,5%.
-- `refaz` descobre fases e escada do zero, só com o `patches.txt`, e dá a mesma tabela.
+- `refaz` descobre fases e escada do zero, **sem o `patches.txt`**, só com o que se lê, e dá a mesma tabela.
 
 **Como se chegou nela,** para quem precisar refazer: (1) nos bits de valor conhecido, a chance de troca de uma coluna não se repetia de uma página para
 outra, mas a *combinação* dos três bits sim, entre páginas a 258 de distância; (2) para cada coluna, o estado que falha dá um bit da sequência em cada página;
@@ -3130,7 +3130,7 @@ no estado 0 (os três bits iguais aos da sequência), e de 24,8% (2.469) nos out
 linhas também diferem entre si; as colunas ao lado e o bit no byte, não. Juntos baixam a dúvida em uns 2%: serve para desempatar, não para abrir um quadro.
 
 **Limites.** É indício forte, não prova de bit nenhum. Uns 5% das trocas caem fora. O `olha` não cobre o trecho de 77.463.552 a 81.641.472, onde a regra é outra (logo abaixo),
-nem as 17 linhas sem fase segura. Que a causa seja a célula de 3 bits é dedução; o que se mediu é a regra.
+nem a linha 47, a única sem fase segura. Que a causa seja a célula de 3 bits é dedução; o que se mediu é a regra.
 
 **O que ela já mostrou:**
 - *A fileira 54 do quadro 13 montada à mão está quase certamente errada:* 19% das trocas das hipóteses finais caem em bit suspeito. O acaso dá 16%; trocas de verdade, 96%.
@@ -3191,6 +3191,32 @@ fora dos suspeitos só nos níveis 4 e 5 (um quarto dos bits, 30 das 35 que os c
 passadas dão 94% das trocas conhecidas assim, e 65% por maioria. O outro lado: se foi perda de carga, ela continua com o tempo, e o pendrive pode estar pior do que quando se copiou o filme.
 
 **Limites.** "Perdeu carga" é dedução: o que se mediu é o sentido, a ordem e a vizinhança. Um limite de leitura mal ajustado pelo próprio pendrive dá o mesmo desenho, e as duas coisas costumam andar juntas.
+
+### A taxa de troca medida no filme todo, sem saber o valor certo (2027-01-01)
+
+**A ideia.** Até aqui a taxa saía dos bits de valor conhecido, uns 5 mil suspeitos. Mas onde p+1 e p+2 estão no estado que falha, o bit certo de p, desembaralhado, é 0 em metade das células. Se a taxa é x, lê-se 0 em (1 − x)/2 delas. Basta contar. São
+**69 milhões de células em 2.112 páginas**, com erro de 0,0001. `chave_flash.py taxa` mede, guarda em [`data/medidas/chave_taxa.txt`](../data/medidas/chave_taxa.txt) e confere nos cabeçalhos.
+
+| o que muda a chance | quanto |
+|---|---|
+| **a metade da página** (8 KB) | de 0,03 a 0,54; 90% entre 0,11 e 0,42. As duas metades se alternam: a que falha mais troca de lado a cada linha |
+| a célula da linha seguinte | vazia, ×1,46; no nível 3, ×0,78; nos outros, 0,90 a 0,98 |
+| a célula da linha anterior | ±0,04 |
+| as células ao lado, até 3 colunas | vizinha no nível 3, −0,047; no nível 0 ou 7, +0,018. Efeito novo, mas prever com ele não melhora nos cabeçalhos (0,7116 e 0,7114): ficou fora |
+| a mesma coluna noutras linhas do bloco | há colunas mais fracas (covariância 0,006, igual a 2 e a 4 linhas); pouco para usar |
+| o lugar na página, fora a metade | quase nada |
+
+"Linhas pares falham mais que ímpares" era isto: a primeira metade numa, a segunda na outra.
+
+**As trocas fora dos suspeitos têm lugar.** Nos cabeçalhos, 36 das 37 caem onde p+1 e p+2 estão nos níveis 4 e 5 (36 em 8.074 bits, 0,45%); nos outros 18.820 bits há uma. Antes se dava 0,15% a todos.
+
+**A chance de cada bit** (`Chave.chance`) está calibrada: nos cabeçalhos, prevista de 8%, 13%, 17%, 22%, 27% e 34%, achada de 10%, 14%, 18%, 24%, 25% e 34%. A dúvida por suspeito cai só de 0,7285 para 0,7101. Na parte firme da fileira 54 (43 a 77), que não
+entrou na conta, a surpresa cai de 199 para 191 bits: 14 de 46 suspeitos trocados com a vizinha vazia, contra 34 de 265 nos outros.
+
+**As fases pela leitura crua.** O mesmo desequilíbrio aparece no bit de p sozinho, então cada fase sai por correlação, sem conserto nenhum do `patches.txt`. Refez as 81 que estavam certas, com 36 a 110 desvios, e corrigiu quatro (53, 59, 95 e 239). A linha 47 não dá
+sinal: ou a taxa dela é quase zero, ou a regra lá é outra. Com as 16 linhas a mais, `cabecalho_chave.py lista` julga 1.030 quadros e **não aponta nenhum conserto novo**.
+
+**Para escolher alvos:** um trecho ruim numa metade de taxa 0,05 tem 5% dos suspeitos trocados, não 20%. Ninguém ainda procurou quadros curtos por esse lado.
 
 ### 765 e 2792 com a chave: o 2792 fecha (2026-12-31)
 
@@ -3406,7 +3432,7 @@ consertadas ou não: no estado que falha, o valor que cai aparece menos. O deslo
 - **Eram 20 degraus, são 32,** cada um de 1 byte. Erravam, entre outros, os bytes 0 a 11, 149, 169 a 171, 204 a 209 e 421 a 437. Do byte 2.048 ao fim o deslocamento é 0, conferido em amostras.
 - Fases seguras: 69 → 71 linhas. Prova de fora (cabeçalhos pelo `ctts`): 96,3% → 96,6% das trocas nos suspeitos.
 - As 167 caudas retiradas foram julgadas de novo com ela: nenhuma muda.
-- **O que isto abre:** a mesma medida pode achar as fases das 15 linhas ainda sem segurança. Não foi feito.
+- **O que isto abriu:** a mesma medida achou as fases das 15 linhas ainda sem segurança, menos uma (2027-01-01, "A taxa de troca medida no filme todo").
 
 ### Fileira 54 do quadro 13: os 10 primeiros blocos, pela primeira vez com um caminho que se sustenta (2026-12-31, com a chave antiga)
 
