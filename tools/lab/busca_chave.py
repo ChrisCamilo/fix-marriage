@@ -17,6 +17,9 @@ uso (da raiz): python tools/lab/busca_chave.py confere                          
   --processos 12      programas ao mesmo tempo
   --rede              troca a nota dos simbolos pela da rede do juiz_forte.py (`rede 49` para os controles, `rede 54` para a fileira 54)
   --desiste 0         no controle: para quando a certa sumiu das vivas ha tantos blocos (0 = nunca)
+  --celula            com a rede: cada bit tem a sua chance de troca (chave_flash.py, `chance`: metade da pagina, celulas de cima e de baixo, e, fora dos
+                      suspeitos, so dois niveis), no lugar de CUSTO e CUSTO_FORA. Nos controles os erros tambem se plantam assim
+  --guia              com a rede: a fila de leituras e guiada pelo ganho da rede, nao pela nota rapida (~2 vezes mais lento)
   --fundo 0           com a rede: quantas das primeiras hipoteses leem 10 vezes mais fundo e mandam 5 vezes mais leituras aos juizes. Usar 30 a 40: sem
                       isso a certa muitas vezes nem chega a eles (docs/LABORATORIO.md, 18)
 
@@ -51,6 +54,7 @@ class Banca:
     """O quadro, os programas e os moldes; uma por corrida."""
     def __init__(self, rede=None):
         self.rede = rede and os.path.join(caminhos.RAIZ, 'logs', 'lab', 'juiz_forte', 'rede_%d.bin' % rede); self.fita, self.exe, self.sim = F.Fita(), F.compila(), compila(); self.molde = {(int(r), int(c)): g for a in ('moldes44.npz', 'moldes.npz') if os.path.exists(os.path.join(F.PASTA, a)) for m in [np.load(os.path.join(F.PASTA, a))] for (r, c), g in zip(m['rc'], m['G'])}
+        self.custos, self.guia = None, False                        # custo da troca de cada bit, e quem guia a fila: ver --celula e --guia
         self.pos = F.comecos(self.exe, self.fita, self.fita.rbsp, 54*120); self.tmp = os.path.join(F.PASTA, 'tmp', 'chave%d_' % os.getpid())
 
     def janela(self, fil, col, c):
@@ -94,9 +98,11 @@ class Banca:
         """O bloco c para varias hipoteses V [(bit, trocas)], com a rede: o simbolos.c enumera e da a nota rapida a todas as leituras; so as
         PRIMEIRAS de cada uma passam pela rede e pelo juiz de imagem. Devolve [(leituras, imagem ja no peso da rede, rede, custo)]."""
         d = self.tmp + nome + '_'; open(d + 'b', 'wb').write(base); np.concatenate([[fil*120 + col]] + [[len(t), c - col, 0, *t] for _, t in V]).astype(np.int32).tofile(d + 'e'); np.r_[suspeitos.astype(np.uint8), np.zeros(4096, np.uint8)].tofile(d + 'k')
-        j = self.janela(fil, col, c); self.molde[fil, c - j].astype(np.float32).tofile(d + 'm'); custos = [str(CUSTO), str(CUSTO_FORA if fora else NUNCA)]; R = []
+        j = self.janela(fil, col, c); self.molde[fil, c - j].astype(np.float32).tofile(d + 'm'); custos = [str(CUSTO), str(CUSTO_FORA if fora else NUNCA)]; R = []; amb = dict(os.environ, REDE=self.rede)
+        if self.guia: amb['GUIA_REDE'] = '1'
+        if self.custos is not None: self.custos.tofile(d + 'c'); amb['CUSTOS'] = d + 'c'
         try:
-            subprocess.run([self.sim, 'busca', self.fita.refs, d + 'b', *self.fita.slice, self.fita.pesos, d + 'e', d + 'n', d + 'k', *custos, str(leituras), str(primeiras or PRIMEIRAS)], check=True, timeout=900, env=dict(os.environ, REDE=self.rede)); x = open(d + 'n', 'rb').read(); o = 0
+            subprocess.run([self.sim, 'busca', self.fita.refs, d + 'b', *self.fita.slice, self.fita.pesos, d + 'e', d + 'n', d + 'k', *custos, str(leituras), str(primeiras or PRIMEIRAS)], check=True, timeout=900, env=amb); x = open(d + 'n', 'rb').read(); o = 0
             for ini, t in V:
                 n = int.from_bytes(x[o:o + 4], 'little'); y = np.frombuffer(x, LIDA, n, o + 4); o += 4 + n*LIDA.itemsize; im = np.zeros(0)
                 if n:
@@ -108,19 +114,24 @@ class Banca:
                 R.append((y, im, y['rede'].astype(float), y['custo'].astype(float)))
             return R
         finally:
-            for x in 'benkmrls':
+            for x in 'benkmrlsc':
                 if os.path.exists(d + x): os.remove(d + x)
 
-    def problema(self, fil, col, blocos, semente):
-        """Erros plantados a partir do bloco (fil, col). Devolve (bit onde comeca, suspeitos, erros, RBSP estragado)."""
-        ini = self.pos[fil*120 + col]; sus, err = planta(len(self.fita.rbsp)*8, ini, self.pos[min(fil*120 + col + blocos, 54*120 - 1)] - ini + 600, random.Random(semente*7919 + fil)); return ini, sus, err, F.troca(self.fita.rbsp, err)
+    def problema(self, fil, col, blocos, semente, celula=False):
+        """Erros plantados a partir do bloco (fil, col). Devolve (bit onde comeca, suspeitos, erros, RBSP estragado). Com `celula`, cada suspeito tem a sua
+        chance, e self.custos fica com os custos."""
+        ini = self.pos[fil*120 + col]
+        if celula: q, err = planta_celula(len(self.fita.rbsp)*8, ini, self.pos[min(fil*120 + col + blocos, 54*120 - 1)] - ini + 600, np.random.default_rng(semente*7919 + fil)); self.custos = custo(q); return ini, q > .01, err, F.troca(self.fita.rbsp, err)
+        sus, err = planta(len(self.fita.rbsp)*8, ini, self.pos[min(fil*120 + col + blocos, 54*120 - 1)] - ini + 600, random.Random(semente*7919 + fil)); return ini, sus, err, F.troca(self.fita.rbsp, err)
 
 
-    def fileira54(self):
+    def fileira54(self, celula=False):
         """O dano de verdade: (bit onde comeca o bloco 43, suspeitos pela chave, None, RBSP como esta). O dano comeca 37 bits depois, no F.INI,
-        dentro do 43; nada se troca antes dele."""
+        dentro do 43; nada se troca antes dele. Com `celula`, self.custos fica com os custos."""
         sys.path[:0] = [os.path.join(caminhos.RAIZ, 'tools', p) for p in ('medidas', 'anchor')]; import chave_flash as CF
-        n = 8*len(self.fita.rbsp); t = np.arange(F.INI, n); sus = np.zeros(n, bool); sus[t] = CF.Chave().olha((self.fita.off + np.array(self.fita.no_nal)[t >> 3])*8 + (t & 7))[1]; return F.comecos(self.exe, self.fita, self.fita.rbsp, 54*120 + 44)[-1], sus, None, self.fita.rbsp
+        n = 8*len(self.fita.rbsp); t = np.arange(F.INI, n); sus = np.zeros(n, bool); ab = (self.fita.off + np.array(self.fita.no_nal)[t >> 3])*8 + (t & 7); ch = CF.Chave(); sus[t] = ch.olha(ab)[1]
+        if celula: q = np.zeros(n); q[t] = ch.chance(ab); self.custos = custo(q)
+        return F.comecos(self.exe, self.fita, self.fita.rbsp, 54*120 + 44)[-1], sus, None, self.fita.rbsp
 
 
 def compila():
@@ -142,6 +153,19 @@ def planta(total, ini, n, g):
     return sus, err
 
 
+def custo(q):
+    """O custo da troca de cada bit, pela chance dela; 0 vira NUNCA."""
+    return np.where(q > 0, -np.log(np.maximum(q, 1e-12)/(1 - q)), NUNCA).astype(np.float32)
+
+
+def planta_celula(total, ini, n, g, metade=.243):
+    """Como planta(), mas com a chance de cada celula: a taxa da metade da pagina da fileira 54 vezes a razao medida para celulas de cima e de baixo sorteadas, e,
+    fora dos suspeitos, so os niveis 4 e 5. g: np.random.Generator. Devolve (chance de troca de cada bit, lista de erros)."""
+    sys.path[:0] = [os.path.join(caminhos.RAIZ, 'tools', p) for p in ('medidas', 'anchor')]; import chave_flash as CF
+    R = CF.le_taxas()[1]; z, u = g.integers(0, 8, n), g.random(n); x = metade*R[g.integers(0, 8, n), g.integers(0, 8, n)]; q = np.zeros(total)     # z: 0 = o estado que falha; 1 = o que se confunde com ele; 2 e 3 = niveis 4 e 5
+    e = u < np.where(z == 0, x, np.where(z == 1, 0, np.where(z < 4, CF.FORA, CF.NUNCA))); q[ini:ini + n] = np.where((z == 1) | (z == 0) & e, x/(1 + x), np.where((z == 2) | (z == 3), CF.FORA, CF.NUNCA)); return q, [int(p) for p in ini + np.nonzero(e)[0]]
+
+
 def certa(y, ini, fim, err):
     """O indice da leitura certa em y, ou None."""
     e = [x - ini for x in err if ini <= x < fim]; k = np.nonzero((y['t'] == (e + [-1]*12)[:12]).all(1) & (y['bits'] == fim - ini))[0] if len(e) <= 12 else []; return int(k[0]) if len(k) else None
@@ -149,7 +173,7 @@ def certa(y, ini, fim, err):
 
 def controle(b, fil, col, blocos, semente, op):
     """A busca com os erros plantados. Cada bloco grava as vivas; diz a nota e o lugar da certa. Devolve o lugar dela no fim, ou None."""
-    ini, sus, err, base = b.problema(fil, col, blocos, semente) if fil < 54 else b.fileira54(); arq = os.path.join(F.PASTA, 'chave_%d_%d_s%d_v%d_l%d%s.pkl' % (fil, col, semente, op.vagas, op.leituras, ('_fora' if op.fora else '') + ('_rede' if op.rede else '') + ('_f%d' % op.fundo if op.fundo else '')))
+    ini, sus, err, base = b.problema(fil, col, blocos, semente, op.celula) if fil < 54 else b.fileira54(op.celula); b.guia = op.guia; arq = os.path.join(F.PASTA, 'chave_%d_%d_s%d_v%d_l%d%s.pkl' % (fil, col, semente, op.vagas, op.leituras, ('_fora' if op.fora else '') + ('_rede' if op.rede else '') + ('_f%d' % op.fundo if op.fundo else '') + '_celula'*op.celula + '_guia'*op.guia))
     E = pickle.load(open(arq, 'rb')) if os.path.exists(arq) else []; lug = None              # E[n]: as vivas depois do bloco n: (nota, onde parou, trocas, [(imagem, simbolos)])
     viu = -1                                                                                # ultimo bloco em que a certa estava viva
     for n in range(blocos):
@@ -262,7 +286,7 @@ def confere(b):
 
 def main():
     os.chdir(caminhos.RAIZ); a = argparse.ArgumentParser(usage=__doc__); a.add_argument('modo', choices=('confere', 'duvida', 'controle', 'fileira54', 'confianca', 'largura')); a.add_argument('n', nargs='*')
-    a.add_argument('--vagas', type=int, default=140); a.add_argument('--leituras', type=int, default=200000); a.add_argument('--corte', type=float, default=9); a.add_argument('--fora', action='store_true'); a.add_argument('--rede', action='store_true'); a.add_argument('--fundo', type=int, default=0); a.add_argument('--desiste', type=int, default=0); a.add_argument('--processos', type=int, default=12); op = a.parse_args()
+    a.add_argument('--vagas', type=int, default=140); a.add_argument('--leituras', type=int, default=200000); a.add_argument('--corte', type=float, default=9); a.add_argument('--fora', action='store_true'); a.add_argument('--rede', action='store_true'); a.add_argument('--fundo', type=int, default=0); a.add_argument('--desiste', type=int, default=0); a.add_argument('--celula', action='store_true'); a.add_argument('--guia', action='store_true'); a.add_argument('--processos', type=int, default=12); op = a.parse_args()
     op.n = [int(x) if x.isdigit() else x for x in op.n]
     if not all(os.path.exists(os.path.join(F.PASTA, x)) for x in ('redes.bin', 'moldes.npz')): print('[-] sem as redes em logs/lab/feixe13/: o treina_juiz.py as refaz'); return 0
     os.makedirs(os.path.join(F.PASTA, 'tmp'), exist_ok=True)
