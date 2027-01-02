@@ -943,6 +943,31 @@ da busca com `--rede --fora`. Controles novos entram na conta sozinhos; rodar co
 
 A conta da busca com ela está no `RASTREIO.md`, "Quadro 13 com a chave".
 
+## 19. A busca em IDR: rede própria, atividade e regras (2027-01-01)
+
+`tools/lab/busca_idr.py` faz a busca da §15 num IDR de começo ruim, e `tools/lab/treina_idr.py` refaz a rede dela (os pesos ficam na máquina). Resultado no 2304: `RASTREIO.md`, "IDR 2304 com a rede de IDR".
+
+**Por que passou a caber.** Ganho por bit no começo da cena, nos 4 IDRs de teste: 0,14 só com o juiz de símbolos ensinado, 0,214 com a rede, 0,219 com a atividade. E a chance de troca é a de cada célula
+(`Chave.chance`; no 2304, de 11% a 17% nas suspeitas), não a média de 21% que o `juiz_idr.py largura` ainda usa. A largura do 2304 cai de 2^69–2^192 para 2^11–2^22.
+
+**Atividade (`atividade.c`).** Os P e B que vêm depois do IDR se leem inteiros e só gastam bits onde há desenho. A média de até 12 deles diz onde a cena é lisa, sem olhar o IDR.
+
+**O que se mediu em IDRs bons, e virou regra da busca:**
+
+| regra | medida |
+|---|---|
+| as 2 primeiras linhas da fileira 8 são tarja | desvio de até 9 em luma e 7 em cor em 9.360 MBs; até 4 e 4 com QP até 12 (2.640 MBs) |
+| o salto para o MB da esquerda tem teto | 34.784 MBs: 10, 14, 19, 28 e 58 em luma com até 20, 40, 80, 200 e mais símbolos |
+| bloco liso repete a sintaxe do vizinho | 97% com atividade abaixo de 0,3; 67% até 1; 21% acima |
+| ou alterna, com todos os sinais trocados | quem já alterna segue em 95% |
+
+- **Sem a repetição a certa some no branco:** com ela, fica em 1º com 5 a 25 leituras vivas em 4 controles.
+- **Em bloco liso a folga tem de ser larga (48):** uma troca fora dos suspeitos custa de 5,4 a 8,8 nats e o bloco rende uns 4. Com desenho, 18 a 30 bastam.
+- **Aprender no caminho rende:** cada lote ensina o modelo enquanto as leituras dele concordam. No 2304 valeu +9 e +11 pontos nos blocos 1.077 e 1.078.
+- **Quando travar num ponto fixo, medir a taxa de troca ali** (`TAXA`), antes de alargar a busca: no 2304 ela era de 33%, não 17%, e com o preço certo o sinal voltou.
+- **Quando parar: embaralhar os suspeitos do ponto atual em diante** (`EMBARALHA=1`). Se a busca acha quase a mesma nota, dali para a frente ela acha acaso. Vale para qualquer busca com a chave.
+- **Memória:** ~70 MB por processo, mais o do Python. Quatro buscas ao mesmo tempo deixaram a máquina com 1 GB livre: uma de cada vez.
+
 ## O que falta
 
 - **Quadros B:** este vídeo não tem. O caminho é a cópia da §4, em

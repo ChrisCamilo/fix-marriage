@@ -3300,7 +3300,7 @@ São 251.530 bytes, QP 9; a tarja de cima está certa e a leitura morre no come�
 provam. O 1773 tem 1.577, mas no fim do quadro. **Os outros 28 quadros do GOP (2305 a 2332) se leem inteiros no `mapa`: só falta ele**, e com ele o trecho bom que começa no 2333 ganharia até 29 quadros. Estudado no mesmo dia: não cabe numa busca (logo abaixo). O descarte de
 2026-12-23 (`INVESTIGACOES.md`) foi sem a chave e sem este juiz, e dizia que a informação do guia por bit não tinha sido medida. 
 
-### IDR 2304 com a chave: não cabe numa busca (2026-12-31, pedido do usuário)
+### IDR 2304 com a chave: não cabe numa busca (2026-12-31, pedido do usuário; CORRIGIDO em 2027-01-01, logo abaixo)
 
 **O 2333 não serve de guia: é outra cena.** Há um corte no 2325 (99% dos MBs das fileiras 10 a 19 são intra, contra ~10% nos P vizinhos), e outro no 2247. O 2304 é da cena de 2247 a 2324, de que só há imagem
 quebrada; o 2159 e o 2217 mostram o mesmo lugar de outro ângulo. As sondas que puseram o 2333 no lugar do 2304 e disseram "a mesma câmera" erraram, e os fantasmas que se viam eram a outra cena. A
@@ -3317,10 +3317,35 @@ propagação inversa a partir do 2333 também morre aí: depois do corte quase n
 
 - Uma busca daqui sustenta uns 2^17 a 2^20. **A busca não foi escrita nem rodada**, porque a conta já a reprova. Nada entra no `patches.txt`.
 - A taxa de troca na tarja dele, de valor conhecido, é a de sempre: 19 de 89 células no estado (21,3%). Ele não é mais fácil que os outros.
-- **Não repetir** sem um juiz perto de 2 vezes melhor em cena de QP 10, ou uma imagem da mesma tomada com o grão, que não existe no arquivo.
-- **Se o menor dos 124 não cabe, os outros também não.** O que a chave e o juiz podem alcançar são trechos curtos, de até uns 3 mil bits.
+- **Corrigido em 2027-01-01:** a conta acima usava a chance média de troca (21%) e o juiz sem rede. Com a chance de cada célula e a rede de IDR, a largura cai para 2^11 a 2^22, e a busca foi escrita e rodada. A frase "se o menor dos 124 não cabe, os outros também não" também cai: a conta tem de ser refeita quadro a quadro com a rede.
 - **O 1526 e o 1347 cabem nisso, mas não trazem imagem.** São B que ninguém usa de referência, e os quadros de que dependem param cedo: 1524, 1525 e 1529 nos MBs 1.080, 2.887 e 3.023; do 1321 ao 1346, entre 188 e
   4.248. O 2792, já consertado, é igual: bits certos, imagem ainda ruim. Antes de sugerir um alvo, olhar a cadeia, não só o tamanho do dano.
+
+### IDR 2304 com a rede de IDR: forte até o bloco 1.076, fraco até o 1.089 (2027-01-02, pedido do usuário)
+
+**É hipótese, não conserto:** nada entrou no `patches.txt`. O original morre no 8º bloco da cena. A melhor leitura, em `data/hipoteses/idr2304.txt`, tem duas partes do trecho ruim (bits 633 a 16.616):
+
+| parte | blocos | até o bit | trocas | nota (nats contra o acaso) |
+|---|---|---|---|---|
+| forte | 960 a 1.076 | 4.716 (26%) | 92, 90 em célula suspeita | 989,4 |
+| fraca | 1.077 a 1.089 | 6.956 (40%) | mais 86 | 1.033,5 |
+
+- **Forte:** a nota sobe sem parar até o 1.074. A tarja fica preta, a borda fecha, o branco volta com os mesmos números e o desenho cai onde os P e B seguintes gastam bits. São 960 a 970 rosados, branco, desenho de 982 a 987 e branco até o 1.076.
+- **Por que travava no 1.077: o dano ali é mais denso.** Só com o que se lê, a fração trocada das células no estado que falha é de 33% ± 6 entre os bits 4.716 e 5.700, contra 9% ± 6 nos 1.216 anteriores. A busca cobrava caro demais por cada troca. A chave vale ali: 6,9 desvios no lugar certo, e nenhum deslocamento de coluna melhor.
+- **Com a taxa local (`TAXA=4716:5700:.33`) há sinal,** contra o mesmo teste com os suspeitos embaralhados:
+
+| bloco | taxa da página: verdadeiros / embaralhados (3 sortes) | taxa local: verdadeiros / embaralhados (1 sorte) |
+|---|---|---|
+| 1.077 | 987,6 / 985,8 a 988,4 | 988,9 / 988,8 |
+| 1.078 | 992,0 / 988,9 a 989,1 (2 sortes) | 998,6 / 988,9 |
+| 1.079 | 992,0 / 987,3 a 989,5 | 1.002,4 / 989,4 |
+| 1.080 | 999,6 / não medido | 1.012,9 / não medido |
+
+- **E a leitura exata não está ali.** A nota sobe ~0,02 por bit, e nos controles a certa rende de 0,13 a 0,17; o líder trocou de caminho duas vezes (no 1.083 e no 1.084); e a imagem sai pixelada e com manchas de cor (visto pelo usuário), quando em IDR bom, no mesmo tratamento, o desenho entra em degradê.
+- **Nos controles a mesma entrada passa:** em 3 IDRs bons com erros plantados (2217, 2583 e 2641) a certa, ou uma leitura a 1 troca dela, fica entre as primeiras.
+- **Tentado sem a taxa local, e não destravou:** partir do 1.071; 20 mil e 30 mil leituras na entrada; folga de 18 a 34; as regras da tarja e da emenda desligadas. Não há código de escape barato perto do 1.077.
+- **Aberto, parado a pedido do usuário:** refazer a entrada com mais vagas no 1.078 ao 1.080, onde 4.000 leituras cobrem só 5 a 8 pontos. Foi começado com 16.000 vagas e folga 17: o 1.077 ao 1.079 levaram 34 s, com a mesma 1ª no 1.079. Lembrar dos escapes possíveis nos bytes 840 e 843 (bit ~6.720).
+- **A densidade local não é regra:** em 2.113 páginas ruins do filme a taxa varia só 1% a 2% dentro da página, além do acaso. Os 33% são azar daquele trecho; vale medir onde uma busca trava, e não mudar as outras.
 
 ### IDR 1773 com a chave: também não cabe (2026-12-31)
 
