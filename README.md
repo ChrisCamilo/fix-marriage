@@ -251,6 +251,9 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         patches_ctts.txt,
                         patches_cabecalho_chave.txt; e o
                         cauda_auditoria.txt (as 32 caudas que saíram)
+    hipoteses/          as melhores leituras que não são prova, guardadas para
+                        retomar: fileira54_quadro13.txt, as 79 trocas da
+                        fileira 54 do quadro 13. NÃO são patches
     propostas/          candidatos -- NÃO são patches, cada um traz sua
                         condição de promoção escrita: cabecalho_slice.txt,
                         candidatos_f13.txt, candidatos_f19.txt,

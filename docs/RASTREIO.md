@@ -3338,6 +3338,9 @@ Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
 
 ### Fileira 54 do quadro 13: refeita do zero com a busca consertada, o mesmo caminho até o 88 (2027-01-01, pedido do usuário)
 
+**As 79 trocas estão em `data/hipoteses/fileira54_quadro13.txt`** (pedido do usuário), com o offset no MP4, o bloco e a chance de cada célula: 78 das 79 caem em bit suspeito.
+Reaplicadas do arquivo, dão o mesmo quadro que a hipótese da busca. Seguem fora do `patches.txt`.
+
 A fila de leituras tinha um erro que escondia a certa (`LABORATORIO.md` §18, "A fila matava a certa de fome"). Consertada, e lendo tudo o que fica a até 12 pontos da 1ª, com 3.000 vagas, a fileira foi refeita desde o bloco 43. **Nada foi ao `patches.txt`.**
 
 - **Dá exatamente as mesmas trocas de antes:** iguais nos blocos 77, 82, 84, 88, 89, 92 e 96 (79 trocas até o 88). Duas buscas diferentes, uma nota diferente e o mesmo caminho.
