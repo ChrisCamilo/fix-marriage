@@ -14,7 +14,8 @@
  *        resto da nota dela, em bits) e a saida um 3o float32: o ganho da rede, so nas k de maior resto + 0,6 x ganho; nas outras, -99.
  *      simbolos busca <refs> <rbsp> <bit0> <qp> <n0> <pesos> <entrada> <saida> <suspeitos> <custo> <custo_fora> <leituras> <k>
  *        enumera ele mesmo as leituras do MB seguinte de cada hipotese, como o `busca` do feixe_bloco.c pela chave, mas com uma leitura por conjunto
- *        e blocos de ate 400 bits. A ordem e pela nota parcial (ver `guiada`); CEGA=1 volta a por numero de trocas, como o feixe_bloco.c. Entrada: como a do `nota`, sem as leituras (0 no lugar da conta). So as k melhores pelo ganho rapido e o custo
+ *        e blocos de ate 400 bits. A ordem e pela nota parcial (ver `guiada`); CEGA=1 volta a por numero de trocas, como o feixe_bloco.c. Entrada: como a do `nota`, sem as leituras; no lugar da conta, o piso da fila, em
+ *        milesimos de bit: a hipotese para de ler quando o melhor comeco da fila cai abaixo dele (0 = sem piso; so na guiada). So as k melhores pelo ganho rapido e o custo
  *        passam pela rede (REDE no ambiente) e saem. CUSTOS=arquivo: float32 por bit do RBSP, o custo da troca de cada um, no lugar dos dois. GUIA_REDE=1: a fila e as k melhores vao
  *        pelo ganho da rede, nao pelo rapido. Saida por hipotese: int32 quantas; e por leitura int32 t[12] (contados do comeco do MB) e
  *        bits, float32 ganho rapido, ganho da rede e custo
@@ -106,15 +107,15 @@ static void abre(int ip) {
     pai[ip].viva = meia; if (meia && (!guia_rede || getenv("PROVA"))) { if (p.viva) { double d = fabs((i ? soma[i - 1] : 0) - p.g); if (d > dif_max) dif_max = d; n_dif++; } }
     if (p.n < MAXT) for (long t = ult + 1; t < l; t++) { float c = p.custo + cst[t], h; if (meia) { while (i < nev && evp[i] <= t) i++; h = i ? soma[i - 1] : 0; } else h = p.g - .15f*(t - ult); if (c <= 16) poe((No){ .6f*h - c/log(2), ip, t }); }
 }
-/* Abre os comecos em ordem ate ter max_l leituras. */
-static void guiada(void) {
+/* Abre os comecos em ordem ate ter max_l leituras, ou ate o melhor deles cair abaixo do piso. */
+static void guiada(float piso) {
     static long cp; if (!cp) pai = malloc((cp = 4*max_l + 8)*sizeof *pai); nmon = npai = 0; pai[npai++] = (Pai){ 0 }; abre(0);
-    while (nmon && nlida < max_l && npai < cp - 1) { No x = tira(); Pai p = pai[x.pai]; p.t[p.n++] = x.t; p.custo += cst[x.t]; p.g = (x.z + p.custo/log(2))/.6f; pai[npai++] = p; abre(npai - 1); }
+    while (nmon && mon[0].z >= piso && nlida < max_l && npai < cp - 1) { No x = tira(); Pai p = pai[x.pai]; p.t[p.n++] = x.t; p.custo += cst[x.t]; p.g = (x.z + p.custo/log(2))/.6f; pai[npai++] = p; abre(npai - 1); }
     if (getenv("PROVA") && (dif_max > 1e-3 || !n_dif)) { fprintf(stderr, "a nota parcial difere em %g\n", dif_max); exit(1); }
 }
-/* A busca de uma hipotese ja andada ate `aqui`. Grava as k melhores. */
-static void busca(FILE *o, int k) {
-    nlida = tenta = 0; if (!getenv("CEGA")) guiada(); else for (f_de = -1, f_ate = c_sus*1.01f; nlida < max_l && tenta < TETO*max_l && f_ate <= 16; f_ate += c_sus) { escolhe(0, 0); f_de = f_ate; }
+/* A busca de uma hipotese ja andada ate `aqui`, com o piso dela. Grava as k melhores. */
+static void busca(FILE *o, int k, float piso) {
+    nlida = tenta = 0; if (!getenv("CEGA")) guiada(piso); else for (f_de = -1, f_ate = c_sus*1.01f; nlida < max_l && tenta < TETO*max_l && f_ate <= 16; f_ate += c_sus) { escolhe(0, 0); f_de = f_ate; }
     float *n = malloc((nlida + 1)*sizeof *n); for (int i = 0; i < nlida; i++) n[i] = .6f*(guia_rede ? lida[i].rede : lida[i].g) - lida[i].custo/log(2);
     float c = corte(n, nlida, k); int m = 0; for (int i = 0; i < nlida; i++) m += n[i] >= c; fwrite(&m, 4, 1, o);
     for (int i = 0; i < nlida; i++) if (n[i] >= c) { Lida *q = lida + i; int r[13]; for (int j = 0; j < 12; j++) r[j] = j < q->n ? q->t[j] - aqui.pos : -1; r[12] = q->bits; float g[3] = { q->g, q->rede, q->custo };
@@ -153,7 +154,7 @@ int main(int c, char **v) {
     while (e < fim) {
         int nt = e[0], nb = e[1], nl = e[2], *m = e + 3, *l = m + nt; for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7);
         volta(&s0, &r0); md = md0; while (nb--) { int mb = s.mb; long p = s.pos; if (!proximo()) return 1; fecha(mb, p, 0); }
-        aqui = s; resta(&raqui); if (acha_) { busca(o, atoi(v[14])); for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7); e = l; continue; }
+        aqui = s; resta(&raqui); if (acha_) { busca(o, atoi(v[14]), nl ? nl/1000.f : -1e9f); for (int i = 0; i < nt; i++) dado[m[i] >> 3] ^= 128 >> (m[i] & 7); e = l; continue; }
         T t; int *l0 = l; float *n1 = malloc((nl + 1)*2*sizeof *n1), *n2 = malloc((nl + 1)*sizeof *n2);
         for (int i = 0; i < nl; i++, l += 12) {
             for (t.n = 0; t.n < 12 && l[t.n] >= 0; t.n++) t.t[t.n] = l[t.n];
