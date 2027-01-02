@@ -232,6 +232,10 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         mais (campos_rede.h); rede_juiz.h a leva para a busca
       treina_juiz.py    refaz, só com o filme, as redes e os moldes que as duas
                         buscas usam (falsas.c sorteia as leituras erradas)
+      busca_idr.py      a busca bloco a bloco num IDR de começo ruim, com a rede
+                        de IDR; dá hipóteses, não consertos
+      treina_idr.py     refaz essa rede (com atividade.c, que diz pelos quadros
+                        seguintes onde a cena tem desenho)
 
   docs/                 os documentos que crescem (mapa na seção 4)
     planos/             os planos e a refatoração
@@ -253,7 +257,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         cauda_auditoria.txt (as 32 caudas que saíram)
     hipoteses/          as melhores leituras que não são prova, guardadas para
                         retomar: fileira54_quadro13.txt, as 79 trocas da
-                        fileira 54 do quadro 13. NÃO são patches
+                        fileira 54 do quadro 13, e idr2304.txt, as 178 do
+                        começo do IDR 2304 (92 fortes). NÃO são patches
     propostas/          candidatos -- NÃO são patches, cada um traz sua
                         condição de promoção escrita: cabecalho_slice.txt,
                         candidatos_f13.txt, candidatos_f19.txt,
