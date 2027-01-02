@@ -94,7 +94,7 @@ static inline Casa *acha(unsigned a, unsigned b, unsigned c, unsigned d, float p
  * Antes do MB seguinte, chamar guarda_mb(). Devolve o ganho sobre o CABAC, em bits. */
 static float pontua(int mb, int aprende) {
     Borda bo; int bob = -1; float am = 1, (*fb)(int, int, int) = base4; if (quer_fx) soma_dc();      /* a borda do bloco atual, para o campos_rede.h */
-    int mx = mb % W, my = mb/W, bat = -1, hist = 0, sinais = 0; float total = 0; Sabe q; so_le = !aprende;
+    int mx = mb % W, my = mb/W, bat = -1, hist = 0, sinais = 0, n8 = 0; float total = 0; Sabe q; so_le = !aprende;
     int be = mx ? mbb[my + 1][mx] : 0, bc = my ? mbb[my][mx + 1] : 0, viz = ql((be + bc)/8), ce = mx ? mcbp[my + 1][mx] : 0, cc = my ? mcbp[my][mx + 1] : 0;      /* bits e cbp dos MBs ao lado */
     static uint8_t nz[27]; memset(nz, 0, sizeof nz); static const signed char zero[16];
     for (int p = 0; p < 2; p++) for (int k = 0; k < 4; k++) nzc[p][my*2 + (k >> 1) + 1][mx*2 + (k & 1) + 1] = 0;
@@ -137,6 +137,9 @@ static float pontua(int mb, int aprende) {
         float pf = chance((s + s2)/2); pf = pf < .0008f ? .0008f : pf > .9992f ? .9992f : pf; prev_ev[i] = pf;
         float g = e->v ? log2f(pf/pc) : log2f((1 - pf)/(1 - pc)); total += g; soma_ev[i] = total; ganho_classe[cls] += g; conta_classe[cls]++; bits_classe[cls] -= e->v ? log2f(pc) : log2f(1 - pc);
         if (quer_fx) { float *f = fx[i]; memset(f, 0, sizeof fx[i]); f[0] = e->v; f[1] = cls; f[2] = t; f[3] = c; f[4] = mb; f[5] = base; f[6] = logito(pf); f[7] = ps; f[8] = pc;
+#if NATIV
+            poe_ativ(f + 72, mb, res ? t : 0, res ? b : 0, c >= P_CBP0 && c < P_CBP0 + 4 ? n8++ : -1);
+#endif
             if (res) { int X = mx*16, Y = my*16, id = b + 100*t;
                 if (bob != id) { bob = id; bo.n = 0; fb = base4;                       /* bloco novo: a borda dele */
                     if (t <= 2 && b >= 1) { faz_borda(mim.p[0], mprev, MLUMA, X + ZBX[b-1]*4, Y + ZBY[b-1]*4, 4, &bo); am = .625f*powf(2, mqp/6.f); }
