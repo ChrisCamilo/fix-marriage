@@ -3336,6 +3336,36 @@ segura em 100%. A dúvida é de 0,129 bit por bit; o juiz ensinado dá **0,104**
 
 Roteiro em `logs/lab/largura/`, fora do git. A busca não foi rodada.
 
+### Fileira 54 do quadro 13: refeita do zero com a busca consertada, o mesmo caminho até o 88 (2027-01-01, pedido do usuário)
+
+A fila de leituras tinha um erro que escondia a certa (`LABORATORIO.md` §18, "A fila matava a certa de fome"). Consertada, e lendo tudo o que fica a até 12 pontos da 1ª, com 3.000 vagas, a fileira foi refeita desde o bloco 43. **Nada foi ao `patches.txt`.**
+
+- **Dá exatamente as mesmas trocas de antes:** iguais nos blocos 77, 82, 84, 88, 89, 92 e 96 (79 trocas até o 88). Duas buscas diferentes, uma nota diferente e o mesmo caminho.
+- **O sinal vai até o 88 e acaba ali.** Nas mesmas vivas, com as chances dos bits seguintes embaralhadas, a nota cai ~1 ponto por bloco:
+
+| partida | bloco | verdadeira | embaralhadas |
+|---|---|---|---|
+| 77 | 83 | **131,1** | 118,2, 119,1 e 119,0 |
+| 77 | 86 | **127,5** | 113,6 e 114,2 |
+| 83 | 88 | **131,4** | 123,3, 119,6 e 122,6 |
+| 88 | 95 | 124,7 | 122,8 e 123,8 |
+
+- **Quanto crer, com a nota nova** (5 controles, 3.852 blocos em todos os pontos de parada; `logs/lab/triagem/conf.py`):
+
+| subida | blocos | exatos |
+|---|---|---|
+| abaixo de 2 | 204 | 52,5% |
+| 2 a 5 | 188 | 87,2% |
+| 5 a 8 | 159 | 95,6% |
+| 8 a 12 | 183 | 97,8% |
+| 12 a 20 | 330 | 99,4% |
+| 20 ou mais | 2.788 | 100% |
+
+- **Na 54:** do 43 ao 79 (56 trocas) a subida é de 10 ou mais; de 80 a 85, de 1 a 6; de 86 a 88, de 6 a 9. São só 5 controles, e os blocos de um mesmo andam juntos. O firme passa do 77 ao 79, não mais.
+- **Depois do 88 a certa está a mais de 15 pontos da 1ª**, ou além do 6.000º lugar: do 88 ao 94 com 6.000 vagas e folga 15, e do 88 ao 91 com 8.000 e folga 18, a 1ª é a mesma. Não repetir com mais vagas; falta juiz no bloco 89, ou ele tem uma troca rara.
+- **Não é a chave.** O degrau do byte 346 da página fica colado ao ponto da perda (byte 350), mas está certo: força de 14 a 18 em cada byte no filme todo, e nesta página a taxa do 346 ao 422 é 0,26 ± 0,08 com ele e zero com os vizinhos. Também não há byte de escape nem troca do `patches.txt` nas páginas em volta.
+- As 10 melhores de cada bloco: `logs/hipoteses_q13/chave54_folga.txt`.
+
 ### Fileira 54 do quadro 13: o sinal vai até o bloco 88 com a triagem larga (2027-01-01, pedido do usuário)
 
 `busca_chave.py fileira54 62 --rede --fora --vagas 400 --leituras 3000 --fundo 40`, retomada do 77 (~13 s por bloco). O porquê está no `LABORATORIO.md` §18, "A triagem larga". **Nada foi ao `patches.txt`.**

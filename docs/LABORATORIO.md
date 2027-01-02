@@ -896,7 +896,34 @@ dos anteriores; então a nota até t é exata (o `confere` prova: diferença aba
 - Depois da perda o caminho verdadeiro costuma subir muito acima do que venceu (61 contra 21 num caso).
 - Com as 30 primeiras hipóteses lendo 30 mil e mandando 2.000 aos juízes, 6 de 11 perdas são atravessadas (antes, nenhuma), e em 4 a certa seguia viva quando o tempo (110 s) acabou. Na fileira 54, 40 fundas dão o mesmo que 400.
 - As buscas fundas de 2026-12-31 (200 mil e 2 milhões de leituras) não viram isso porque quase não mexeram nas 400.
-- **Falta:** a nota rápida ordena mal a certa. Uma triagem melhor vale mais que mais leituras.
+- ~~**Falta:** a nota rápida ordena mal a certa.~~ **Não era a nota** (mesmo dia): era a fila, logo abaixo.
+
+**A fila matava a certa de fome** (2027-01-01, pedido do usuário). Quase toda leitura com erro morre antes do fim do bloco. Nesse caso o começo dela, que estava certo, recebia um chute de −0,15 por bit no lugar da nota, e toda troca que só vinha adiante ia para o fim da fila.
+- O caso: bloco de 169 bits, 1ª troca no bit 104. A certa vale 24 pontos, 14 acima da melhor achada, e não aparecia em 30 mil leituras. Com a nota de verdade do começo (`metade`, no `simbolos.c`), é a 10ª a ser lida.
+- **Outro erro, da mesma semana:** os símbolos sem bloco usavam o resto da última leitura tentada, não o do MB anterior; a nota da rede mudava com a ordem das leituras (2,9 contra 2,3 bits). Consertado com `resta` e `volta`.
+
+600 blocos com erros plantados por célula, com o começo certo (sementes 51 a 55), em quantos a certa não chega aos juízes:
+
+| busca | leituras | perdidos |
+|---|---|---|
+| como era | 3.000 | 35 |
+| chance de cada célula (`--celula`) | 3.000 | 26 |
+| e a rede guiando a fila (`--guia`) | 3.000 | 18 |
+| **e a nota do começo de quem morre** | 3.000 | **11** |
+| a mesma | 400 | 24 |
+
+Das 11, quase todas são blocos em que o juiz dá nota ruim à certa (fileira 52, colunas 48 e 49): isso a fila não conserta.
+
+**Ler enquanto der para alcançar a primeira** (`--folga 12`). Cada hipótese para quando o melhor começo da fila dela cai 12 pontos abaixo da 1ª: as boas leem milhares, as ruins nenhuma. Com 3.000 vagas, um bloco leva de 2 a 30 s e a busca fica quase completa dentro da folga.
+- Fileira 51, semente 71: antes a certa sumia no bloco 51. Agora cai ao 1.768º lugar no 52, volta ao 1º no 53 e segue até o 95.
+- **Cinco corridas inteiras desde a coluna 44:** três chegaram aonde o tempo deixou (blocos 90, 93 e 95) com a certa viva, entre 86 e 98 erros plantados. Duas a perderam, nos blocos 49 e 48, em que a nota da certa despenca. Na 52, são 40 pontos em 4 blocos.
+- **Memória:** com 8.000 vagas e folga 18 o computador chegou a 0,3 GB livres, porque as filhas abaixo do corte ficavam guardadas. Hoje saem na hora; com 6.000 e folga 15, nunca menos de 5,3 GB livres.
+
+```bash
+python tools/lab/busca_chave.py fileira54 46 --rede --fora --celula --guia --folga 12 --corte 12 --vagas 3000 --processos 20      # até o bloco 88 (~10 min)
+```
+
+**Descartado no caminho:** fila dividida por pedaços do bloco (13 perdas contra 11 com uma só); cobrar na fila os suspeitos sem troca (18 → 19 a 22); 2ª passada com as trocas de fora dos suspeitos mais baratas (nada, na semente 55); pesos maiores para os juízes (bons no bloco isolado, 1,89 → 1,74 bit de dúvida, e ruins na corrente).
 
 **Quanto crer em cada troca** (2027-01-01, `busca_chave.py confianca`): a subida da nota depois do bloco separa o certo do errado. Com 20 pontos ou mais, 1.707 de 1.709 blocos dos controles estão exatos; com menos de 2, 8%. Serve para qualquer saída
 da busca com `--rede --fora`. Controles novos entram na conta sozinhos; rodar com `--desiste 12` para não gastar tempo depois que a certa some. Tabela no `RASTREIO.md`, "quanto crer em cada troca".

@@ -131,7 +131,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
       blocos_ruins.py   quais bytes do MP4 estão em bloco danificado (período de
                         48 KB), por quadro
       chave_flash.py    quais bits de um bloco ruim PODEM estar trocados: 16% deles,
-                        com 95% das trocas (usa data/medidas/chave_flash.txt)
+                        com 95% das trocas, e a chance de cada um (usa
+                        data/medidas/chave_flash.txt e chave_taxa.txt)
       rele_pendrive.py  lê de novo o vídeo no pendrive original, só leitura, e diz
                         se a releitura traz bits certos (ainda não usado nele)
       ocultacao.py      quantos macroblocos o ffmpeg oculta em cada quadro
@@ -220,8 +221,8 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         (monta o bloco sem o FFmpeg); dá hipóteses, não
                         consertos
       busca_chave.py    a mesma busca só com as trocas que a memória permite e
-                        com o juiz de símbolos (simbolos.c, simbolos.h);
-                        por ora, em fileiras boas com erros plantados
+                        com o juiz de símbolos (simbolos.c, simbolos.h), em
+                        fileiras boas com erros plantados e na 54
       zona.py           conserta um P ou B com dano curto no começo: todas as
                         trocas que a memória permite, e o resto limpo prova
                         (com zona.c)
@@ -259,6 +260,7 @@ raiz/                   só o que todo comando cita, e o que nunca se move
                         IDR, cauda de P/B), de onde os lotes saíram
     medidas/            mapa_dano.txt alvos.txt alvos_ocultos.txt
                         audio_tamanhos.txt audio_bordas.txt
+                        chave_flash.txt chave_taxa.txt
     f11/                sintaxe dos quadros P do fade (trace do JM), as
                         hipóteses e a janela de busca do frame 11 -- a
                         sintaxe de onde sai o patches_f11.txt
